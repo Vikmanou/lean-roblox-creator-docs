@@ -1,4 +1,5 @@
-# Same steps as scripts/ci.sh (D19: run locally until release). Keep the two in sync.
+# Installs the toolchains and runs scripts/ci.sh, which holds every step and states what a green
+# run proves (D19: run locally with `bash scripts/ci.sh` until release).
 name: ci
 on:
   push:
@@ -7,6 +8,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       GIT_LFS_SKIP_SMUDGE: "1"   # media is never needed; only LFS pointer files are checked
     steps:
@@ -20,29 +22,13 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install extractor dependencies (exact lockfile)
-        run: npm ci --prefix tools/extract
-
-      - name: Extract (must reproduce the committed Gen/ byte for byte)
-        run: |
-          node tools/extract/index.js .
-          git diff --exit-code -- Gen Gen.lean
-          test -z "$(git status --porcelain -- Gen Gen.lean)"
-
-      - name: Build and prove
+      - name: Install Lean (elan, toolchain from lean-toolchain)
         uses: leanprover/lean-action@v1
         with:
-          build: true
+          auto-config: false
+          build: false
           test: false
           lint: false
 
-      - name: No sorry
-        run: |
-          lake build 2>&1 | tee build.log
-          ! grep -q "declaration uses 'sorry'" build.log
-
-      - name: Fidelity roundtrip (D5)
-        run: |
-          lake exe roundtrip > roundtrip.json
-          node tools/extract/independent.js . > independent.json
-          diff roundtrip.json independent.json
+      - name: Pipeline (scripts/ci.sh)
+        run: bash scripts/ci.sh

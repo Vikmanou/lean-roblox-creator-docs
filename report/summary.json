@@ -1,0 +1,8 @@
+{
+  "creatorDocsCommit": "a98a0b134b52249fe64ec156ec6fe849253f5fc7",
+  "extractor": "c549d30d23ae",
+  "checks": [
+    {"code":"A1","family":"api","kind":"inheritsMissing","shards":22,"subjects":647,"faults":0}
+  ],
+  "totalFaults": 0
+}

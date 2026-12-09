@@ -1,0 +1,9 @@
+{
+  "name": "creator-docs-independent",
+  "private": true,
+  "description": "Second extraction of the creator-docs facts (git objects + the yaml package) for the D5 fidelity diff.",
+  "license": "MIT",
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

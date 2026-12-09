@@ -6,3 +6,5 @@ CLAUDE.md
 /tools/extract/node_modules
 /research/node_modules
 .playwright-mcp/
+/build/
+/tools/independent/node_modules

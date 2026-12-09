@@ -7,6 +7,6 @@ from a different checkout without bumping `pinnedCommit`, this stops the build.
 -/
 namespace CreatorDocs
 
-theorem gen_matches_pin : Gen.Manifest.commit = pinnedCommit := by decide
+theorem gen_matches_pin : Gen.Manifest.commit = pinnedCommit := by decide +kernel
 
 end CreatorDocs

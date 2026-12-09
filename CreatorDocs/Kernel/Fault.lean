@@ -29,4 +29,38 @@ inductive Status where
   | byDesign (justification : String)
   deriving DecidableEq, Repr
 
+def Status.label : Status → String
+  | .untriaged => "untriaged"
+  | .defect => "defect"
+  | .byDesign _ => "byDesign"
+
+/-- What a fault points at, by name. Built by `lake exe report` from the ids in a theorem's
+right-hand side and the `Gen.Names` tables, so it is exactly what the kernel checked. -/
+inductive Evidence where
+  /-- `subject` refers to `target`, which is not defined. -/
+  | missingTarget (subject target : String)
+  deriving DecidableEq, Repr
+
+def Evidence.subject : Evidence → String
+  | .missingTarget s _ => s
+
+def Evidence.target : Evidence → String
+  | .missingTarget _ t => t
+
+/-- One row of `report/faults.*`. -/
+structure Fault where
+  kind : FaultKind
+  /-- The `Gen` shard the fault was proved on, e.g. `Api/Classes/P`. -/
+  shard : String
+  evidence : Evidence
+  status : Status := .untriaged
+  deriving DecidableEq, Repr
+
+def Family.label : Family → String
+  | .api => "api" | .pages => "pages" | .code => "code" | .site => "site"
+  | .cloud => "cloud" | .schema => "schema" | .facts => "facts" | .models => "models"
+
+def FaultKind.label : FaultKind → String
+  | .inheritsMissing => "inheritsMissing"
+
 end CreatorDocs
