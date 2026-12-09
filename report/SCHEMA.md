@@ -17,15 +17,16 @@ same rows; the JSONL form has the same keys as the CSV header, and every value i
 | `code` | the check's id in MILESTONE.md §5 (e.g. `A4`) |
 | `family` | `api`, `pages`, `code`, `site`, `cloud`, `schema`, `facts`, `models` |
 | `kind` | the `FaultKind` constructor, which is also the name of the `CreatorDocs.Checks` function |
-| `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Types/Class/P`) |
+| `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Types/Class/P`, `Pages/Tutorials`) |
 | `subject` | the entity at fault (see below) |
 | `target` | what it points at, or empty when the fault concerns the subject alone |
 | `status` | `defect`, `byDesign` (justified in `CreatorDocs/Allow.lean`), or `counterexample` (to a conjecture, D22) |
-| `theorem` | the Lean theorem that proves the row, e.g. `Results.Api.typeUnresolved_Class_P` |
+| `theorem` | the Lean theorem that proves the row, e.g. `Results.Api.typeUnresolved_Class_P`, `Results.Pages.codeDeprecated_Studio` |
 
 Subjects and targets are names from the `Gen.Names` tables:
 - **type names** (`apiType`), e.g. `Part`;
 - **API keys** (`apiKey`): `<kind>:<File>` for a type and `<kind>:<File>.<member>` for a member, e.g. `class:Part.Size` or `enum:Material.Plastic`. `<File>` is the YAML file's base name.
+- **locations** (`page` table plus a line): `<path>:<line>`, where `<path>` is the source file in vendor/creator-docs (a page `content/en-us/**/*.md`, or an engine YAML file for code in its descriptions) and `<line>` is 1-based in that file.
 
 | kind | subject | target |
 |---|---|---|
@@ -43,6 +44,13 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `serviceCreatable` | class | |
 | `serviceSubclassed` | service class | subclass |
 | `deprecatedTypeLiveMember` | type key | member key |
+| `pageRefUnresolved` | location of the reference | the reference as written, as a key (P1) |
+| `pageRefDeprecated` | location of the reference | the deprecated key it resolves to (P2) |
+| `getServiceNotService` | location of `GetService("X")` / `FindService("X")` | `class:X` (P3) |
+| `instanceNewNotCreatable` | location of `Instance.new("X")` | `class:X` (P4) |
+| `enumUnresolved` | location of `Enum.A` / `Enum.A.B` | the key as written (P5) |
+| `codeMemberUnresolved` | location of the member use | the key as written on the receiver's type (P6) |
+| `codeDeprecated` | location of the use | the deprecated key it resolves to (P7) |
 
 ## `summary.json`
 
@@ -50,11 +58,11 @@ Subjects and targets are names from the `Gen.Names` tables:
 |---|---|
 | `creatorDocsCommit` | the pinned Roblox/creator-docs commit the data was extracted from |
 | `extractor` | hash of the `tools/extract` sources and `spec/engine.json` that produced `Gen/` |
-| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (type records checked), `faults`, and the number of faults per status |
+| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks), `faults`, and the number of faults per status |
 | `totalFaults` | number of rows in `faults.csv` |
 | `defects`, `byDesign`, `counterexamples`, `untriaged` | rows per status |
 
-For each kind, `faults` is the sum over its shard theorems. `report` cross-checks it against that kind's corpus theorem (e.g. `Results.Api.typeUnresolved_all`) and fails if the two differ. It also fails if an allowlist entry matches no row.
+For each kind, `faults` is the sum over its shard theorems. `report` cross-checks it against that kind's corpus theorem (e.g. `Results.Api.typeUnresolved_all`, `Results.Pages.codeDeprecated_all`) and fails if the two differ. It also fails if an allowlist entry matches no row.
 
 The log of the last clean build, with timings and peak memory, is `build/build-log.txt`
 (`scripts/build-budget.sh`). It depends on the machine, so it is not committed.

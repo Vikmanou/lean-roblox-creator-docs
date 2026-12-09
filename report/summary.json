@@ -1,6 +1,6 @@
 {
   "creatorDocsCommit": "a98a0b134b52249fe64ec156ec6fe849253f5fc7",
-  "extractor": "97f42b222a41",
+  "extractor": "79d172b7e904",
   "checks": [
     {"code":"A1","family":"api","kind":"inheritsMissing","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
     {"code":"A2","family":"api","kind":"multiParent","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
@@ -24,11 +24,18 @@
     {"code":"A13","family":"api","kind":"refUnresolved","conjecture":false,"shards":72,"subjects":1228,"faults":114,"defect":114,"byDesign":0,"counterexample":0},
     {"code":"A14","family":"api","kind":"serviceCreatable","conjecture":true,"shards":22,"subjects":647,"faults":5,"defect":0,"byDesign":0,"counterexample":5},
     {"code":"A14","family":"api","kind":"serviceSubclassed","conjecture":true,"shards":22,"subjects":647,"faults":4,"defect":0,"byDesign":0,"counterexample":4},
-    {"code":"A14","family":"api","kind":"deprecatedTypeLiveMember","conjecture":true,"shards":72,"subjects":1228,"faults":115,"defect":0,"byDesign":0,"counterexample":115}
+    {"code":"A14","family":"api","kind":"deprecatedTypeLiveMember","conjecture":true,"shards":72,"subjects":1228,"faults":115,"defect":0,"byDesign":0,"counterexample":115},
+    {"code":"P1","family":"pages","kind":"pageRefUnresolved","conjecture":false,"shards":42,"subjects":1123,"faults":120,"defect":119,"byDesign":1,"counterexample":0},
+    {"code":"P2","family":"pages","kind":"pageRefDeprecated","conjecture":false,"shards":42,"subjects":1123,"faults":45,"defect":28,"byDesign":17,"counterexample":0},
+    {"code":"P3","family":"code","kind":"getServiceNotService","conjecture":false,"shards":42,"subjects":1123,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"P4","family":"code","kind":"instanceNewNotCreatable","conjecture":false,"shards":42,"subjects":1123,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"P5","family":"code","kind":"enumUnresolved","conjecture":false,"shards":42,"subjects":1123,"faults":1,"defect":1,"byDesign":0,"counterexample":0},
+    {"code":"P6","family":"code","kind":"codeMemberUnresolved","conjecture":false,"shards":42,"subjects":1123,"faults":1,"defect":1,"byDesign":0,"counterexample":0},
+    {"code":"P7","family":"code","kind":"codeDeprecated","conjecture":false,"shards":42,"subjects":1123,"faults":16,"defect":15,"byDesign":1,"counterexample":0}
   ],
-  "totalFaults": 1110,
-  "defects": 946,
-  "byDesign": 20,
+  "totalFaults": 1293,
+  "defects": 1110,
+  "byDesign": 39,
   "counterexamples": 144,
   "untriaged": 0
 }

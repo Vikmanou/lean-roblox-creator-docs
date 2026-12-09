@@ -23,7 +23,66 @@ function findMember(facts, pred) {
 const thm = (check, s) => `${check}_${s.kind}_${s.name}`;
 const has = (bits, i) => bits.includes(i);
 
+// Pages (M5): the first (shard, page, entry) satisfying pred, small shards first.
+const pageOrder = facts => [...facts.pages.shards].sort((a, b) => a.records.length - b.records.length || (a.name < b.name ? -1 : 1));
+function findRef(facts, pred) {
+  for (const s of pageOrder(facts)) for (const p of s.records) for (const r of p.refs) if (pred(r)) return { s, r };
+  throw new Error('mutant: no target in the data');
+}
+function findUse(facts, pred) {
+  for (const s of pageOrder(facts)) for (const p of s.records) for (const b of p.blocks) for (const u of b.uses) if (pred(u, b)) return { s, u };
+  throw new Error('mutant: no target in the data');
+}
+const pthm = (check, s) => `${check}_${s.name}`;
+// A key that is interned but not defined (the literal of some unresolved reference).
+function undefinedKey(f) {
+  const key = new Set(f.api.defined.key);
+  for (let k = 0; k < f.names.apiKey.length; k++) if (!key.has(k)) return k;
+  throw new Error('mutant: every key is defined');
+}
+const resolves = (f, cs) => { const key = new Set(f.api.defined.key); return cs.find(k => key.has(k)); };
+
 const mutants = {
+  'p1-unresolved': f => {
+    const { s, r } = findRef(f, r => resolves(f, r[2]) !== undefined);
+    r[2] = [undefinedKey(f)];
+    return pthm('pageRefUnresolved', s);
+  },
+  'p2-deprecated': f => {
+    const dep = new Set(f.api.defined.deprecatedKey);
+    const { s, r } = findRef(f, r => !r[1] && resolves(f, r[2]) !== undefined && !dep.has(resolves(f, r[2])));
+    r[2] = [f.api.defined.deprecatedKey[0]];
+    return pthm('pageRefDeprecated', s);
+  },
+  'p3-service': f => {
+    // GetService of a class that is not a Service (the class of some Instance.new).
+    const svc = new Set(f.api.defined.serviceKey);
+    const cls = findUse(f, u => u[1] === 1 && !svc.has(u[2][0])).u[2][0];
+    const { s, u } = findUse(f, u => u[1] === 0);
+    u[2] = [cls];
+    return pthm('getServiceNotService', s);
+  },
+  'p4-not-creatable': f => {
+    const { s, u } = findUse(f, u => u[1] === 1);
+    u[2] = [f.api.defined.notCreatableKey[0]];
+    return pthm('instanceNewNotCreatable', s);
+  },
+  'p5-enum': f => {
+    const { s, u } = findUse(f, u => u[1] === 2 && resolves(f, u[2]) !== undefined);
+    u[2] = [undefinedKey(f)];
+    return pthm('enumUnresolved', s);
+  },
+  'p6-member': f => {
+    const { s, u } = findUse(f, u => u[1] === 3 && resolves(f, u[2]) !== undefined);
+    u[2] = [undefinedKey(f)];
+    return pthm('codeMemberUnresolved', s);
+  },
+  'p7-deprecated': f => {
+    const dep = new Set(f.api.defined.deprecatedKey);
+    const { s, u } = findUse(f, (u, b) => b.owner.length === 0 && resolves(f, u[2]) !== undefined && !dep.has(resolves(f, u[2])));
+    u[2] = [f.api.defined.deprecatedKey[0]];
+    return pthm('codeDeprecated', s);
+  },
   'a1-inherits-undefined': f => {
     // A parent id that is a primitive type name, not a class.
     const { s, t } = findType(f, t => t.kind === 0 && t.inherits.length === 1);

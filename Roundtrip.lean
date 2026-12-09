@@ -75,6 +75,7 @@ def run (root : System.FilePath) : IO Unit := do
   let key ← table env `Gen.Names.apiKey
   let node ← table env `Gen.Names.schemaNode
   let val ← table env `Gen.Names.schemaValue
+  let pg ← table env `Gen.Names.page
   let T (e : Expr) : IO String := do return jsonStr (← lookup ty "apiType" (← nat e))
   let K (e : Expr) : IO String := do return jsonStr (← lookup key "apiKey" (← nat e))
   let V (e : Expr) : IO String := do return jsonStr (← lookup val "schemaValue" (← nat e))
@@ -124,19 +125,38 @@ def run (root : System.FilePath) : IO Unit := do
     let vs ← bits (← nat e) val.size
     return jsonArr [jsonStr (← lookup node "schemaNode" i), jsonArr (vs.map fun v => jsonStr val[v]!)]
   if allowed.length != node.size then fail "Schema.allowed and schemaNode differ in length"
+  -- Pages and code (M5), ordered by path.
+  let mut pages : Array (String × String) := #[]
+  for shard in ← appended (← value env `Gen.Pages.all) do
+    for r in ← list (← value env shard) do
+      let a ← ctor `CreatorDocs.Pages.PageRec.mk 3 r
+      let path ← lookup pg "page" (← nat a[0]!)
+      let refs ← arrOf (fun e => do
+        let x ← ctor `CreatorDocs.Pages.PageRef.mk 3 e
+        return jsonArr [toString (← nat x[0]!), toString (← bool x[1]!), ← arrOf K x[2]!]) a[1]!
+      let blocks ← arrOf (fun e => do
+        let b ← ctor `CreatorDocs.Pages.CodeBlock.mk 2 e
+        let uses ← arrOf (fun u => do
+          let x ← ctor `CreatorDocs.Pages.CodeUse.mk 3 u
+          return jsonArr [toString (← nat x[0]!), toString (← nat x[1]!), ← arrOf K x[2]!]) b[1]!
+        return jsonObj [("owner", ← arrOf K b[0]!), ("uses", uses)]) a[2]!
+      pages := pages.push (path, jsonObj [("page", jsonStr path), ("refs", refs), ("blocks", blocks)])
+  let pagesSorted := pages.qsort (·.1 < ·.1)
   let names (tbl : Array String) := jsonArr (tbl.toList.map jsonStr)
   IO.println <| jsonObj [
     ("commit", jsonStr commit),
     ("counts", jsonArr counts),
     ("names", jsonObj [("apiType", names ty), ("apiMember", names mem), ("apiKey", names key),
-      ("schemaNode", names node), ("schemaValue", names val)]),
+      ("schemaNode", names node), ("schemaValue", names val), ("page", names pg)]),
     ("consts", jsonObj consts),
     ("sets", jsonObj [("definedClass", ← set (bm ++ `definedClass) ty),
       ("definedDatatype", ← set (bm ++ `definedDatatype) ty), ("definedEnum", ← set (bm ++ `definedEnum) ty),
       ("primitiveType", ← set (bm ++ `primitiveType) ty), ("definedKey", ← set (bm ++ `definedKey) key),
-      ("deprecatedKey", ← set (bm ++ `deprecatedKey) key)]),
+      ("deprecatedKey", ← set (bm ++ `deprecatedKey) key), ("serviceKey", ← set (bm ++ `serviceKey) key),
+      ("notCreatableKey", ← set (bm ++ `notCreatableKey) key)]),
     ("allowed", jsonArr allowed),
-    ("types", jsonArr (sorted.toList.map (·.2.2)))]
+    ("types", jsonArr (sorted.toList.map (·.2.2))),
+    ("pages", jsonArr (pagesSorted.toList.map (·.2)))]
 
 end Roundtrip
 

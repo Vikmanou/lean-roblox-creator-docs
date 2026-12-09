@@ -39,9 +39,19 @@ inductive FaultKind where
   | serviceCreatable         -- A14 conjecture: a `Service` that is not `NotCreatable`
   | serviceSubclassed        -- A14 conjecture: a class that inherits from a `Service`
   | deprecatedTypeLiveMember -- A14 conjecture: a member of a deprecated type that is not deprecated
+  | pageRefUnresolved        -- P1: an inline API reference in a page that resolves to nothing
+  | pageRefDeprecated        -- P2: a page reference to a deprecated API outside a deprecation context
+  | getServiceNotService     -- P3: `GetService("X")` where X is not a class tagged `Service`
+  | instanceNewNotCreatable  -- P4: `Instance.new("X")` where X is undefined or `NotCreatable`
+  | enumUnresolved           -- P5: `Enum.A` / `Enum.A.B` in code that resolves to nothing
+  | codeMemberUnresolved     -- P6: a member of a receiver of known type that resolves to nothing
+  | codeDeprecated           -- P7: code that uses a deprecated API
   deriving DecidableEq, Repr
 
 def FaultKind.family : FaultKind → Family
+  | .pageRefUnresolved | .pageRefDeprecated => .pages
+  | .getServiceNotService | .instanceNewNotCreatable | .enumUnresolved | .codeMemberUnresolved
+  | .codeDeprecated => .code
   | _ => .api
 
 def FaultKind.code : FaultKind → String
@@ -59,6 +69,9 @@ def FaultKind.code : FaultKind → String
   | .deprecationRefUnresolved | .deprecationRefDeprecated => "A12"
   | .refUnresolved => "A13"
   | .serviceCreatable | .serviceSubclassed | .deprecatedTypeLiveMember => "A14"
+  | .pageRefUnresolved => "P1" | .pageRefDeprecated => "P2" | .getServiceNotService => "P3"
+  | .instanceNewNotCreatable => "P4" | .enumUnresolved => "P5" | .codeMemberUnresolved => "P6"
+  | .codeDeprecated => "P7"
 
 /-- Conjectures (D22): their faults are counterexamples, not defects. -/
 def FaultKind.conjecture : FaultKind → Bool
@@ -79,6 +92,10 @@ def FaultKind.label : FaultKind → String
   | .deprecationRefDeprecated => "deprecationRefDeprecated"
   | .refUnresolved => "refUnresolved" | .serviceCreatable => "serviceCreatable"
   | .serviceSubclassed => "serviceSubclassed" | .deprecatedTypeLiveMember => "deprecatedTypeLiveMember"
+  | .pageRefUnresolved => "pageRefUnresolved" | .pageRefDeprecated => "pageRefDeprecated"
+  | .getServiceNotService => "getServiceNotService" | .instanceNewNotCreatable => "instanceNewNotCreatable"
+  | .enumUnresolved => "enumUnresolved" | .codeMemberUnresolved => "codeMemberUnresolved"
+  | .codeDeprecated => "codeDeprecated"
 
 inductive Status where
   | untriaged

@@ -214,7 +214,7 @@ KINDS.forEach(([dir, kindKey], kind) => {
   for (const p of ps) {
     const doc = YAML.parse(blobs.get(p));
     const t = {
-      kind, kindKey, name: String(doc.name), file: path.posix.basename(p).replace(/\.yaml$/, ''),
+      kind, kindKey, path: p, name: String(doc.name), file: path.posix.basename(p).replace(/\.yaml$/, ''),
       inherits: list(doc.inherits), descendants: list(doc.descendants), tags: list(doc.tags),
       depLen: len(doc.deprecation_message), summaryLen: len(doc.summary), values: [], members: [],
       refs: collectRefs([[0, doc.summary], [1, doc.description], [2, doc.deprecation_message]]),
@@ -269,9 +269,301 @@ for (const t of types) {
   }
 }
 
+// ------------------------------------------------------------------ pages and code (M5)
+// Re-implemented from the specification in the comments of tools/extract/lib/{pages,lua}.js.
+
+// Lines without their line terminator.
+const linesOf = text => text.split('\n').map(l => (l.endsWith('\r') ? l.slice(0, -1) : l));
+// Leading run of spaces and tabs.
+const indentLen = l => { let k = 0; while (k < l.length && (l[k] === ' ' || l[k] === '\t')) k++; return k; };
+const tickRun = (l, k) => { let n = 0; while (l[k + n] === '`') n++; return n; };
+// Code fences: [{ open, close (line indices, close = lines.length if unclosed), lang }].
+function fenceBlocks(lines) {
+  const res = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i], k = indentLen(l), n = tickRun(l, k);
+    if (n >= 3 && !l.slice(k + n).includes('`')) {
+      const info = l.slice(k + n).trim();
+      const lang = (info === '' ? '' : info.split(/\s+/)[0]).toLowerCase();
+      let c = i + 1;
+      for (; c < lines.length; c++) {
+        const lc = lines[c], kc = indentLen(lc), nc = tickRun(lc, kc);
+        if (nc >= n && !/[^ \t]/.test(lc.slice(kc + nc))) break;
+      }
+      res.push({ open: i, close: c, lang });
+      i = c + 1;
+    } else i++;
+  }
+  return res;
+}
+const luaLang = lang => lang === 'lua' || lang === 'luau';
+
+// Page references with their deprecation context.
+function pageInlineRefs(text) {
+  const lines = linesOf(text);
+  const fenced = new Set();
+  for (const f of fenceBlocks(lines)) for (let k = f.open; k <= Math.min(f.close, lines.length - 1); k++) fenced.add(k);
+  // Paragraph ids: a new paragraph after every blank or fenced line; table rows stand alone.
+  const parId = [];
+  let cur = 0;
+  for (let k = 0; k < lines.length; k++) {
+    const l = lines[k];
+    if (fenced.has(k) || l.trim() === '') { parId.push(null); cur++; continue; }
+    const table = /^\s*\|/.test(l);
+    if (table) cur++;
+    parId.push(cur);
+    if (table) cur++;
+  }
+  const deprecated = new Set();
+  lines.forEach((l, k) => { if (parId[k] !== null && /deprecat|superseded|legacy/i.test(l)) deprecated.add(parId[k]); });
+  const out = [];
+  lines.forEach((l, k) => {
+    if (parId[k] === null) return;
+    let t = l.split('<code>').map((seg, s) => {
+      if (s === 0) return seg;
+      const e = seg.indexOf('</code>');
+      return e >= 0 && !seg.slice(0, e).includes('<') ? '`' + seg.slice(0, e) + '`' + seg.slice(e + 7) : '<code>' + seg;
+    }).join('');
+    t = t.split('\\|').join('|');
+    for (const r of inlineRefs(t)) out.push({ line: k + 1, ctx: deprecated.has(parId[k]), cands: cands(r) });
+  });
+  return out;
+}
+
+// Luau tokens.
+const LUA_KW = new Set('and break do else elseif end false for function if in local nil not or repeat return then true until while continue'.split(' '));
+const OPS = ['...', '..=', '//=', '::', '->', '==', '~=', '<=', '>=', '..', '+=', '-=', '*=', '/=', '%=', '^=', '//'];
+const ESC = { n: '\n', t: '\t', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', '\\': '\\', '"': '"', "'": "'", '`': '`' };
+function luaTokens(code, firstLine) {
+  const toks = [];
+  let p = 0, ln = firstLine;
+  const longBracket = q => { // level of `[=*[` at q, or null
+    if (code[q] !== '[') return null;
+    let e = q + 1; while (code[e] === '=') e++;
+    return code[e] === '[' ? e - q - 1 : null;
+  };
+  const closeLong = (from, level) => { // index after `]=*]`, counting lines
+    const pat = ']' + '='.repeat(level) + ']';
+    const at = code.indexOf(pat, from), end = at === -1 ? code.length : at + pat.length;
+    ln += (code.slice(from, end).match(/\n/g) || []).length;
+    return { end, bodyEnd: at === -1 ? code.length : at };
+  };
+  while (p < code.length) {
+    const ch = code[p];
+    if (ch === '\n') { ln++; p++; }
+    else if (' \t\r\f\v'.includes(ch)) p++;
+    else if (code.startsWith('--', p)) {
+      const lv = longBracket(p + 2);
+      if (lv !== null) p = closeLong(p + 4 + lv, lv).end;
+      else { const e = code.indexOf('\n', p); p = e === -1 ? code.length : e; }
+    } else if (ch === '"' || ch === "'" || ch === '`') {
+      const at = ln;
+      let q = p + 1, val = '';
+      for (;;) {
+        if (q >= code.length || code[q] === '\n' || code[q] === ch) break;
+        if (code[q] === '\\' && q + 1 < code.length) {
+          const e = code[q + 1];
+          if (Object.prototype.hasOwnProperty.call(ESC, e)) { val += ESC[e]; q += 2; continue; }
+          if (e === '\n') { val += '\n'; ln++; q += 2; continue; }
+        }
+        val += code[q]; q++;
+      }
+      toks.push({ k: ch === '`' ? 'interp' : 'str', v: val, ln: at });
+      p = code[q] === ch ? q + 1 : q;
+    } else if (longBracket(p) !== null) {
+      const lv = longBracket(p), at = ln, start = p + lv + 2;
+      const { end, bodyEnd } = closeLong(start, lv);
+      toks.push({ k: 'str', v: code.slice(start, bodyEnd), ln: at });
+      p = end;
+    } else if (/[A-Za-z_]/.test(ch)) {
+      const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(code.slice(p, p + 256))[0];
+      toks.push({ k: 'id', v: m, ln }); p += m.length;
+    } else if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(code[p + 1] || ''))) {
+      const m = /^[0-9A-Za-z_.]+/.exec(code.slice(p))[0];
+      toks.push({ k: 'num', v: m, ln }); p += m.length;
+    } else {
+      let op = ch;
+      for (const o of OPS) if (o.length > op.length && code.startsWith(o, p)) op = o;
+      toks.push({ k: 'op', v: op, ln }); p += op.length;
+    }
+  }
+  return toks;
+}
+const tk = (ts, j) => (j >= 0 && j < ts.length ? ts[j] : null);
+const op = (t, v) => t !== null && t.k === 'op' && t.v === v;
+const word = (t, v) => t !== null && t.k === 'id' && (v === undefined || t.v === v);
+const ident = t => word(t) && !LUA_KW.has(t.v);
+const callStart = t => op(t, '(') || op(t, '{') || (t !== null && t.k === 'str');
+const ASSIGN_OPS = ['=', '+=', '-=', '*=', '/=', '%=', '^=', '..=', '//='];
+function bindCounts(ts) {
+  const c = new Map(), add = n => c.set(n, (c.get(n) || 0) + 1);
+  let i = 0;
+  while (i < ts.length) {
+    const t = ts[i];
+    if (word(t, 'local') && word(tk(ts, i + 1), 'function')) { i++; continue; }
+    if (word(t, 'local') || word(t, 'for')) {
+      let j = i + 1;
+      while (ident(tk(ts, j))) {
+        add(ts[j].v); j++;
+        if (op(tk(ts, j), ':')) {
+          let d = 0; j++;
+          while (j < ts.length) {
+            const x = ts[j];
+            if (d <= 0 && (op(x, ',') || op(x, '=') || word(x, 'in') || x.ln !== ts[j - 1].ln)) break;
+            if (['(', '{', '<', '['].some(b => op(x, b))) d++;
+            else if ([')', '}', '>', ']'].some(b => op(x, b))) d--;
+            j++;
+          }
+        }
+        if (!op(tk(ts, j), ',')) break;
+        j++;
+      }
+      i = j; continue;
+    }
+    if (word(t, 'function')) {
+      let j = i + 1;
+      if (ident(tk(ts, j)) && !op(tk(ts, j + 1), '.') && !op(tk(ts, j + 1), ':')) add(ts[j].v);
+      while (j < ts.length && !op(ts[j], '(')) j++;
+      j++;
+      while (j < ts.length && !op(ts[j], ')')) {
+        if (ident(ts[j]) && (op(ts[j - 1], '(') || op(ts[j - 1], ','))) add(ts[j].v);
+        j++;
+      }
+      i = j + 1; continue;
+    }
+    if (ident(t) && !op(tk(ts, i - 1), '.') && !op(tk(ts, i - 1), ':')) {
+      const names = [];
+      let j = i;
+      for (;;) {
+        if (!ident(tk(ts, j))) break;
+        names.push(ts[j].v); j++;
+        if (!op(tk(ts, j), ',')) break;
+        j++;
+      }
+      const a = tk(ts, j);
+      if (a !== null && a.k === 'op' && ASSIGN_OPS.includes(a.v)) { names.forEach(add); i = j + 1; continue; }
+    }
+    i++;
+  }
+  return c;
+}
+// The globals reference: globals of class type and global functions.
+const gClassOf = new Map(), gFunKeys = new Map();
+for (const g of types.filter(t => t.kind === 3)) for (const m of g.members) {
+  if (m.mkind === 0 && m.types.length === 1 && m.types[0][0] === false && classByName.has(m.types[0][1]) && !gClassOf.has(m.short)) gClassOf.set(m.short, m.types[0][1]);
+  if (m.mkind === 4) gFunKeys.set(m.short, [...(gFunKeys.get(m.short) || []), m.key]);
+}
+const dtNames = new Set(types.filter(t => t.kind === 1).map(t => t.name));
+const libNames = new Set(types.filter(t => t.kind === 4).map(t => t.name));
+function codeUses(code, firstLine) {
+  const ts = luaTokens(code, firstLine), b = bindCounts(ts), res = [];
+  const isFree = j => ident(tk(ts, j)) && !b.has(ts[j].v) && !op(tk(ts, j - 1), '.') && !op(tk(ts, j - 1), ':');
+  const sv = j => { const t = tk(ts, j); return t !== null && t.k === 'str' ? t.v : null; };
+  const arg = j => (op(tk(ts, j), '(') ? sv(j + 1) : sv(j));
+  const known = new Map();
+  ts.forEach((t, i) => {
+    if (!word(t, 'local') || !ident(tk(ts, i + 1)) || !op(tk(ts, i + 2), '=') || b.get(ts[i + 1].v) !== 1) return;
+    const a = i + 3;
+    let cls = null, last = -1;
+    if (ident(tk(ts, a)) && op(tk(ts, a + 1), ':') && word(tk(ts, a + 2), 'GetService')) {
+      if (op(tk(ts, a + 3), '(') && sv(a + 4) !== null && op(tk(ts, a + 5), ')')) { cls = sv(a + 4); last = a + 5; }
+      else if (sv(a + 3) !== null) { cls = sv(a + 3); last = a + 3; }
+    } else if (isFree(a) && gClassOf.has(ts[a].v)) { cls = gClassOf.get(ts[a].v); last = a; }
+    if (cls === null) return;
+    const nx = tk(ts, last + 1);
+    if (nx !== null && (['.', ':', '(', '[', '{'].some(o => op(nx, o)) || nx.k === 'str')) return;
+    known.set(ts[i + 1].v, cls);
+  });
+  const add = (line, kind, cs) => res.push({ line, kind, cands: cs });
+  for (let i = 0; i < ts.length; i++) {
+    const t = ts[i];
+    if (t.k !== 'id') continue;
+    if ((t.v === 'GetService' || t.v === 'FindService') && op(tk(ts, i - 1), ':')) {
+      const s = arg(i + 1);
+      if (s !== null) add(t.ln, 0, [`class:${s}`]);
+      continue;
+    }
+    if (!isFree(i)) continue;
+    if (t.v === 'Instance' && op(tk(ts, i + 1), '.') && word(tk(ts, i + 2), 'new')) {
+      const s = arg(i + 3);
+      if (s !== null) add(t.ln, 1, [`class:${s}`]);
+      continue;
+    }
+    if (t.v === 'Enum' && op(tk(ts, i + 1), '.') && word(tk(ts, i + 2))) {
+      const item = op(tk(ts, i + 3), '.') && word(tk(ts, i + 4)) ? ts[i + 4].v : null;
+      add(t.ln, 2, [item === null ? `enum:${ts[i + 2].v}` : `enum:${ts[i + 2].v}.${item}`]);
+      continue;
+    }
+    const memberAccess = (op(tk(ts, i + 1), '.') || (op(tk(ts, i + 1), ':') && callStart(tk(ts, i + 3)))) && word(tk(ts, i + 2));
+    if (memberAccess && dtNames.has(t.v)) { add(t.ln, 3, [`datatype:${t.v}.${ts[i + 2].v}`]); continue; }
+    if (memberAccess && libNames.has(t.v)) { add(t.ln, 3, [`library:${t.v}.${ts[i + 2].v}`]); continue; }
+    if (callStart(tk(ts, i + 1)) && gFunKeys.has(t.v)) add(t.ln, 4, gFunKeys.get(t.v));
+  }
+  for (let i = 1; i < ts.length; i++) {
+    if (!op(ts[i], ':') || !word(tk(ts, i + 1))) continue;
+    const r = ts[i - 1];
+    let cls = null;
+    if (ident(r) && !op(tk(ts, i - 2), '.') && !op(tk(ts, i - 2), ':')) {
+      if (known.has(r.v)) cls = known.get(r.v);
+      else if (isFree(i - 1) && gClassOf.has(r.v)) cls = gClassOf.get(r.v);
+    } else {
+      // `…:GetService("X")` / `…:GetService "X"` immediately before the `:`
+      let s = op(r, ')') ? i - 2 : i - 1;
+      if (sv(s) !== null) {
+        let k = s - 1;
+        if (op(tk(ts, k), '(')) k--;
+        if (word(tk(ts, k), 'GetService') && op(tk(ts, k - 1), ':')) cls = sv(s);
+      }
+    }
+    if (cls === null || !callStart(tk(ts, i + 2))) continue;
+    add(ts[i + 1].ln, 3, cands({ kind: 'class', type: cls, member: ts[i + 1].v }));
+  }
+  const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  return res.sort((x, y) => x.line - y.line || x.kind - y.kind || cmp(x.cands.join('\n'), y.cands.join('\n')));
+}
+
+const sources = [];
+const mdPaths = contentPaths.filter(under('content/en-us/', /\.md$/));
+const mdBlobs = readBlobs(mdPaths);
+for (const p of mdPaths) {
+  const text = mdBlobs.get(p), lines = linesOf(text);
+  sources.push({
+    page: p, refs: pageInlineRefs(text),
+    blocks: fenceBlocks(lines).filter(f => luaLang(f.lang))
+      .map(f => ({ owner: [], uses: codeUses(lines.slice(f.open + 1, f.close).join('\n'), f.open + 2) })),
+  });
+}
+// Engine files: the owner of a block is the member list item whose source range holds it.
+const engPaths = types.map(t => t.path);
+const engBlobs = readBlobs(engPaths);
+for (const t of types) {
+  const text = engBlobs.get(t.path), lines = linesOf(text);
+  const fs_ = fenceBlocks(lines).filter(f => luaLang(f.lang));
+  if (fs_.length === 0) continue;
+  const doc = YAML.parseDocument(text);
+  const lineStart = [0];
+  for (let k = 0; k < text.length; k++) if (text[k] === '\n') lineStart.push(k + 1);
+  sources.push({
+    page: t.path, refs: [],
+    blocks: fs_.map(f => {
+      const off = lineStart[f.open];
+      let owner = [t.key];
+      MKINDS.forEach((mk, mkind) => {
+        const seq = doc.get(mk, true);
+        if (!seq || !seq.items) return;
+        seq.items.forEach((it, k) => {
+          if (it.range && it.range[0] <= off && off < it.range[2]) owner = [t.members.filter(m => m.mkind === mkind)[k].key, t.key];
+        });
+      });
+      return { owner, uses: codeUses(lines.slice(f.open + 1, f.close).join('\n'), f.open + 2) };
+    }),
+  });
+}
+
 // ------------------------------------------------------------------ name tables
 const sortCU = xs => [...new Set(xs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [] };
+const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [] };
 tbl.apiType.push(spec.rootClass.name, ...spec.primitiveTypes.map(p => p.name));
 tbl.schemaValue.push(spec.tags.deprecated, spec.tags.service, spec.tags.notCreatable);
 for (const [n, vs] of allowedByNode) { tbl.schemaNode.push(n); tbl.schemaValue.push(...vs); }
@@ -286,6 +578,10 @@ for (const t of types) {
     tbl.apiKey.push(m.key, ...m.refs.flatMap(r => r.cands), ...m.overrides);
     tbl.schemaValue.push(...m.tags, ...m.values.map(v => v[1]));
   }
+}
+for (const so of sources) {
+  tbl.page.push(so.page);
+  tbl.apiKey.push(...so.refs.flatMap(r => r.cands), ...so.blocks.flatMap(b => [...b.owner, ...b.uses.flatMap(u => u.cands)]));
 }
 for (const k of Object.keys(tbl)) tbl[k] = sortCU(tbl[k]);
 const rank = Object.fromEntries(Object.entries(tbl).map(([k, ns]) => [k, new Map(ns.map((n, i) => [n, i]))]));
@@ -325,7 +621,15 @@ process.stdout.write(obj([
     ['primitiveType', inIdOrder(spec.primitiveTypes.map(p => p.name), 'apiType')],
     ['definedKey', inIdOrder(types.flatMap(t => [t.key, ...t.members.map(m => m.key)]), 'apiKey')],
     ['deprecatedKey', inIdOrder(types.flatMap(t => [...(dep(t.tags) ? [t.key] : []), ...t.members.filter(m => dep(m.tags)).map(m => m.key)]), 'apiKey')],
+    ['serviceKey', inIdOrder(types.filter(t => t.kind === 0 && t.tags.includes(spec.tags.service)).map(t => t.key), 'apiKey')],
+    ['notCreatableKey', inIdOrder(types.filter(t => t.kind === 0 && t.tags.includes(spec.tags.notCreatable)).map(t => t.key), 'apiKey')],
   ])],
   ['allowed', arr(tbl.schemaNode.map(n => arr([str(n), strs(sortCU(allowedByNode.get(n)).sort((a, b) => rank.schemaValue.get(a) - rank.schemaValue.get(b)))])))],
   ['types', arr(typeOrder.map(x => x[2]))],
+  ['pages', arr([...sources].sort((a, b) => (a.page < b.page ? -1 : a.page > b.page ? 1 : 0)).map(so => obj([
+    ['page', str(so.page)],
+    ['refs', arr(so.refs.map(r => arr([String(r.line), String(r.ctx), strs(r.cands)])))],
+    ['blocks', arr(so.blocks.map(bl => obj([['owner', strs(bl.owner)],
+      ['uses', arr(bl.uses.map(u => arr([String(u.line), String(u.kind), strs(u.cands)])))]])))],
+  ])))],
 ]) + '\n');

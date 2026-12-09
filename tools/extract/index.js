@@ -13,6 +13,8 @@ const { CATEGORIES } = require('./categories');
 const { Interner } = require('./lib/intern');
 const { shards, initialKey } = require('./lib/shard');
 const { parseEngine, classTables, KINDS } = require('./lib/engine');
+const { pageRefs, fences, isLua } = require('./lib/pages');
+const { usesIn } = require('./lib/lua');
 const L = require('./lib/lean');
 
 const root = path.resolve(process.argv[2] || '.');
@@ -72,9 +74,55 @@ for (const t of types) {
   }
 }
 
+// Pages and code blocks (M5). A source is a page (`content/en-us/**/*.md`: inline references and
+// Luau code blocks) or an engine YAML file with Luau code blocks in its text (code only; its
+// inline references are A12/A13). Each block's owner is the API entity whose text holds it.
+const isDatatype = new Set(types.filter(t => t.kind === 1).map(t => t.name));
+const isLibrary = new Set(types.filter(t => t.kind === 4).map(t => t.name));
+// Globals of class type (`game: DataModel`) and global functions, from the globals reference.
+const globalClass = new Map(), globalFun = new Map();
+for (const g of types.filter(t => t.kind === 3)) {
+  for (const m of g.members) {
+    if (m.mkind === 0 && m.types.length === 1 && !m.types[0].enumQual && ct.classes.has(m.types[0].name) &&
+      !globalClass.has(m.short)) globalClass.set(m.short, m.types[0].name);
+    if (m.mkind === 4) globalFun.set(m.short, [...(globalFun.get(m.short) || []), m.key]);
+  }
+}
+const luaCtx = {
+  isDatatype: n => isDatatype.has(n), isLibrary: n => isLibrary.has(n),
+  globalClass: n => globalClass.get(n), globalFunction: n => globalFun.has(n),
+};
+const cmpStr = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+// Uses of one block, ordered by (line, kind, candidate keys).
+const usesOf = b => usesIn(b.code, b.line, luaCtx)
+  .map(u => ({ line: u.line, kind: u.kind, cands: u.kind === 4 ? globalFun.get(u.target.member) : candidates(u.target) }))
+  .sort((a, b) => a.line - b.line || a.kind - b.kind || cmpStr(a.cands.join('\n'), b.cands.join('\n')));
+// Shard group of a page: its top directory under content/en-us/ in PascalCase, or `Root`.
+const pageGroup = f => {
+  const rel = f.slice('content/en-us/'.length);
+  if (!rel.includes('/')) return 'Root';
+  return rel.split('/')[0].split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+};
+const sources = [];
+for (const f of files.filter(f => f.startsWith('content/en-us/') && f.endsWith('.md'))) {
+  const text = fs.readFileSync(path.join(src, f), 'utf8');
+  sources.push({
+    path: f, group: pageGroup(f),
+    refs: pageRefs(text).map(r => ({ line: r.line, ctx: r.ctx, cands: candidates(r) })),
+    blocks: fences(text).blocks.filter(b => isLua(b.lang)).map(b => ({ owner: [], uses: usesOf(b) })),
+  });
+}
+for (const t of types) {
+  if (t.blocks.length === 0) continue;
+  sources.push({
+    path: t.path, group: 'EngineCode', refs: [],
+    blocks: t.blocks.map(b => ({ owner: b.owner ? [b.owner.key, t.key] : [t.key], uses: usesOf(b) })),
+  });
+}
+
 // ---------------------------------------------------------------- stage 2: intern
 const apiType = new Interner(), apiMember = new Interner(), apiKey = new Interner();
-const schemaNode = new Interner(), schemaValue = new Interner();
+const schemaNode = new Interner(), schemaValue = new Interner(), page = new Interner();
 apiType.add(spec.rootClass.name);
 spec.primitiveTypes.forEach(p => apiType.add(p.name));
 [spec.tags.deprecated, spec.tags.service, spec.tags.notCreatable].forEach(v => schemaValue.add(v));
@@ -96,7 +144,12 @@ for (const t of types) {
     m.overrides.forEach(k => apiKey.add(k));
   }
 }
-[apiType, apiMember, apiKey, schemaNode, schemaValue].forEach(i => i.freeze());
+for (const s of sources) {
+  page.add(s.path);
+  s.refs.forEach(r => r.cands.forEach(k => apiKey.add(k)));
+  for (const b of s.blocks) { b.owner.forEach(k => apiKey.add(k)); b.uses.forEach(u => u.cands.forEach(k => apiKey.add(k))); }
+}
+[apiType, apiMember, apiKey, schemaNode, schemaValue, page].forEach(i => i.freeze());
 
 // ---------------------------------------------------------------- stage 3: facts
 const T = n => apiType.id(n), K = k => apiKey.id(k), V = v => schemaValue.id(v);
@@ -126,12 +179,24 @@ const typeShards = KINDS.flatMap(kind => {
   }
   return shards(groups, weight).map(s => ({ kind: kind.shard, name: s.name, records: s.records.map(typeRec) }));
 });
+const pageRec = s => ({
+  page: page.id(s.path),
+  refs: s.refs.map(r => [r.line, r.ctx, r.cands.map(K)]),
+  blocks: s.blocks.map(b => ({ owner: b.owner.map(K), uses: b.uses.map(u => [u.line, u.kind, u.cands.map(K)]) })),
+});
+const pageGroups = new Map();
+for (const s of [...sources].sort((a, b) => page.id(a.path) - page.id(b.path))) {
+  if (!pageGroups.has(s.group)) pageGroups.set(s.group, []);
+  pageGroups.get(s.group).push(s);
+}
+const pageWeight = s => 1 + s.refs.length + s.blocks.reduce((a, b) => a + 1 + b.uses.length, 0);
+const pageShards = shards(pageGroups, pageWeight).map(sh => ({ name: sh.name, records: sh.records.map(pageRec) }));
 const ids = (pred, f) => [...new Set(types.filter(pred).map(f))].sort((a, b) => a - b);
 const isDep = tags => tags.includes(spec.tags.deprecated);
 const facts = {
   meta: { commit, extractor: extractorId() },
   manifest: { counts },
-  names: { apiType: apiType.table, apiMember: apiMember.table, apiKey: apiKey.table, schemaNode: schemaNode.table, schemaValue: schemaValue.table },
+  names: { apiType: apiType.table, apiMember: apiMember.table, apiKey: apiKey.table, schemaNode: schemaNode.table, schemaValue: schemaValue.table, page: page.table },
   api: {
     consts: { rootClass: T(spec.rootClass.name), tagDeprecated: V(spec.tags.deprecated), tagService: V(spec.tags.service), tagNotCreatable: V(spec.tags.notCreatable) },
     defined: {
@@ -140,10 +205,13 @@ const facts = {
       primitive: [...new Set(spec.primitiveTypes.map(p => T(p.name)))].sort((a, b) => a - b),
       key: [...new Set(types.flatMap(t => [K(t.key), ...t.members.map(m => K(m.key))]))].sort((a, b) => a - b),
       deprecatedKey: [...new Set(types.flatMap(t => [...(isDep(t.tags) ? [K(t.key)] : []), ...t.members.filter(m => isDep(m.tags)).map(m => K(m.key))]))].sort((a, b) => a - b),
+      serviceKey: ids(t => t.kind === 0 && t.tags.includes(spec.tags.service), t => K(t.key)),
+      notCreatableKey: ids(t => t.kind === 0 && t.tags.includes(spec.tags.notCreatable), t => K(t.key)),
     },
     allowed: schemaNode.table.map(n => [...new Set(enumNodes.get(n).map(V))].sort((a, b) => a - b)),
     shards: typeShards,
   },
+  pages: { shards: pageShards },
 };
 // Mutation testing only (scripts/mutate.sh): apply one data mutant to the facts before Gen/ is
 // emitted, and record the theorem it must break. facts.json keeps the real facts.
@@ -183,6 +251,7 @@ const tableDocs = {
   apiKey: 'API entity keys `<kind>:<File>` and `<kind>:<File>.<member>`',
   schemaNode: 'schema nodes with a closed `enum` (`<schema file>#<JSON pointer>`)',
   schemaValue: 'enum and tag values',
+  page: 'source files of pages and code blocks (paths in vendor/creator-docs)',
 };
 for (const [tbl, doc] of Object.entries(tableDocs)) {
   const names = facts.names[tbl];
@@ -236,7 +305,11 @@ emitted.set('Gen/Api/Bitmaps.lean', [
   '/-- `apiKey` ids of every defined type and member. -/',
   `noncomputable def definedKey : Nat := nat_lit ${bitmap(d.key)}`,
   '/-- `apiKey` ids of the types and members tagged `Deprecated`. -/',
-  `noncomputable def deprecatedKey : Nat := nat_lit ${bitmap(d.deprecatedKey)}`, '',
+  `noncomputable def deprecatedKey : Nat := nat_lit ${bitmap(d.deprecatedKey)}`,
+  '/-- `apiKey` ids of the classes tagged `Service` (P3). -/',
+  `noncomputable def serviceKey : Nat := nat_lit ${bitmap(d.serviceKey)}`,
+  '/-- `apiKey` ids of the classes tagged `NotCreatable` (P4). -/',
+  `noncomputable def notCreatableKey : Nat := nat_lit ${bitmap(d.notCreatableKey)}`, '',
   'end Gen.Api.Bitmaps', '',
 ].join('\n'));
 
@@ -291,6 +364,32 @@ emitted.set('Gen/Api/Types.lean', [
   'end Gen.Api.Types', '',
 ].join('\n'));
 
+// Pages. Field order follows CreatorDocs.Pages.PageRec / PageRef / CodeBlock / CodeUse.
+const pageLit = p => [
+  `  ⟨${N(p.page)}, [${p.refs.map(([l, c, ks]) => `⟨${N(l)}, ${c}, ${NL(ks)}⟩`).join(', ')}],`,
+  `   [${p.blocks.map(b => `⟨${NL(b.owner)}, [${b.uses.map(([l, k, ks]) => `⟨${N(l)}, ${N(k)}, ${NL(ks)}⟩`).join(', ')}]⟩`).join(',\n    ')}]⟩`,
+].join('\n');
+const pageElems = p => 1 + p.refs.length + p.blocks.reduce((b, k) => b + 1 + k.uses.length, 0);
+for (const s of facts.pages.shards) {
+  emitted.set(`Gen/Pages/${s.name}.lean`, [
+    hdr + 'import CreatorDocs.Pages.Records', '',
+    `set_option maxRecDepth ${L.recDepth(s.records.reduce((a, p) => a + pageElems(p), 0))}`, '',
+    `namespace Gen.Pages.${s.name}`, 'open CreatorDocs.Pages', '',
+    `/-- The sources of group \`${s.name}\`, ordered by \`page\` id. -/`,
+    'noncomputable def records : List PageRec := [',
+    s.records.map(pageLit).join(',\n'),
+    ']', '', `end Gen.Pages.${s.name}`, '',
+  ].join('\n'));
+}
+emitted.set('Gen/Pages.lean', [
+  hdr + facts.pages.shards.map(s => `import Gen.Pages.${s.name}`).join('\n'), '',
+  'namespace Gen.Pages', 'open CreatorDocs.Pages', '',
+  '/-- Every source (pages and engine files with code blocks), in shard order. -/',
+  'noncomputable def all : List PageRec :=',
+  '  ' + facts.pages.shards.map(s => `${s.name}.records`).join(' ++\n  '), '',
+  'end Gen.Pages', '',
+].join('\n'));
+
 const modules = [...emitted.keys()].filter(p => p.startsWith('Gen/')).map(p => p.slice(0, -5).replace(/\//g, '.')).sort();
 emitted.set('Gen.lean', hdr + modules.map(m => `import ${m}`).join('\n') + '\n');
 
@@ -314,4 +413,7 @@ const nMembers = types.reduce((a, t) => a + t.members.length, 0);
 const nRefs = types.reduce((a, t) => a + t.refs.length + t.members.reduce((b, m) => b + m.refs.length, 0), 0);
 console.log(`extract: creator-docs@${commit.slice(0, 12)} extractor@${facts.meta.extractor}: ` +
   `${types.length} types, ${nMembers} members, ${nRefs} refs, ${apiKey.table.length} keys, ` +
-  `${facts.api.shards.length} shards, ${emitted.size} files`);
+  `${facts.api.shards.length} shards; ${sources.length} sources, ${sources.reduce((a, s) => a + s.refs.length, 0)} page refs, ` +
+  `${sources.reduce((a, s) => a + s.blocks.length, 0)} Luau blocks, ` +
+  `${sources.reduce((a, s) => a + s.blocks.reduce((b, k) => b + k.uses.length, 0), 0)} code uses, ` +
+  `${facts.pages.shards.length} shards; ${emitted.size} files`);

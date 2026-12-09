@@ -33,6 +33,7 @@ def apiType := `Gen.Names.apiType
 def apiKey := `Gen.Names.apiKey
 def schemaNode := `Gen.Names.schemaNode
 def schemaValue := `Gen.Names.schemaValue
+def page := `Gen.Names.page
 
 /-- `Ref ⟨src, tgt⟩`; `tgt` is decoded by `tgt`. -/
 def refEv (src : Name) (tgt : Names → Nat → IO String) (names : Names) (e : Expr) : IO Evidence := do
@@ -55,6 +56,12 @@ def valueFaultEv (names : Names) (e : Expr) : IO Evidence := do
   let v ← ctor `CreatorDocs.Api.SchemaVal.mk 2 a[1]!
   return { subject := ← (← names apiKey) (← nat a[0]!),
            target := s!"{← (← names schemaNode) (← nat v[0]!)} = {← (← names schemaValue) (← nat v[1]!)}" }
+
+/-- `Loc ⟨page, line, key⟩` (M5): subject `<page>:<line>`, target the API key. -/
+def locEv (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Pages.Loc.mk 3 e
+  return { subject := s!"{← (← names page) (← nat a[0]!)}:{← nat a[1]!}",
+           target := ← (← names apiKey) (← nat a[2]!) }
 
 /-- How to turn one element of a check's result list into evidence. -/
 structure CheckInfo where
@@ -87,7 +94,14 @@ def checks : List (Name × CheckInfo) :=
     (c "refUnresolved", ⟨.refUnresolved, keyRef⟩),
     (c "serviceCreatable", ⟨.serviceCreatable, natEv apiType⟩),
     (c "serviceSubclassed", ⟨.serviceSubclassed, typeRef⟩),
-    (c "deprecatedTypeLiveMember", ⟨.deprecatedTypeLiveMember, keyRef⟩) ]
+    (c "deprecatedTypeLiveMember", ⟨.deprecatedTypeLiveMember, keyRef⟩),
+    (c "pageRefUnresolved", ⟨.pageRefUnresolved, locEv⟩),
+    (c "pageRefDeprecated", ⟨.pageRefDeprecated, locEv⟩),
+    (c "getServiceNotService", ⟨.getServiceNotService, locEv⟩),
+    (c "instanceNewNotCreatable", ⟨.instanceNewNotCreatable, locEv⟩),
+    (c "enumUnresolved", ⟨.enumUnresolved, locEv⟩),
+    (c "codeMemberUnresolved", ⟨.codeMemberUnresolved, locEv⟩),
+    (c "codeDeprecated", ⟨.codeDeprecated, locEv⟩) ]
 
 /-! ## Output -/
 

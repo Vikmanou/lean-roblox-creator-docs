@@ -8,6 +8,7 @@ const yaml = require('js-yaml');
 const { typeNames } = require('./types');
 const { refsIn } = require('./refs');
 const schemaLib = require('./schema');
+const { yamlBlocks, isLua } = require('./pages');
 
 const ENGINE = 'content/en-us/reference/engine/';
 // Type kinds, in id order (Lean: CreatorDocs.Api.Kind).
@@ -65,7 +66,8 @@ function parseEngine(src, files) {
   const types = [];
   for (const kind of KINDS) {
     for (const rel of files.filter(f => f.startsWith(ENGINE + kind.dir + '/') && f.endsWith('.yaml'))) {
-      const doc = yaml.load(fs.readFileSync(path.join(src, rel), 'utf8'));
+      const raw = fs.readFileSync(path.join(src, rel), 'utf8');
+      const doc = yaml.load(raw);
       if (doc === null || typeof doc !== 'object' || typeof doc.name !== 'string') throw new Error(`${rel}: no name`);
       const t = {
         kind: kind.code, kindKey: kind.key, name: doc.name, file: path.posix.basename(rel, '.yaml'),
@@ -100,6 +102,16 @@ function parseEngine(src, files) {
           byPath.set(`${mk}\0${i}`, mem);
         });
       });
+      // Luau code blocks of the file's text, with the member that holds each (M5).
+      const yb = yamlBlocks(raw, MEMBER_KINDS);
+      for (const mk of MEMBER_KINDS) {
+        const n = Array.isArray(doc[mk]) ? doc[mk].length : 0;
+        if ((yb.items.get(mk) || 0) !== n) throw new Error(`${rel}: ${mk} has ${n} entries but ${yb.items.get(mk) || 0} list items`);
+      }
+      t.path = rel;
+      t.blocks = yb.blocks.filter(b => isLua(b.lang)).map(b => ({
+        line: b.line, code: b.code, owner: b.member ? byPath.get(`${b.member.section}\0${b.member.index}`) : null,
+      }));
       for (const h of schemaLib.hits(kind.schema, schemas.get(kind.schema), doc)) {
         const owner = h.path.length >= 2 && typeof h.path[1] === 'number' ? byPath.get(`${h.path[0]}\0${h.path[1]}`) : undefined;
         (owner || t).values.push({ node: h.node, value: h.value });
@@ -136,4 +148,4 @@ function classTables(types) {
   return { classes, chain, rank };
 }
 
-module.exports = { parseEngine, classTables, KINDS, MEMBER_KINDS, FIELD };
+module.exports = { parseEngine, classTables, splitName, KINDS, MEMBER_KINDS, FIELD };

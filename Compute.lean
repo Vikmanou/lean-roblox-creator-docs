@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import CreatorDocs.Checks.Api
+import CreatorDocs.Checks.Pages
 
 /-!
 # `lake exe compute` (MILESTONE.md §3 step 2)
@@ -13,13 +14,15 @@ import CreatorDocs.Checks.Api
   side is the list computed here;
 * `Results/Api/Corpus.lean`: one theorem per check over the whole corpus, assembled from the
   shard theorems, and the meaning corollaries that hold.
+* `Results/Pages/<Shard>.lean` and `Results/Pages/Corpus.lean`: the same for the page and code
+  checks P1–P7 over `Gen/Pages/**` (M5).
 
 The kernel re-evaluates every check on the `Gen` data during `lake build`; a wrong list here is
 a failed build, never a wrong result.
 
 Usage: `lake exe compute [repoRoot=.]`
 -/
-open Lean CreatorDocs CreatorDocs.Api
+open Lean CreatorDocs CreatorDocs.Api CreatorDocs.Pages
 
 namespace Compute
 
@@ -65,6 +68,20 @@ def typeRec (j : Json) : IO TypeRec := do
     values := ← (← arr (← f "values")).mapM schemaVal, refs := ← (← arr (← f "refs")).mapM refRec,
     members := ← (← arr (← f "members")).mapM memberRec }
 
+def pageRec (j : Json) : IO PageRec := do
+  let f := field j
+  return {
+    page := ← nat (← f "page"),
+    refs := ← (← arr (← f "refs")).mapM fun r => do
+      return ⟨← nat (← at! r 0), ← bool (← at! r 1), ← nats (← at! r 2)⟩,
+    blocks := ← (← arr (← f "blocks")).mapM fun b => do
+      return ⟨← nats (← field b "owner"), ← (← arr (← field b "uses")).mapM fun u => do
+        return ⟨← nat (← at! u 0), ← nat (← at! u 1), ← nats (← at! u 2)⟩⟩ }
+
+structure PageShard where
+  name : String
+  records : List PageRec
+
 structure Shard where
   kind : String
   name : String
@@ -76,6 +93,7 @@ def natLit (n : Nat) : String := s!"nat_lit {n}"
 def refLit (r : Ref) : String := s!"⟨{natLit r.src}, {natLit r.tgt}⟩"
 def typeFaultLit (f : TypeFault) : String := s!"⟨{natLit f.src}, ⟨{f.tok.enumQual}, {natLit f.tok.name}⟩⟩"
 def valueFaultLit (f : ValueFault) : String := s!"⟨{natLit f.src}, ⟨{natLit f.val.node}, {natLit f.val.value}⟩⟩"
+def locLit (l : Loc) : String := s!"⟨{natLit l.page}, {natLit l.line}, {natLit l.key}⟩"
 
 /-- A list literal, one element per line. -/
 def listLit (xs : List String) : String :=
@@ -93,6 +111,8 @@ structure Env where
   primitiveType : Nat
   definedKey : Nat
   deprecatedKey : Nat
+  serviceKey : Nat
+  notCreatableKey : Nat
   allowed : List Nat
   rootClass : Nat
   tagDeprecated : Nat
@@ -155,6 +175,28 @@ def checks : List Check := [
     fun e d => (Checks.deprecatedTypeLiveMember e.tagDeprecated d).map refLit⟩
 ]
 
+/-- A check over page shards (M5). -/
+structure PageCheck where
+  code : String
+  name : String
+  args : String
+  run : Env → List PageRec → List String
+
+def pageChecks : List PageCheck := [
+  ⟨"P1", "pageRefUnresolved", B ++ "definedKey", fun e d => (Checks.pageRefUnresolved e.definedKey d).map locLit⟩,
+  ⟨"P2", "pageRefDeprecated", s!"{B}definedKey {B}deprecatedKey",
+    fun e d => (Checks.pageRefDeprecated e.definedKey e.deprecatedKey d).map locLit⟩,
+  ⟨"P3", "getServiceNotService", B ++ "serviceKey",
+    fun e d => (Checks.getServiceNotService e.serviceKey d).map locLit⟩,
+  ⟨"P4", "instanceNewNotCreatable", s!"{B}definedKey {B}notCreatableKey",
+    fun e d => (Checks.instanceNewNotCreatable e.definedKey e.notCreatableKey d).map locLit⟩,
+  ⟨"P5", "enumUnresolved", B ++ "definedKey", fun e d => (Checks.enumUnresolved e.definedKey d).map locLit⟩,
+  ⟨"P6", "codeMemberUnresolved", B ++ "definedKey",
+    fun e d => (Checks.codeMemberUnresolved e.definedKey d).map locLit⟩,
+  ⟨"P7", "codeDeprecated", s!"{B}definedKey {B}deprecatedKey",
+    fun e d => (Checks.codeDeprecated e.definedKey e.deprecatedKey d).map locLit⟩
+]
+
 /-! ## Output -/
 
 def header (commit extractor : String) : String :=
@@ -196,6 +238,7 @@ def run (root : System.FilePath) : IO Unit := do
   let env : Env := {
     definedClass := ← bm "class", definedDatatype := ← bm "datatype", definedEnum := ← bm "enum",
     primitiveType := ← bm "primitive", definedKey := ← bm "key", deprecatedKey := ← bm "deprecatedKey",
+    serviceKey := ← bm "serviceKey", notCreatableKey := ← bm "notCreatableKey",
     allowed := ← (← arr (← field api "allowed")).mapM fun a => do return Bitmap.ofList (← nats a),
     rootClass := ← nat (← field consts "rootClass"), tagDeprecated := ← nat (← field consts "tagDeprecated"),
     tagService := ← nat (← field consts "tagService"), tagNotCreatable := ← nat (← field consts "tagNotCreatable"),
@@ -237,6 +280,18 @@ theorem deprecatedKey_eq :
     Bitmaps.deprecatedKey = Bitmap.ofList (Types.all.flatMap fun t =>
       (if t.tags.contains Consts.tagDeprecated then [t.key] else []) ++
         (t.members.filter (·.tags.contains Consts.tagDeprecated)).map (·.key)) := by
+  decide +kernel
+
+/-- The service keys are exactly the keys of the classes tagged `Service` (P3). -/
+theorem serviceKey_eq :
+    Bitmaps.serviceKey =
+      Bitmap.ofList ((Types.classes.filter (·.tags.contains Consts.tagService)).map (·.key)) := by
+  decide +kernel
+
+/-- The not-creatable keys are exactly the keys of the classes tagged `NotCreatable` (P4). -/
+theorem notCreatableKey_eq :
+    Bitmaps.notCreatableKey =
+      Bitmap.ofList ((Types.classes.filter (·.tags.contains Consts.tagNotCreatable)).map (·.key)) := by
   decide +kernel
 
 end Results.Api
@@ -326,12 +381,72 @@ open CreatorDocs CreatorDocs.Api
 " ++ "\n".intercalate corpus.toList ++ "\nend Results.Api\n"
   modules := modules.push "Results.Api.Corpus"
 
+  -- Pages and code (M5): one file per page shard, one theorem per check; corpus theorems.
+  let pshards ← (← arr (← field (← field facts "pages") "shards")).mapM fun s => do
+    return ({ name := ← str (← field s "name"),
+              records := ← (← arr (← field s "records")).mapM pageRec } : PageShard)
+  let mut ptotals : Array (List String) := pageChecks.toArray.map fun _ => []
+  let mut pmods : Array String := #[]
+  for s in pshards do
+    let mut thms : Array String := #[]
+    let mut sdepth := 0
+    for (c, i) in pageChecks.zipIdx do
+      let faults := c.run env s.records
+      ptotals := ptotals.modify i (· ++ faults)
+      sdepth := max sdepth faults.length
+      thms := thms.push s!"\
+/-- {c.code} `{c.name}` on `Pages/{s.name}`: the exact fault list. -/
+theorem {c.name}_{s.name} :
+    Checks.{app c.name c.args} Gen.Pages.{s.name}.records =
+  {listLit faults} := by
+  decide +kernel
+"
+    write root s!"Results/Pages/{s.name}.lean" <| hdr ++ s!"\
+import Gen.Api.Bitmaps
+import Gen.Pages.{s.name}
+import CreatorDocs.Checks.Pages
+
+set_option maxRecDepth {recDepth sdepth}
+
+namespace Results.Pages
+open CreatorDocs CreatorDocs.Pages
+
+" ++ "\n".intercalate thms.toList ++ "\nend Results.Pages\n"
+    pmods := pmods.push s!"Results.Pages.{s.name}"
+  let mut pcorpus : Array String := #[]
+  let mut pdepth := 0
+  for (c, i) in pageChecks.zipIdx do
+    let total := ptotals[i]!
+    pdepth := max pdepth total.length
+    let lemmas := pshards.map fun s => s!"{c.name}_{s.name}"
+    pcorpus := pcorpus.push s!"\
+/-- {c.code} `{c.name}` over every source ({pshards.foldl (· + ·.records.length) 0}). -/
+theorem {c.name}_all :
+    Checks.{app c.name c.args} Gen.Pages.all =
+  {listLit total} := by
+  simp only [Gen.Pages.all, Checks.{c.name}_append, {", ".intercalate lemmas},
+    List.append_assoc, List.nil_append, List.cons_append, List.append_nil] <;> rfl
+"
+  write root "Results/Pages/Corpus.lean" <| hdr ++
+    "\n".intercalate ((pmods.toList ++ ["Gen.Pages"]).map ("import " ++ ·)) ++ s!"
+
+set_option maxRecDepth {recDepth pdepth}
+-- Which of the generic simp lemmas fire depends on the data.
+set_option linter.unusedSimpArgs false
+
+namespace Results.Pages
+open CreatorDocs CreatorDocs.Pages
+
+" ++ "\n".intercalate pcorpus.toList ++ "\nend Results.Pages\n"
+  modules := (modules ++ pmods).push "Results.Pages.Corpus"
+
   -- Remove Results files that were not written this time (e.g. a shard that disappeared).
   let keep := modules.toList.map fun m => (m.replace "." "/") ++ ".lean"
   for f in before do
     unless keep.contains f do IO.FS.removeFile (root / f)
   write root "Results.lean" <| hdr ++ "\n".intercalate (modules.toList.map ("import " ++ ·)) ++ "\n"
-  let summary := checks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={totals[i]!.length}"
+  let summary := checks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={totals[i]!.length}") ++
+    pageChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}"
   IO.println s!"compute: {shards.length} shards, {modules.size} Results modules\n  {"\n  ".intercalate summary}"
 
 end Compute

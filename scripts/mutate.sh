@@ -5,10 +5,11 @@
 #
 #   * Data mutants (scripts/mutants.js), one or more per check: tools/extract applies the mutant
 #     to the facts before emitting Gen/; the failures must include that check's shard theorem.
-#   * Source mutants: one edit to a hand-written or generated file; the first failing module
-#     must start with the given prefix.
+#   * Source mutants: one edit to a hand-written or generated file; one of the files with
+#     errors must start with the given prefix.
 #
 # Everything is restored afterwards (also on interrupt). Requires a completed, green build.
+# ONLY=<regex> runs just the data mutants whose name matches (no source mutants), for development.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.elan/bin:$PATH"
@@ -60,19 +61,27 @@ source_mutant() {
   if lake build >"$bak/log" 2>&1; then
     echo "MUTANT $name: SURVIVED (build passed)"; failures=$((failures + 1))
   else
-    local where; where="$(grep -m1 -oE '^error: [^:]+' "$bak/log" | sed 's/^error: //')"
-    if [[ "$where" == "$expect"* ]]; then
-      echo "MUTANT $name: killed in $where"
+    # Files with errors (a parallel build reports them in any order); one must match.
+    local where; where="$(grep -oE '^error: [^:]+' "$bak/log" | sed 's/^error: //' | sort -u)"
+    local hit; hit="$(awk -v p="$expect" 'index($0, p) == 1 { print; exit }' <<<"$where")"
+    if [ -n "$hit" ]; then
+      echo "MUTANT $name: killed in $hit"
     else
-      echo "MUTANT $name: killed, but in '${where:-?}' instead of $expect*"; failures=$((failures + 1))
+      echo "MUTANT $name: killed, but in '$(tr '\n' ' ' <<<"${where:-?}")' instead of $expect*"; failures=$((failures + 1))
     fi
   fi
   cp "$bak/file" "$current"; current=""
 }
 
 for m in $(node -e "console.log(Object.keys(require('./scripts/mutants.js')).join(' '))"); do
+  if [ -n "${ONLY:-}" ] && ! [[ "$m" =~ $ONLY ]]; then continue; fi
   data_mutant "$m"
 done
+if [ -n "${ONLY:-}" ]; then
+  lake build >/dev/null 2>&1 || { echo "mutate: tree does not build after restore"; exit 1; }
+  [ "$failures" -eq 0 ] || { echo "mutate: $failures mutant(s) survived or failed elsewhere"; exit 1; }
+  echo "mutate: selected mutants killed"; exit 0
+fi
 
 # Expected list: prepend a fault to the first theorem of the first shard file.
 shard="$(ls Results/Api/Types/Class/*.lean | head -n1)"
@@ -84,6 +93,12 @@ source_mutant a1-logic CreatorDocs/Checks/Api.lean \
 # Defined-class bitmap: clear its highest set bit (definedClass_eq must fail).
 source_mutant defined-bitmap Gen/Api/Bitmaps.lean \
   's/definedClass : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "definedClass : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Api/Bitmaps
+# P1 check logic: report resolving references instead. Its meaning lemma fails first.
+source_mutant p1-logic CreatorDocs/Checks/Pages.lean \
+  's/filter fun r => \(resolveKeys defined r\.cands\)\.isNone/filter fun r => (resolveKeys defined r.cands).isSome/' CreatorDocs/Checks/
+# Service bitmap: clear its highest set bit (serviceKey_eq must fail).
+source_mutant service-bitmap Gen/Api/Bitmaps.lean \
+  's/serviceKey : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "serviceKey : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Api/Bitmaps
 # Pin: generated data from another commit.
 source_mutant pin Gen/Manifest.lean 's/def commit : String := "(.)/"def commit : String := \"" . ($1 eq "0" ? "1" : "0")/e' CreatorDocs/Pin
 
