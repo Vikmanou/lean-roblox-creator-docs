@@ -1,0 +1,123 @@
+{
+ "counts": {
+  "ref_class": 647,
+  "ref_enum": 519,
+  "ref_datatype": 49,
+  "ref_global": 2,
+  "file_name_ne_name": 2,
+  "ref_library": 11,
+  "type_refs": 14012,
+  "member_deprecated_tag_vs_message": 360,
+  "type_ref_unresolved": 308,
+  "member_empty_summary": 154,
+  "type_deprecated_tag_vs_message": 28,
+  "members": 8772,
+  "hyp_service_not_notcreatable": 5,
+  "links_relative": 5244,
+  "links_external_or_abs": 4291,
+  "numeric_facts": 5183,
+  "relative_link_broken": 7,
+  "api_ref_unresolved": 190,
+  "api_ref_to_deprecated": 51,
+  "image_refs": 144,
+  "page_no_description": 2,
+  "md_pages": 1039,
+  "api_refs": 12296,
+  "nav_files": 0,
+  "page_not_in_navigation": 1001,
+  "openapi_refs": 5053,
+  "openapi_operations": 1196
+ },
+ "examples": {
+  "file_name_ne_name": [
+   "reference/engine/globals/LuaGlobals.yaml",
+   "reference/engine/globals/RobloxGlobals.yaml"
+  ],
+  "member_deprecated_tag_vs_message": [
+   "AccessoryDescription.Puffiness tag=true msg=false",
+   "AlignOrientation.PrimaryAxisOnly tag=false msg=true",
+   "AnimationClipProvider:GetAnimations tag=true msg=false",
+   "AnimationController:GetPlayingAnimationTracks tag=true msg=false"
+  ],
+  "type_ref_unresolved": [
+   "AdGui.FallbackImage: ContentId",
+   "AdService:GetAdAvailabilityNowAsync: GetAdAvailabilityNowResult",
+   "AdService:GetCampaignEligibilityAsync: GetCampaignEligibilityResult",
+   "Animation.AnimationId: ContentId"
+  ],
+  "member_empty_summary": [
+   "AnimationClipProvider:AddAnimatedImageClipAsync",
+   "AnimationClipProvider:GetAnimatedImageClipFramesAsync",
+   "AnimationClipProvider:GetAnimatedImageClipsAsync",
+   "AnimationClipProvider:GetAnimatedImageClipsChangedSignal"
+  ],
+  "type_deprecated_tag_vs_message": [
+   "Chat tag=false msg=true",
+   "Dragger tag=false msg=true",
+   "FlagStandService tag=false msg=true",
+   "FormFactorPart tag=false msg=true"
+  ],
+  "hyp_service_not_notcreatable": [
+   "HeightmapImporterService",
+   "MemoryStoreService",
+   "ProximityPromptService",
+   "TestService"
+  ],
+  "relative_link_broken": [
+   "ai/accelerated-workflows.md -> url",
+   "ai/accelerated-workflows.md -> href",
+   "cloud-services/memory-stores/index.md -> <https://en.wikipedia.org/wiki/Shard_(database_architecture",
+   "creator-programs/jumpstart.md -> href"
+  ],
+  "api_ref_unresolved": [
+   "animation/graph-editor-state-machine.md: `Enum.AnimationNodePlayMode|OnceAndHold`",
+   "animation/graph-editor-state-machine.md: `Enum.AnimationNodePlayMode|OnceAndHold`",
+   "animation/graph-editor-state-machine.md: `Enum.AnimationNodeTransitionWhen|BeforeFinished`",
+   "animation/graph-editor-state-machine.md: `Enum.AnimationNodeWaitFor|Trigger`"
+  ],
+  "api_ref_to_deprecated": [
+   "assistant/guide.md: `Class.InsertService:GetFreeModels()`",
+   "characters/appearance.md: `Class.Players:GetHumanoidDescriptionFromOutfitId()|Players.GetHumanoidDescriptionFromOutfitID`",
+   "characters/appearance.md: `Class.Players:GetHumanoidDescriptionFromUserId()`",
+   "characters/appearance.md: `Class.Humanoid:ApplyDescription()`"
+  ],
+  "page_no_description": [
+   "generative-AI.md",
+   "production/monetization/devex-portal.md"
+  ],
+  "page_not_in_navigation": [
+   "affiliates.md",
+   "ai/accelerated-workflows.md",
+   "ai/build-with-assistant.md",
+   "ai/build.md"
+  ]
+ },
+ "frontMatterKeys": {
+  "title": 1037,
+  "description": 1007,
+  "hideInPageNavigation": 68,
+  "comments": 26,
+  "next": 196,
+  "prev": 205,
+  "keywords": 18,
+  "labels": 1,
+  "template": 4,
+  "comment": 3,
+  "duration": 9,
+  "thumbnail": 9,
+  "group": 9,
+  "tags": 10,
+  "summary": 2,
+  "noindex": 2,
+  "fullWidth": 6,
+  "date": 33,
+  "contentsTitle": 2,
+  "figureSize": 1,
+  "lede": 2,
+  "cover": 2,
+  "id": 2,
+  "transcript": 31,
+  "hideBreadcrumbs": 32,
+  "related": 22
+ }
+}

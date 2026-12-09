@@ -1,0 +1,48 @@
+# Same steps as scripts/ci.sh (D19: run locally until release). Keep the two in sync.
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"   # media is never needed; only LFS pointer files are checked
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: false
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install extractor dependencies (exact lockfile)
+        run: npm ci --prefix tools/extract
+
+      - name: Extract (must reproduce the committed Gen/ byte for byte)
+        run: |
+          node tools/extract/index.js .
+          git diff --exit-code -- Gen Gen.lean
+          test -z "$(git status --porcelain -- Gen Gen.lean)"
+
+      - name: Build and prove
+        uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: false
+          lint: false
+
+      - name: No sorry
+        run: |
+          lake build 2>&1 | tee build.log
+          ! grep -q "declaration uses 'sorry'" build.log
+
+      - name: Fidelity roundtrip (D5)
+        run: |
+          lake exe roundtrip > roundtrip.json
+          node tools/extract/independent.js . > independent.json
+          diff roundtrip.json independent.json

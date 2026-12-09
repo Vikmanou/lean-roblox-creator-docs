@@ -1,0 +1,16 @@
+{
+  "name": "creator-docs-extract",
+  "private": true,
+  "description": "Extracts facts from vendor/creator-docs into generated Lean (Gen/). Contains no check logic (D4).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "extract": "node index.js",
+    "independent": "node independent.js"
+  },
+  "dependencies": {
+    "js-yaml": "4.1.0"
+  }
+}

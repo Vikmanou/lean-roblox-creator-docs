@@ -1,0 +1,3 @@
+[submodule "vendor/creator-docs"]
+	path = vendor/creator-docs
+	url = https://github.com/Roblox/creator-docs.git
