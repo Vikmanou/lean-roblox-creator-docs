@@ -1,5 +1,6 @@
 import Lean
 import CreatorDocs.Kernel.Fault
+import CreatorDocs.Allow
 import CreatorDocs.Tooling.Env
 
 /-!
@@ -9,9 +10,13 @@ Reads the **types** of the proved theorems in `Results` from the Lean environmen
 `report/faults.csv`, `report/faults.jsonl` and `report/summary.json`. Every published row is
 decoded from the right-hand side of a theorem the kernel checked; nothing is recomputed.
 
-A *shard theorem* has the shape `check <bitmap…> Gen.….records = [ … ]`. Its check is the head
+A *shard theorem* has the shape `check <args…> Gen.….records = [ … ]`. Its check is the head
 constant of the left-hand side and its shard is the `Gen` module of the data argument.
-Corpus theorems (data `….all`) are used only to cross-check the totals.
+Corpus theorems (any other data argument, e.g. `Gen.Api.Types.all`) are used only to
+cross-check the totals.
+
+Statuses come from `CreatorDocs.Allow` (`byDesign`), the conjecture flag (`counterexample`),
+and otherwise `defect`.
 
 Usage: `lake exe report [repoRoot=.]`
 -/
@@ -19,22 +24,70 @@ open Lean CreatorDocs CreatorDocs.Tooling
 
 namespace Report
 
-/-! ## Checks known to the reporter -/
+/-! ## Decoding result elements -/
+
+/-- id → name, per table. -/
+abbrev Names := Name → IO (Nat → IO String)
+
+def apiType := `Gen.Names.apiType
+def apiKey := `Gen.Names.apiKey
+def schemaNode := `Gen.Names.schemaNode
+def schemaValue := `Gen.Names.schemaValue
+
+/-- `Ref ⟨src, tgt⟩`; `tgt` is decoded by `tgt`. -/
+def refEv (src : Name) (tgt : Names → Nat → IO String) (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Ref.mk 2 e
+  return { subject := ← (← names src) (← nat a[0]!), target := ← tgt names (← nat a[1]!) }
+
+def inTable (t : Name) (names : Names) (i : Nat) : IO String := do (← names t) i
+
+def natEv (t : Name) (names : Names) (e : Expr) : IO Evidence := do
+  return { subject := ← (← names t) (← nat e) }
+
+def typeFaultEv (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Api.TypeFault.mk 2 e
+  let tok ← ctor `CreatorDocs.Api.TypeTok.mk 2 a[1]!
+  let q := match tok[0]!.consumeMData with | .const `Bool.true _ => "Enum." | _ => ""
+  return { subject := ← (← names apiKey) (← nat a[0]!), target := q ++ (← (← names apiType) (← nat tok[1]!)) }
+
+def valueFaultEv (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Api.ValueFault.mk 2 e
+  let v ← ctor `CreatorDocs.Api.SchemaVal.mk 2 a[1]!
+  return { subject := ← (← names apiKey) (← nat a[0]!),
+           target := s!"{← (← names schemaNode) (← nat v[0]!)} = {← (← names schemaValue) (← nat v[1]!)}" }
 
 /-- How to turn one element of a check's result list into evidence. -/
 structure CheckInfo where
   kind : FaultKind
-  evidence : (names : Name → IO (Nat → IO String)) → Expr → IO Evidence
+  evidence : Names → Expr → IO Evidence
 
-def refEvidence (table : Name) (names : Name → IO (Nat → IO String)) (e : Expr) : IO Evidence := do
-  let e := e.consumeMData
-  unless e.isAppOfArity `CreatorDocs.Ref.mk 2 do fail s!"expected Ref.mk: {e}"
-  let name ← names table
-  return .missingTarget (← name (← nat (e.getArg! 0))) (← name (← nat (e.getArg! 1)))
-
-def checks : List (Name × CheckInfo) := [
-  (`CreatorDocs.Checks.inheritsMissing, ⟨.inheritsMissing, refEvidence `Gen.Names.apiClass⟩)
-]
+def checks : List (Name × CheckInfo) :=
+  let c (n : String) := Name.mkStr `CreatorDocs.Checks n
+  let typeRef := refEv apiType (inTable apiType)
+  let keyRef := refEv apiKey (inTable apiKey)
+  [ (c "inheritsMissing", ⟨.inheritsMissing, typeRef⟩),
+    (c "multiParent", ⟨.multiParent, natEv apiType⟩),
+    (c "rankViolation", ⟨.rankViolation, typeRef⟩),
+    (c "extraRoot", ⟨.extraRoot, natEv apiType⟩),
+    (c "descendantNotChild", ⟨.descendantNotChild, typeRef⟩),
+    (c "childNotListed", ⟨.childNotListed, typeRef⟩),
+    (c "typeUnresolved", ⟨.typeUnresolved, typeFaultEv⟩),
+    (c "deprecatedNoMessage", ⟨.deprecatedNoMessage, natEv apiKey⟩),
+    (c "messageNotDeprecated", ⟨.messageNotDeprecated, natEv apiKey⟩),
+    (c "memberPrefix", ⟨.memberPrefix, natEv apiKey⟩),
+    (c "duplicateMember", ⟨.duplicateMember, natEv apiKey⟩),
+    (c "memberOverride", ⟨.memberOverride, keyRef⟩),
+    (c "duplicateItemName", ⟨.duplicateItemName, natEv apiKey⟩),
+    (c "duplicateItemValue", ⟨.duplicateItemValue, refEv apiKey fun _ n => pure (toString n)⟩),
+    (c "emptySummary", ⟨.emptySummary, natEv apiKey⟩),
+    (c "fileNameMismatch", ⟨.fileNameMismatch, typeRef⟩),
+    (c "schemaValueInvalid", ⟨.schemaValueInvalid, valueFaultEv⟩),
+    (c "deprecationRefUnresolved", ⟨.deprecationRefUnresolved, keyRef⟩),
+    (c "deprecationRefDeprecated", ⟨.deprecationRefDeprecated, keyRef⟩),
+    (c "refUnresolved", ⟨.refUnresolved, keyRef⟩),
+    (c "serviceCreatable", ⟨.serviceCreatable, natEv apiType⟩),
+    (c "serviceSubclassed", ⟨.serviceSubclassed, typeRef⟩),
+    (c "deprecatedTypeLiveMember", ⟨.deprecatedTypeLiveMember, keyRef⟩) ]
 
 /-! ## Output -/
 
@@ -51,17 +104,27 @@ structure CheckStats where
   faults : Nat := 0
   corpusFaults : Option Nat := none
 
+/-- The constants appended together by a table such as `Gen.Names.apiKey`, or the table itself. -/
+def tableValues (env : Environment) (t : Name) : IO (Array String) := do
+  let v := zeta (← value env t)
+  let parts ← if v.isAppOfArity ``HAppend.hAppend 6 || v.isConst then appended v else pure []
+  let lists ← if parts.isEmpty then pure [v] else parts.mapM (value env)
+  let mut out := #[]
+  for l in lists do
+    for s in ← list l do out := out.push (← str s)
+  return out
+
 def run (root : System.FilePath) : IO Unit := do
   let env ← loadEnv root #[`Results, `Gen] [`Results, `Gen, `CreatorDocs]
   let commit ← str (← value env `Gen.Manifest.commit)
   let extractor ← str (← value env `Gen.Manifest.extractor)
   -- id → name tables, decoded once each.
   let tables ← IO.mkRef ({} : Std.HashMap Name (Array String))
-  let names (t : Name) : IO (Nat → IO String) := do
+  let names : Names := fun t => do
     let arr ← match (← tables.get)[t]? with
       | some a => pure a
       | none => do
-        let a := (← (← list (← value env t)).mapM str).toArray
+        let a ← tableValues env t
         tables.modify (·.insert t a); pure a
     return fun i => match arr[i]? with
       | some n => pure n
@@ -82,45 +145,68 @@ def run (root : System.FilePath) : IO Unit := do
     unless ty.isAppOfArity ``Eq 3 do continue
     let lhs := (ty.getArg! 1).consumeMData
     let some (check, info) := checks.find? (lhs.isAppOf ·.1) | continue
-    let .const data _ := lhs.getAppArgs.back!.consumeMData | continue
+    let .const data _ := lhs.getAppArgs.back!.consumeMData | fail s!"{thm}: data is not a constant"
     let rhs ← list (ty.getArg! 2)
     let st := stats.getD check { kind := info.kind }
     if data.getString! == "records" then
       let shard := "/".intercalate ((data.getPrefix.components.drop 1).map (·.toString))
       let subjects := (← list (← value env data)).length
       for e in rhs do
-        faults := faults.push { kind := info.kind, shard, evidence := ← info.evidence names e }
+        faults := faults.push { kind := info.kind, shard, theorem_ := thm.toString,
+                                evidence := ← info.evidence names e }
       stats := stats.insert check
         { st with shards := st.shards + 1, subjects := st.subjects + subjects, faults := st.faults + rhs.length }
-    else if data.getString! == "all" then
+    else
+      if st.corpusFaults.isSome then fail s!"{check}: two corpus theorems"
       stats := stats.insert check { st with corpusFaults := some rhs.length }
-    else fail s!"{thm}: unrecognised data argument {data}"
-  -- Cross-check: shard totals equal the corpus theorem of each check.
-  for (check, st) in stats.toList do
+  -- Every known check was found, and its shard totals equal its corpus theorem.
+  for (check, _) in checks do
+    let some st := stats[check]? | fail s!"{check}: no theorem found"
     if st.corpusFaults != some st.faults then
       fail s!"{check}: shard faults {st.faults} ≠ corpus theorem {st.corpusFaults}"
-  -- Order by (code, shard, subject, target); fields contain no NUL, so joining keeps the order.
-  let key (f : Fault) := "\x00".intercalate [f.kind.code, f.shard, f.evidence.subject, f.evidence.target]
-  let sorted := faults.qsort fun a b => key a < key b
+  -- Status: allowlist, conjecture, or defect. Every allowlist entry must match a fault.
+  let mut used : Array Bool := Allow.entries.toArray.map fun _ => false
+  let mut triaged : Array Fault := #[]
+  for f in faults do
+    let hit := Allow.entries.zipIdx.find? fun (a, _) =>
+      a.kind == f.kind && a.subject == f.evidence.subject && a.target == f.evidence.target
+    let status := match hit with
+      | some (a, _) => .byDesign a.justification
+      | none => if f.kind.conjecture then .counterexample else .defect
+    if let some (_, i) := hit then used := used.set! i true
+    triaged := triaged.push { f with status }
+  for ((a, _), u) in Allow.entries.zipIdx.zip used.toList do
+    unless u do fail s!"Allow: entry {a.kind.label} {a.subject} {a.target} matches no fault"
+  -- Order by (code, kind, shard, subject, target); fields contain no NUL.
+  let key (f : Fault) := "\x00".intercalate
+    [f.kind.code, f.kind.label, f.shard, f.evidence.subject, f.evidence.target]
+  let sorted := triaged.qsort fun a b => key a < key b
   let dir := root / "report"
   IO.FS.createDirAll dir
   let row (f : Fault) : List String :=
     [f.kind.code, f.kind.family.label, f.kind.label, f.shard, f.evidence.subject, f.evidence.target,
-     f.status.label]
-  let cols := ["code", "family", "kind", "shard", "subject", "target", "status"]
+     f.status.label, f.theorem_]
+  let cols := ["code", "family", "kind", "shard", "subject", "target", "status", "theorem"]
   IO.FS.writeFile (dir / "faults.csv") <| String.join <|
     (cols :: sorted.toList.map row).map fun r => ",".intercalate (r.map csvField) ++ "\n"
   IO.FS.writeFile (dir / "faults.jsonl") <| String.join <| sorted.toList.map fun f =>
     "{" ++ ",".intercalate ((cols.zip (row f)).map fun (k, v) => jsonStr k ++ ":" ++ jsonStr v) ++ "}\n"
-  let checkRows := stats.toList.map (·.2) |>.toArray.qsort (·.kind.code < ·.kind.code) |>.toList
+  let order (k : FaultKind) : Nat := (checks.findIdx? (·.2.kind == k)).getD 0
+  let checkRows := stats.toList.map (·.2) |>.toArray.qsort (order ·.kind < order ·.kind) |>.toList
+  let count (k : FaultKind) (s : String) := sorted.filter (fun f => f.kind == k && f.status.label == s) |>.size
   let checkJson := checkRows.map fun st =>
     s!"\{\"code\":{jsonStr st.kind.code},\"family\":{jsonStr st.kind.family.label}," ++
-    s!"\"kind\":{jsonStr st.kind.label},\"shards\":{st.shards},\"subjects\":{st.subjects}," ++
-    s!"\"faults\":{st.faults}}"
+    s!"\"kind\":{jsonStr st.kind.label},\"conjecture\":{st.kind.conjecture},\"shards\":{st.shards}," ++
+    s!"\"subjects\":{st.subjects},\"faults\":{st.faults},\"defect\":{count st.kind "defect"}," ++
+    s!"\"byDesign\":{count st.kind "byDesign"},\"counterexample\":{count st.kind "counterexample"}}"
+  let total (s : String) := sorted.filter (·.status.label == s) |>.size
   IO.FS.writeFile (dir / "summary.json") <|
     "{\n  \"creatorDocsCommit\": " ++ jsonStr commit ++ ",\n  \"extractor\": " ++ jsonStr extractor ++
     ",\n  \"checks\": [\n    " ++ ",\n    ".intercalate checkJson ++ "\n  ],\n  \"totalFaults\": " ++
-    toString sorted.size ++ "\n}\n"
+    toString sorted.size ++ ",\n  \"defects\": " ++ toString (total "defect") ++
+    ",\n  \"byDesign\": " ++ toString (total "byDesign") ++
+    ",\n  \"counterexamples\": " ++ toString (total "counterexample") ++
+    ",\n  \"untriaged\": " ++ toString (total "untriaged") ++ "\n}\n"
   IO.println s!"report: {checkRows.length} checks, {sorted.size} faults → report/"
 
 end Report

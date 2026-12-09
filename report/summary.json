@@ -1,8 +1,34 @@
 {
   "creatorDocsCommit": "a98a0b134b52249fe64ec156ec6fe849253f5fc7",
-  "extractor": "c549d30d23ae",
+  "extractor": "97f42b222a41",
   "checks": [
-    {"code":"A1","family":"api","kind":"inheritsMissing","shards":22,"subjects":647,"faults":0}
+    {"code":"A1","family":"api","kind":"inheritsMissing","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A2","family":"api","kind":"multiParent","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A2","family":"api","kind":"rankViolation","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A2","family":"api","kind":"extraRoot","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A3","family":"api","kind":"descendantNotChild","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A3","family":"api","kind":"childNotListed","conjecture":false,"shards":22,"subjects":647,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A4","family":"api","kind":"typeUnresolved","conjecture":false,"shards":72,"subjects":1228,"faults":252,"defect":252,"byDesign":0,"counterexample":0},
+    {"code":"A5","family":"api","kind":"deprecatedNoMessage","conjecture":false,"shards":72,"subjects":1228,"faults":210,"defect":210,"byDesign":0,"counterexample":0},
+    {"code":"A5","family":"api","kind":"messageNotDeprecated","conjecture":false,"shards":72,"subjects":1228,"faults":178,"defect":178,"byDesign":0,"counterexample":0},
+    {"code":"A6","family":"api","kind":"memberPrefix","conjecture":false,"shards":72,"subjects":1228,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A7","family":"api","kind":"duplicateMember","conjecture":false,"shards":72,"subjects":1228,"faults":2,"defect":2,"byDesign":0,"counterexample":0},
+    {"code":"A7","family":"api","kind":"memberOverride","conjecture":true,"shards":72,"subjects":1228,"faults":20,"defect":0,"byDesign":0,"counterexample":20},
+    {"code":"A8","family":"api","kind":"duplicateItemName","conjecture":false,"shards":72,"subjects":1228,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A8","family":"api","kind":"duplicateItemValue","conjecture":false,"shards":72,"subjects":1228,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A9","family":"api","kind":"emptySummary","conjecture":false,"shards":72,"subjects":1228,"faults":166,"defect":166,"byDesign":0,"counterexample":0},
+    {"code":"A10","family":"api","kind":"fileNameMismatch","conjecture":false,"shards":72,"subjects":1228,"faults":2,"defect":0,"byDesign":2,"counterexample":0},
+    {"code":"A11","family":"api","kind":"schemaValueInvalid","conjecture":false,"shards":72,"subjects":1228,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A12","family":"api","kind":"deprecationRefUnresolved","conjecture":false,"shards":72,"subjects":1228,"faults":0,"defect":0,"byDesign":0,"counterexample":0},
+    {"code":"A12","family":"api","kind":"deprecationRefDeprecated","conjecture":false,"shards":72,"subjects":1228,"faults":42,"defect":24,"byDesign":18,"counterexample":0},
+    {"code":"A13","family":"api","kind":"refUnresolved","conjecture":false,"shards":72,"subjects":1228,"faults":114,"defect":114,"byDesign":0,"counterexample":0},
+    {"code":"A14","family":"api","kind":"serviceCreatable","conjecture":true,"shards":22,"subjects":647,"faults":5,"defect":0,"byDesign":0,"counterexample":5},
+    {"code":"A14","family":"api","kind":"serviceSubclassed","conjecture":true,"shards":22,"subjects":647,"faults":4,"defect":0,"byDesign":0,"counterexample":4},
+    {"code":"A14","family":"api","kind":"deprecatedTypeLiveMember","conjecture":true,"shards":72,"subjects":1228,"faults":115,"defect":0,"byDesign":0,"counterexample":115}
   ],
-  "totalFaults": 0
+  "totalFaults": 1110,
+  "defects": 946,
+  "byDesign": 20,
+  "counterexamples": 144,
+  "untriaged": 0
 }

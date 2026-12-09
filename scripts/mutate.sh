@@ -1,19 +1,56 @@
 #!/usr/bin/env bash
-# Mutation harness (MILESTONE.md D14, §3 step 7). Each mutant edits one file; `lake build` must
-# then FAIL. A mutant that still builds means a check has no teeth, and the harness fails.
-# Files are restored from a backup after each mutant (also on interrupt).
-# Requires a completed, green `lake build`.
+# Mutation harness (MILESTONE.md D14, §3 step 7; Family DoD (e)). Every mutant must make
+# `lake build` FAIL, in the place named for it. A mutant that still builds means a check has no
+# teeth, and the harness fails.
+#
+#   * Data mutants (scripts/mutants.js), one or more per check: tools/extract applies the mutant
+#     to the facts before emitting Gen/; the failures must include that check's shard theorem.
+#   * Source mutants: one edit to a hand-written or generated file; the first failing module
+#     must start with the given prefix.
+#
+# Everything is restored afterwards (also on interrupt). Requires a completed, green build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.elan/bin:$PATH"
 bak="$(mktemp -d)"
 current=""
-restore() { if [ -n "$current" ]; then cp "$bak/file" "$current"; current=""; fi; }
+restore() {
+  if [ -n "$current" ]; then cp "$bak/file" "$current"; current=""; fi
+  node tools/extract/index.js . >/dev/null
+}
 trap 'restore; rm -rf "$bak"' EXIT
 
 failures=0
-# mutant <name> <file> <perl substitution, applied once> <module prefix that must fail>
-mutant() {
+
+# The theorems whose proofs failed, from `error: <file>:<line>:…` lines of a build log.
+failed_theorems() {
+  grep -oE '^error: [^:]+\.lean:[0-9]+' "$1" | sed 's/^error: //' | sort -u | while IFS=: read -r file line; do
+    awk -v n="$line" 'NR <= n && /^theorem / { t = $2 } NR == n { print t; exit }' "$file"
+  done
+}
+
+# data_mutant <name>
+data_mutant() {
+  local name="$1"
+  CREATOR_DOCS_MUTANT="$name" node tools/extract/index.js . >/dev/null
+  local expect; expect="$(tr -d '\r\n' < build/mutant-expect.txt)"
+  if lake build >"$bak/log" 2>&1; then
+    echo "MUTANT $name: SURVIVED (build passed)"; failures=$((failures + 1))
+  else
+    # (Captured first: under pipefail, `… | grep -q` can fail on SIGPIPE.)
+    local failed; failed="$(failed_theorems "$bak/log")"
+    if grep -qx "$expect" <<<"$failed"; then
+      echo "MUTANT $name: killed by $expect"
+    else
+      echo "MUTANT $name: killed, but not by $expect (failed: $(tr '\n' ' ' <<<"$failed"))"
+      failures=$((failures + 1))
+    fi
+  fi
+  node tools/extract/index.js . >/dev/null
+}
+
+# source_mutant <name> <file> <perl substitution, applied once> <module prefix that must fail>
+source_mutant() {
   local name="$1" file="$2" expr="$3" expect="$4"
   cp "$file" "$bak/file"; current="$file"
   perl -0pi -e "$expr" "$file"
@@ -30,29 +67,27 @@ mutant() {
       echo "MUTANT $name: killed, but in '${where:-?}' instead of $expect*"; failures=$((failures + 1))
     fi
   fi
-  restore
+  cp "$bak/file" "$current"; current=""
 }
 
-# Every mutant is chosen from the data, so it applies whatever the pinned source contains.
+for m in $(node -e "console.log(Object.keys(require('./scripts/mutants.js')).join(' '))"); do
+  data_mutant "$m"
+done
 
-# A1 expected list: prepend a fault that cannot exist (class 0 inheriting undefined 0) to the
-# list of the first shard, whether that list is empty or not.
-shard="$(ls Results/Api/InheritsMissing/*.lean | head -n1)"
-mutant a1-expected "$shard" \
+# Expected list: prepend a fault to the first theorem of the first shard file.
+shard="$(ls Results/Api/Types/Class/*.lean | head -n1)"
+source_mutant expected-list "$shard" \
   's/=\n  \[(\])?/"=\n  [⟨nat_lit 0, nat_lit 0⟩" . (defined $1 ? "]" : ",")/e' Results/
-# A1 data: point the first inherits entry of any class at an id outside the name table.
-data="$(grep -l ', \[nat_lit' Gen/Api/Classes/*.lean | head -n1)"
-mutant a1-data "$data" 's/, \[nat_lit \d+/, [nat_lit 999999999/' Results/
 # A1 check logic: report defined targets instead of undefined ones. Its meaning lemma fails first.
-mutant a1-logic CreatorDocs/Checks/Api.lean \
-  's/filter fun t => !Bitmap\.mem defined t/filter fun t => Bitmap.mem defined t/' CreatorDocs/Checks/
+source_mutant a1-logic CreatorDocs/Checks/Api.lean \
+  's/filter fun p => !Bitmap\.mem defined p/filter fun p => Bitmap.mem defined p/' CreatorDocs/Checks/
 # Defined-class bitmap: clear its highest set bit (definedClass_eq must fail).
-mutant a1-bitmap Gen/Api/Bitmaps.lean \
-  's/nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/
+source_mutant defined-bitmap Gen/Api/Bitmaps.lean \
+  's/definedClass : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "definedClass : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Api/Bitmaps
 # Pin: generated data from another commit.
-mutant pin Gen/Manifest.lean 's/def commit : String := "(.)/"def commit : String := \"" . ($1 eq "0" ? "1" : "0")/e' CreatorDocs/Pin
+source_mutant pin Gen/Manifest.lean 's/def commit : String := "(.)/"def commit : String := \"" . ($1 eq "0" ? "1" : "0")/e' CreatorDocs/Pin
 
 # The tree must be back to its pre-mutation state.
 lake build >/dev/null 2>&1 || { echo "mutate: tree does not build after restore"; exit 1; }
-[ "$failures" -eq 0 ] || { echo "mutate: $failures mutant(s) survived or did not apply"; exit 1; }
+[ "$failures" -eq 0 ] || { echo "mutate: $failures mutant(s) survived or failed elsewhere"; exit 1; }
 echo "mutate: all mutants killed"

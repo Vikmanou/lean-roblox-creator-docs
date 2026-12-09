@@ -1,0 +1,40 @@
+{
+  "$comment": "Hand-written specification inputs for the engine API checks (MILESTONE.md D28). Read by tools/extract and tools/independent, interned into Gen/, and decoded back by lake exe roundtrip. Each entry states its justification. A type name outside this list resolves only if it is a defined class, datatype or enum (content/en-us/luau/type-checking.md: 'all classes, data types, and enums have their own types').",
+  "rootClass": {
+    "name": "Object",
+    "why": "A2 single root: the class from which every engine class descends through `inherits` (Instance inherits Object)."
+  },
+  "tags": {
+    "deprecated": "Deprecated",
+    "service": "Service",
+    "notCreatable": "NotCreatable",
+    "why": "Tag values tested by A5 and A14; members of the `tags` enum in tools/schemas/engine/*.json."
+  },
+  "primitiveTypes": [
+    { "name": "nil", "why": "primitive type (luau/type-checking.md)" },
+    { "name": "boolean", "why": "primitive type (luau/type-checking.md)" },
+    { "name": "number", "why": "primitive type (luau/type-checking.md)" },
+    { "name": "string", "why": "primitive type (luau/type-checking.md)" },
+    { "name": "bool", "why": "spelling of boolean (luau/booleans.md)" },
+    { "name": "int", "why": "integer number (luau/numbers.md)" },
+    { "name": "int64", "why": "64-bit integer number (luau/numbers.md)" },
+    { "name": "float", "why": "single-precision number (luau/numbers.md)" },
+    { "name": "double", "why": "double-precision number (luau/numbers.md)" },
+    { "name": "Tuple", "why": "a list of values (luau/tuples.md)" },
+    { "name": "Array", "why": "table used as an array (luau/tables.md, 'Arrays')" },
+    { "name": "Dictionary", "why": "table used as a dictionary (luau/tables.md, 'Dictionaries')" },
+    { "name": "table", "why": "Luau built-in type (luau-lang.org, type checking)" },
+    { "name": "function", "why": "Luau built-in type (luau-lang.org, type checking)" },
+    { "name": "Function", "why": "spelling of function (luau/functions.md)" },
+    { "name": "thread", "why": "Luau built-in type (luau-lang.org); the coroutine type (Library.coroutine)" },
+    { "name": "buffer", "why": "Luau built-in type (luau-lang.org); Library.buffer" },
+    { "name": "vector", "why": "Luau built-in type (luau-lang.org); Library.vector" },
+    { "name": "userdata", "why": "Luau built-in type (luau/userdata.md)" },
+    { "name": "any", "why": "Luau top type (luau-lang.org, type checking)" },
+    { "name": "unknown", "why": "Luau top type (luau-lang.org, type checking)" },
+    { "name": "never", "why": "Luau bottom type (luau-lang.org, type checking)" },
+    { "name": "void", "why": "the reference's name for 'no value', as `()`" },
+    { "name": "List", "why": "type constructor of the reference notation `List<T>`" },
+    { "name": "Variant", "why": "type constructor of the reference notation `Variant<A, B>` (one of the listed types)" }
+  ]
+}

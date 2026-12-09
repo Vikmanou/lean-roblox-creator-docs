@@ -1,0 +1,170 @@
+// Data mutants for scripts/mutate.sh (MILESTONE.md D14, Family DoD (e)).
+//
+// Each mutant edits the extracted facts (ids only, no new names) before tools/extract emits
+// Gen/, so it introduces or removes exactly one fault of one check. `lake build` must then fail,
+// and the failures must include the shard theorem of that check (`expect`). Every mutant picks
+// its target from the data, so it applies whatever the pinned source contains.
+//
+// Used only when CREATOR_DOCS_MUTANT=<name> is set for tools/extract/index.js.
+'use strict';
+
+// Small shards first (libraries, globals, enums, datatypes, then classes): a mutant there
+// rebuilds few modules.
+const order = facts => [...facts.api.shards].reverse();
+// First (shard, type) satisfying pred.
+function findType(facts, pred) {
+  for (const s of order(facts)) for (const t of s.records) if (pred(t, s)) return { s, t };
+  throw new Error('mutant: no target in the data');
+}
+function findMember(facts, pred) {
+  for (const s of order(facts)) for (const t of s.records) for (const m of t.members) if (pred(m, t, s)) return { s, t, m };
+  throw new Error('mutant: no target in the data');
+}
+const thm = (check, s) => `${check}_${s.kind}_${s.name}`;
+const has = (bits, i) => bits.includes(i);
+
+const mutants = {
+  'a1-inherits-undefined': f => {
+    // A parent id that is a primitive type name, not a class.
+    const { s, t } = findType(f, t => t.kind === 0 && t.inherits.length === 1);
+    t.inherits = [f.api.defined.primitive[0]];
+    return thm('inheritsMissing', s);
+  },
+  'a2-multi-parent': f => {
+    const { s, t } = findType(f, t => t.kind === 0 && t.inherits.length === 1);
+    t.inherits = [t.inherits[0], t.inherits[0]];
+    return thm('multiParent', s);
+  },
+  'a2-rank': f => {
+    const { s, t } = findType(f, t => t.kind === 0 && t.inherits.length === 1);
+    t.rank = 0;
+    return thm('rankViolation', s);
+  },
+  'a2-extra-root': f => {
+    const { s, t } = findType(f, t => t.kind === 0 && t.inherits.length === 1);
+    t.inherits = [];
+    return thm('extraRoot', s);
+  },
+  'a3-descendant-not-child': f => {
+    const { s, t } = findType(f, t => t.kind === 0 && t.descendants.length === 0);
+    t.descendants = [t.id];
+    return thm('descendantNotChild', s);
+  },
+  'a3-child-not-listed': f => {
+    const { s, t } = findType(f, t => t.kind === 0 && t.descendants.length > 0);
+    t.descendants = t.descendants.slice(1);
+    return thm('childNotListed', s);
+  },
+  'a4-type': f => {
+    // `Enum.<class name>` does not resolve: only enums may be written with `Enum.`.
+    const cls = f.api.defined.class, en = f.api.defined.enum;
+    const { s, m } = findMember(f, m => m.types.some(([q, n]) => !q && has(cls, n) && !has(en, n)));
+    const k = m.types.findIndex(([q, n]) => !q && has(cls, n) && !has(en, n));
+    m.types[k] = [true, m.types[k][1]];
+    return thm('typeUnresolved', s);
+  },
+  'a5-no-message': f => {
+    const dep = f.api.consts.tagDeprecated;
+    const { s, m } = findMember(f, m => m.tags.includes(dep) && m.depLen > 0);
+    m.depLen = 0;
+    return thm('deprecatedNoMessage', s);
+  },
+  'a5-not-deprecated': f => {
+    const dep = f.api.consts.tagDeprecated;
+    const { s, m } = findMember(f, m => !m.tags.includes(dep) && m.depLen === 0);
+    m.depLen = 1;
+    return thm('messageNotDeprecated', s);
+  },
+  'a6-prefix': f => {
+    const { s, m } = findMember(f, (m, t) => t.kind === 0 && m.mkind === 0);
+    m.sep = 2;
+    return thm('memberPrefix', s);
+  },
+  'a7-duplicate': f => {
+    const { s, t } = findType(f, t => t.members.some(m => m.mkind === 0));
+    t.members.push({ ...t.members.find(m => m.mkind === 0) });
+    return thm('duplicateMember', s);
+  },
+  'a7-override': f => {
+    // Remove the ancestor keys of a member that overrides one: its listing disappears.
+    const key = new Set(f.api.defined.key);
+    const { s, m } = findMember(f, m => m.overrides.some(k => key.has(k)));
+    m.overrides = [];
+    return thm('memberOverride', s);
+  },
+  'a8-item-name': f => {
+    const { s, t } = findType(f, t => t.kind === 2 && t.members.length >= 2);
+    t.members[1].short = t.members[0].short;
+    return thm('duplicateItemName', s);
+  },
+  'a8-item-value': f => {
+    const { s, t } = findType(f, t => t.kind === 2 && t.members.length >= 2);
+    t.members[1].value = t.members[0].value;
+    return thm('duplicateItemValue', s);
+  },
+  'a9-summary': f => {
+    const { s, m } = findMember(f, m => m.summaryLen > 0);
+    m.summaryLen = 0;
+    return thm('emptySummary', s);
+  },
+  'a10-file': f => {
+    const { s, t } = findType(f, t => t.kind === 0 && t.inherits.length === 1);
+    t.file = t.inherits[0];
+    return thm('fileNameMismatch', s);
+  },
+  'a11-value': f => {
+    // A value of another schema node that this node does not allow.
+    const allowed = f.api.allowed;
+    const { s, m } = findMember(f, m => m.values.length > 0);
+    const [node] = m.values[0];
+    const other = allowed.flat().find(v => !allowed[node].includes(v));
+    m.values[0] = [node, other];
+    return thm('schemaValueInvalid', s);
+  },
+  'a12-unresolved': f => {
+    // The literal key of a reference in a description that resolves to nothing.
+    const key = new Set(f.api.defined.key);
+    const lost = findMember(f, m => m.refs.some(([, cs]) => !cs.some(k => key.has(k)))).m.refs.find(([, cs]) => !cs.some(k => key.has(k)))[1];
+    const { s, m } = findMember(f, m => m.refs.some(([fld]) => fld === 2));
+    m.refs.find(([fld]) => fld === 2)[1] = lost;
+    return thm('deprecationRefUnresolved', s);
+  },
+  'a12-deprecated': f => {
+    // Point a resolving deprecation reference at a deprecated entity of another type.
+    const key = new Set(f.api.defined.key), dep = f.api.defined.deprecatedKey;
+    const { s, t, m } = findMember(f, m => m.refs.some(([fld, cs]) => fld === 2 && cs.some(k => key.has(k))));
+    const target = dep.find(k => k !== m.key && k !== t.key);
+    m.refs.find(([fld, cs]) => fld === 2 && cs.some(k => key.has(k)))[1] = [target];
+    return thm('deprecationRefDeprecated', s);
+  },
+  'a13-unresolved': f => {
+    const key = new Set(f.api.defined.key);
+    const lost = findMember(f, m => m.refs.some(([, cs]) => !cs.some(k => key.has(k)))).m.refs.find(([, cs]) => !cs.some(k => key.has(k)))[1];
+    const { s, m } = findMember(f, m => m.refs.some(([fld, cs]) => fld !== 2 && cs.some(k => key.has(k))));
+    m.refs.find(([fld, cs]) => fld !== 2 && cs.some(k => key.has(k)))[1] = lost;
+    return thm('refUnresolved', s);
+  },
+  'a14-service-creatable': f => {
+    const { tagService: svc, tagNotCreatable: nc } = f.api.consts;
+    const { s, t } = findType(f, t => t.kind === 0 && t.tags.includes(svc) && t.tags.includes(nc));
+    t.tags = t.tags.filter(x => x !== nc);
+    return thm('serviceCreatable', s);
+  },
+  'a14-service-subclassed': f => {
+    // Tag the parent of some class as a Service (tags are not part of any bitmap).
+    const svc = f.api.consts.tagService;
+    const child = findType(f, t => t.kind === 0 && t.inherits.length === 1).t;
+    const { s, t } = findType(f, t => t.kind === 0 && t.id === child.inherits[0]);
+    if (!t.tags.includes(svc)) t.tags = [...t.tags, svc];
+    return thm('serviceSubclassed', s);
+  },
+  'a14-deprecated-type': f => {
+    // Tag a type with live members `Deprecated`. (The deprecatedKey bitmap tie fails too.)
+    const dep = f.api.consts.tagDeprecated;
+    const { s, t } = findType(f, t => !t.tags.includes(dep) && t.members.some(m => !m.tags.includes(dep)));
+    t.tags = [...t.tags, dep];
+    return thm('deprecatedTypeLiveMember', s);
+  },
+};
+
+module.exports = mutants;

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "extract": "node index.js",
-    "independent": "node independent.js"
+    "independent": "node ../independent/index.js"
   },
   "dependencies": {
     "js-yaml": "4.1.0"

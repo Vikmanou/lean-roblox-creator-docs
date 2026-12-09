@@ -3,37 +3,58 @@
 (Named `report/`, not `results/`, because `Results/` holds the generated theorems and the two
 names collide on case-insensitive file systems.)
 
-Everything in this directory is written by `lake exe report`, which
-decodes the **types of the proved theorems** in `Results/`. A row exists if and only if the
-Lean kernel proved that the check returns it. CI regenerates these files and fails on any
-difference from the committed copy.
+Everything in this directory is written by `lake exe report`, which decodes the **types of the
+proved theorems** in `Results/`. A row exists if and only if the Lean kernel proved that the
+check returns it. CI regenerates these files and fails on any difference from the committed copy.
 
 ## `faults.csv` / `faults.jsonl`
 
-One row per fault, sorted by (`code`, `shard`, `subject`, `target`). Both files hold the same
-rows; the JSONL form has the same keys as the CSV header, all values are strings.
+One row per fault, sorted by (`code`, `kind`, `shard`, `subject`, `target`). Both files hold the
+same rows; the JSONL form has the same keys as the CSV header, and every value is a string.
 
 | column | meaning |
 |---|---|
-| `code` | check id from MILESTONE.md §5 (e.g. `A1`) |
+| `code` | the check's id in MILESTONE.md §5 (e.g. `A4`) |
 | `family` | `api`, `pages`, `code`, `site`, `cloud`, `schema`, `facts`, `models` |
-| `kind` | the `FaultKind` constructor (e.g. `inheritsMissing`) |
-| `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Classes/P`) |
-| `subject` | the name that holds the faulty reference (e.g. the class whose `inherits` is wrong) |
-| `target` | the referenced name that fails the check |
-| `status` | `untriaged`, `defect`, or `byDesign` (with a justification in `CreatorDocs/Allow.lean`) |
+| `kind` | the `FaultKind` constructor, which is also the name of the `CreatorDocs.Checks` function |
+| `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Types/Class/P`) |
+| `subject` | the entity at fault (see below) |
+| `target` | what it points at, or empty when the fault concerns the subject alone |
+| `status` | `defect`, `byDesign` (justified in `CreatorDocs/Allow.lean`), or `counterexample` (to a conjecture, D22) |
+| `theorem` | the Lean theorem that proves the row, e.g. `Results.Api.typeUnresolved_Class_P` |
+
+Subjects and targets are names from the `Gen.Names` tables:
+- **type names** (`apiType`), e.g. `Part`;
+- **API keys** (`apiKey`): `<kind>:<File>` for a type and `<kind>:<File>.<member>` for a member, e.g. `class:Part.Size` or `enum:Material.Plastic`. `<File>` is the YAML file's base name.
+
+| kind | subject | target |
+|---|---|---|
+| `inheritsMissing`, `rankViolation` | class | parent |
+| `multiParent`, `extraRoot` | class | |
+| `descendantNotChild`, `childNotListed` | class | listed descendant / actual child |
+| `typeUnresolved` | member key | the type name as written (`Enum.` kept) |
+| `deprecatedNoMessage`, `messageNotDeprecated`, `memberPrefix`, `duplicateMember`, `duplicateItemName`, `emptySummary` | type or member key | |
+| `memberOverride` | member key | the ancestor's member key it redefines |
+| `duplicateItemValue` | item key | the repeated value |
+| `fileNameMismatch` | declared name | file base name |
+| `schemaValueInvalid` | type or member key | `<schema node> = <value>` |
+| `refUnresolved`, `deprecationRefUnresolved` | where the reference occurs | the reference as written, as a key |
+| `deprecationRefDeprecated` | the deprecated entity | the deprecated entity its message points to |
+| `serviceCreatable` | class | |
+| `serviceSubclassed` | service class | subclass |
+| `deprecatedTypeLiveMember` | type key | member key |
 
 ## `summary.json`
 
 | key | meaning |
 |---|---|
 | `creatorDocsCommit` | the pinned Roblox/creator-docs commit the data was extracted from |
-| `extractor` | hash of the `tools/extract` sources that produced `Gen/` |
-| `checks[]` | per check: `code`, `family`, `kind`, `shards` (theorems), `subjects` (records checked), `faults` |
+| `extractor` | hash of the `tools/extract` sources and `spec/engine.json` that produced `Gen/` |
+| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (type records checked), `faults`, and the number of faults per status |
 | `totalFaults` | number of rows in `faults.csv` |
+| `defects`, `byDesign`, `counterexamples`, `untriaged` | rows per status |
 
-Per check, `faults` is the sum over its shard theorems and is cross-checked against the check's
-corpus theorem (e.g. `Results.Api.inheritsMissing_all`); `report` fails if they differ.
+For each kind, `faults` is the sum over its shard theorems. `report` cross-checks it against that kind's corpus theorem (e.g. `Results.Api.typeUnresolved_all`) and fails if the two differ. It also fails if an allowlist entry matches no row.
 
 The log of the last clean build, with timings and peak memory, is `build/build-log.txt`
-(`scripts/build-budget.sh`; machine-dependent, so not committed).
+(`scripts/build-budget.sh`). It depends on the machine, so it is not committed.

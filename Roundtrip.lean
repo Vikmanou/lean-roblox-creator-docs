@@ -5,12 +5,14 @@ import CreatorDocs.Tooling.Env
 # `lake exe roundtrip` (MILESTONE.md D5, §3 step 4)
 
 Reads the generated data **from the Lean environment** (the elaborated `Gen` definitions, not
-compiled code) and prints it as canonical JSON. CI diffs this against `tools/independent`,
-which extracts the same facts from the source by a different parser path. A zero diff means
-the data the kernel reasons about is the data in creator-docs.
+compiled code) and prints it as canonical JSON with every id replaced by its name. CI diffs
+this against `tools/independent`, which extracts the same facts from the source by a different
+parser path. A zero diff means the data the kernel reasons about is the data in creator-docs.
 
 Canonical JSON (mirrored byte for byte by `tools/independent/index.js`): no whitespace,
-object keys in the order written here, strings escaped as in `jsonStr`.
+object keys in the order written here, strings escaped as in `jsonStr`, types ordered by
+(kind, `apiType` id), ties by serialisation. The A2 rank witness is not part of it: the kernel
+checks it.
 -/
 open Lean CreatorDocs.Tooling
 
@@ -33,7 +35,34 @@ def jsonArr (xs : List String) : String := "[" ++ ",".intercalate xs ++ "]"
 def jsonObj (kvs : List (String × String)) : String :=
   "{" ++ ",".intercalate (kvs.map fun (k, v) => jsonStr k ++ ":" ++ v) ++ "}"
 
-/-! ## Canonical JSON of the generated data -/
+/-- A name table, possibly an append of chunk constants. -/
+def table (env : Environment) (t : Name) : IO (Array String) := do
+  let v := zeta (← value env t)
+  let parts ← appended v
+  let mut out := #[]
+  for p in parts do
+    for s in ← list (← value env p) do out := out.push (← str s)
+  return out
+
+def lookup (tbl : Array String) (what : String) (i : Nat) : IO String := do
+  let some n := tbl[i]? | fail s!"{what} id {i} has no name"
+  return n
+
+def bool (e : Expr) : IO Bool := match e.consumeMData with
+  | .const ``Bool.true _ => pure true
+  | .const ``Bool.false _ => pure false
+  | e => fail s!"not a Bool literal: {e}"
+
+def optNat (e : Expr) : IO (Option Nat) := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Option.none 1 then return none
+  if e.isAppOfArity ``Option.some 2 then return some (← nat (e.getArg! 1))
+  fail s!"not an Option literal: {e}"
+
+/-- The ids whose bit is set, in increasing order. -/
+def bits (bm : Nat) (bound : Nat) : IO (List Nat) := do
+  if bm >>> bound != 0 then fail "bitmap has bits beyond its name table"
+  return (List.range bound).filter (bm.testBit ·)
 
 def run (root : System.FilePath) : IO Unit := do
   let env ← loadEnv root #[`Gen] [`Gen, `CreatorDocs]
@@ -41,30 +70,73 @@ def run (root : System.FilePath) : IO Unit := do
   let counts ← (← list (← value env `Gen.Manifest.counts)).mapM fun p => do
     let a ← ctor ``Prod.mk 4 p
     return jsonArr [jsonStr (← str a[2]!), toString (← nat a[3]!)]
-  let names ← (← list (← value env `Gen.Names.apiClass)).mapM str
-  let nameOf (i : Nat) : IO String := do
-    let some n := names[i]? | fail s!"apiClass id {i} has no name"
-    return n
-  let mut classes : Array (Nat × String) := #[]
-  for shard in ← appended (← value env `Gen.Api.Classes.all) do
+  let ty ← table env `Gen.Names.apiType
+  let mem ← table env `Gen.Names.apiMember
+  let key ← table env `Gen.Names.apiKey
+  let node ← table env `Gen.Names.schemaNode
+  let val ← table env `Gen.Names.schemaValue
+  let T (e : Expr) : IO String := do return jsonStr (← lookup ty "apiType" (← nat e))
+  let K (e : Expr) : IO String := do return jsonStr (← lookup key "apiKey" (← nat e))
+  let V (e : Expr) : IO String := do return jsonStr (← lookup val "schemaValue" (← nat e))
+  let N (e : Expr) : IO String := do return jsonStr (← lookup node "schemaNode" (← nat e))
+  let arrOf (f : Expr → IO String) (e : Expr) : IO String := do return jsonArr (← (← list e).mapM f)
+  let values := arrOf fun e => do
+    let a ← ctor `CreatorDocs.Api.SchemaVal.mk 2 e
+    return jsonArr [← N a[0]!, ← V a[1]!]
+  let refs := arrOf fun e => do
+    let a ← ctor `CreatorDocs.Api.RefRec.mk 2 e
+    return jsonArr [toString (← nat a[0]!), ← arrOf K a[1]!]
+  let member (e : Expr) : IO String := do
+    let a ← ctor `CreatorDocs.Api.MemberRec.mk 13 e
+    let qual ← match ← optNat a[2]! with
+      | none => pure "null"
+      | some i => pure (jsonStr (← lookup ty "apiType" i))
+    let types ← arrOf (fun e => do
+      let t ← ctor `CreatorDocs.Api.TypeTok.mk 2 e
+      return jsonArr [toString (← bool t[0]!), ← T t[1]!]) a[8]!
+    let value ← match ← optNat a[12]! with
+      | none => pure "null"
+      | some v => pure (toString v)
+    return jsonObj [("mkind", toString (← nat a[0]!)), ("key", ← K a[1]!), ("qual", qual),
+      ("sep", toString (← nat a[3]!)), ("short", jsonStr (← lookup mem "apiMember" (← nat a[4]!))),
+      ("tags", ← arrOf V a[5]!), ("depLen", toString (← nat a[6]!)), ("summaryLen", toString (← nat a[7]!)),
+      ("types", types), ("values", ← values a[9]!), ("refs", ← refs a[10]!),
+      ("overrides", ← arrOf K a[11]!), ("value", value)]
+  let mut types : Array (Nat × Nat × String) := #[]
+  for shard in ← appended (← value env `Gen.Api.Types.all) do
     for r in ← list (← value env shard) do
-      let a ← ctor `CreatorDocs.ClassRec.mk 2 r
-      let id ← nat a[0]!
-      let name ← nameOf id
-      let inh ← (← list a[1]!).mapM fun t => do return jsonStr (← nameOf (← nat t))
-      classes := classes.push (id, jsonObj [("name", jsonStr name), ("inherits", jsonArr inh)])
-  -- Id order (= the JS code-unit order of names); duplicates by their serialisation.
-  let classJson := classes.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)) |>.toList.map (·.2)
-  let bm ← nat (← value env `Gen.Api.Bitmaps.definedClass)
-  if bm >>> names.length != 0 then fail "definedClass has bits beyond the apiClass table"
-  let defined := (List.range names.length).filter (bm.testBit ·) |>.filterMap (names[·]?)
+      let a ← ctor `CreatorDocs.Api.TypeRec.mk 13 r
+      let kind ← nat a[0]!
+      let id ← nat a[1]!
+      let json := jsonObj [("kind", toString kind), ("name", ← T a[1]!), ("file", ← T a[3]!),
+        ("key", ← K a[2]!), ("inherits", ← arrOf T a[4]!), ("descendants", ← arrOf T a[5]!),
+        ("tags", ← arrOf V a[7]!), ("depLen", toString (← nat a[8]!)), ("summaryLen", toString (← nat a[9]!)),
+        ("values", ← values a[10]!), ("refs", ← refs a[11]!), ("members", ← arrOf member a[12]!)]
+      types := types.push (kind, id, json)
+  let sorted := types.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && (a.2.1 < b.2.1 || (a.2.1 == b.2.1 && a.2.2 < b.2.2)))
+  let set (n : Name) (tbl : Array String) : IO String := do
+    return jsonArr ((← bits (← nat (← value env n)) tbl.size).map fun i => jsonStr tbl[i]!)
+  let bm := `Gen.Api.Bitmaps
+  let consts ← [`rootClass, `tagDeprecated, `tagService, `tagNotCreatable].mapM fun c => do
+    let tbl := if c == `rootClass then ty else val
+    return (c.toString, jsonStr (← lookup tbl c.toString (← nat (← value env (`Gen.Api.Consts ++ c)))))
+  let allowed ← (← list (← value env `Gen.Api.Schema.allowed)).zipIdx.mapM fun (e, i) => do
+    let vs ← bits (← nat e) val.size
+    return jsonArr [jsonStr (← lookup node "schemaNode" i), jsonArr (vs.map fun v => jsonStr val[v]!)]
+  if allowed.length != node.size then fail "Schema.allowed and schemaNode differ in length"
+  let names (tbl : Array String) := jsonArr (tbl.toList.map jsonStr)
   IO.println <| jsonObj [
     ("commit", jsonStr commit),
     ("counts", jsonArr counts),
-    ("api", jsonObj [
-      ("classNames", jsonArr (names.map jsonStr)),
-      ("classes", jsonArr classJson),
-      ("definedClasses", jsonArr (defined.map jsonStr))])]
+    ("names", jsonObj [("apiType", names ty), ("apiMember", names mem), ("apiKey", names key),
+      ("schemaNode", names node), ("schemaValue", names val)]),
+    ("consts", jsonObj consts),
+    ("sets", jsonObj [("definedClass", ← set (bm ++ `definedClass) ty),
+      ("definedDatatype", ← set (bm ++ `definedDatatype) ty), ("definedEnum", ← set (bm ++ `definedEnum) ty),
+      ("primitiveType", ← set (bm ++ `primitiveType) ty), ("definedKey", ← set (bm ++ `definedKey) key),
+      ("deprecatedKey", ← set (bm ++ `deprecatedKey) key)]),
+    ("allowed", jsonArr allowed),
+    ("types", jsonArr (sorted.toList.map (·.2.2)))]
 
 end Roundtrip
 
