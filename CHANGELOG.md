@@ -2,7 +2,7 @@
 
 All results are for Roblox/creator-docs at commit `a98a0b134b52249fe64ec156ec6fe849253f5fc7`.
 The current numbers are in `report/summary.json` and the README. Numbers quoted below are the ones
-each version's `report/summary.json` held; `CORRECTIONS.md` lists the ones that turned out to be
+each version's `report/summary.json` held; `docs/CORRECTIONS.md` lists the ones that turned out to be
 wrong.
 
 ## Unreleased
@@ -19,7 +19,7 @@ First release (milestone M11).
 
 - `README.md`, whose numbers `scripts/readme.js` generates from `report/summary.json`. CI
   regenerates it and fails on any difference or on a number typed into the prose.
-- `REPRODUCE.md`, `ATTRIBUTION.md`, `LICENSE` (MIT for this repository's own files) and this
+- `REPRODUCE.md` (now `docs/REPRODUCE.md`), `ATTRIBUTION.md`, `LICENSE` (MIT for this repository's own files) and this
   changelog.
 - Golf pass on the hand-written proofs: `Bitmap.mem_ofList` and `Checks.pathParams_match` are
   shorter. No statement changed.
@@ -27,9 +27,9 @@ First release (milestone M11).
 ## M10: independent verification (`2fc623d`)
 
 - `verify/`: five independent verifiers with their own parsers reproduce all 77 fault lists
-  exactly (71 of 77 on the first pass). See `VERIFICATION.md`.
+  exactly (71 of 77 on the first pass). See `docs/VERIFICATION.md`.
 - Five pipeline errors fixed and two gaps in the specification settled (decision D37). The total
-  went from 1,990 to 2,018 faults, and no row was withdrawn; see `CORRECTIONS.md`.
+  went from 1,990 to 2,018 faults, and no row was withdrawn; see `docs/CORRECTIONS.md`.
 - The axiom audit reports per family.
 
 ## M9: triage and findings (`76e3092`)

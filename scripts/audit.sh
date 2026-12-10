@@ -9,7 +9,7 @@ export PATH="$HOME/.elan/bin:$PATH"
 
 echo "-- forbidden constructs"
 pattern='\bsorry\b|\badmit\b|native_decide|^[[:space:]]*(private[[:space:]]+|noncomputable[[:space:]]+)?axiom\b|implemented_by|@\[extern|\bdbg_trace\b|unsafe[[:space:]]+def'
-if grep -rnE "$pattern" --include='*.lean' CreatorDocs Gen Results CreatorDocs.lean Gen.lean Results.lean Compute.lean Roundtrip.lean Report.lean; then
+if grep -rnE "$pattern" --include='*.lean' CreatorDocs Gen Results CreatorDocs.lean Gen.lean Results.lean Exe; then
   echo "audit: forbidden construct found"; exit 1
 fi
 echo "none"

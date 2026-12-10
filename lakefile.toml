@@ -17,16 +17,16 @@ name = "Results"
 # Untrusted: runs the compiled checks on build/facts/facts.json and writes Results/**.
 [[lean_exe]]
 name = "compute"
-root = "Compute"
+root = "Exe.Compute"
 
 # Reads the Gen definitions from the environment and prints canonical JSON (D5).
 [[lean_exe]]
 name = "roundtrip"
-root = "Roundtrip"
+root = "Exe.Roundtrip"
 supportInterpreter = true
 
 # Reads the Results theorem types from the environment and writes report/ (D13, D26).
 [[lean_exe]]
 name = "report"
-root = "Report"
+root = "Exe.Report"
 supportInterpreter = true

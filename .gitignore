@@ -4,7 +4,7 @@ CLAUDE.md
 
 /.lake
 /tools/extract/node_modules
-/research/node_modules
+/docs/research/node_modules
 .playwright-mcp/
 /build/
 /tools/independent/node_modules

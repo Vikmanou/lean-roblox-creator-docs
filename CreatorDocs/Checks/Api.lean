@@ -12,7 +12,7 @@ every `Results` theorem. Parameters before the data are bitmaps, constants or th
 all from `Gen`. Lemmas below state what the outputs mean.
 
 Result elements: `Ref` (subject, target), `Nat` (subject), `TypeFault`, `ValueFault`; which
-name table each id belongs to is listed in `Report.lean`.
+name table each id belongs to is listed in `Exe/Report.lean`.
 -/
 namespace CreatorDocs.Checks
 open CreatorDocs.Api

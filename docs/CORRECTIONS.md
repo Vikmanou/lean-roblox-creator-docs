@@ -6,7 +6,7 @@ release, nothing here had left this repository.
 
 ## M10 (independent verification)
 
-Found when an independent verifier re-derived every fault list (`VERIFICATION.md`). Wrong in
+Found when an independent verifier re-derived every fault list ([`VERIFICATION.md`](VERIFICATION.md)). Wrong in
 `report/` up to and including commit `76e3092` (M9).
 
 | check | was | is | cause |

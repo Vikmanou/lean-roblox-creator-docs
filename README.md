@@ -35,8 +35,8 @@ At the pinned creator-docs commit `a98a0b134b52`, 48 checks (77 fault kinds) are
   proves it.
 - [`report/`](report/) holds every fault and reading as CSV and JSON Lines;
   [`report/SCHEMA.md`](report/SCHEMA.md) explains the columns.
-- [`VERIFICATION.md`](VERIFICATION.md) describes the independent re-derivation of every fault
-  list, and [`CORRECTIONS.md`](CORRECTIONS.md) lists the numbers that were wrong before it.
+- [`docs/VERIFICATION.md`](docs/VERIFICATION.md) describes the independent re-derivation of every fault
+  list, and [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md) lists the numbers that were wrong before it.
 
 A *defect* breaks a rule the documentation states or its format requires. It points at the
 documentation, not necessarily at a bug in Roblox. *By design* faults are real exceptions, each
@@ -169,7 +169,7 @@ bash scripts/ci.sh
 ```
 
 On Windows, add `-c core.longpaths=true` after `git`. A green run reproduces `report/summary.json`
-exactly. [`REPRODUCE.md`](REPRODUCE.md) gives the individual steps, the time and memory a build
+exactly. [`docs/REPRODUCE.md`](docs/REPRODUCE.md) gives the individual steps, the time and memory a build
 needs, and how to move the pin to a newer creator-docs commit.
 
 ## Limits
@@ -190,7 +190,7 @@ needs, and how to move the pin to a newer creator-docs commit.
 CreatorDocs/   hand-written: Kernel/ (ids, bitmaps, faults, soundness), Checks/, Models/, Allow.lean, Pin.lean
 Gen/           generated data, extracted from vendor/creator-docs
 Results/       generated theorems: one exact fault list per (check, shard)
-Compute.lean · Roundtrip.lean · Report.lean   the three executables
+Exe/           the three executables: compute, roundtrip, report
 tools/extract/ · tools/independent/           the extractor and the second parser of the roundtrip
 verify/        the independent verifier
 spec/          configuration: primitive types, front-matter keys, OpenAPI versions, fact rules

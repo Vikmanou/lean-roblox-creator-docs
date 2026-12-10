@@ -139,5 +139,5 @@ The log of the last clean build, with timings and peak memory, is `build/build-l
 - `verify/` is the independent verifier (M10, D23): its own parsers and checks, written from the
   specification without access to `tools/` or the Lean checks. Each family writes
   `verify/out/<family>.json`; `verify/compare.js` compares the (subject, target) multiset of every
-  kind with `faults.jsonl` and CI fails on any difference. `VERIFICATION.md` records the method,
+  kind with `faults.jsonl` and CI fails on any difference. `docs/VERIFICATION.md` records the method,
   the first-pass agreement and the fixes.

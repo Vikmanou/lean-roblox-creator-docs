@@ -18,7 +18,7 @@ Material derived from it:
 
 - `Gen/` holds facts extracted from the pinned commit as Lean data: API, page, file and
   operation names, paths, line numbers, numeric values, and short quotes from the policy pages.
-- `report/`, `FINDINGS.md`, `VERIFICATION.md`, `CORRECTIONS.md` and `verify/notes/` quote
+- `report/`, `FINDINGS.md`, `findings/`, `docs/VERIFICATION.md`, `docs/CORRECTIONS.md` and `verify/notes/` quote
   names, paths, references and short passages from the documentation to identify each finding.
 - `CreatorDocs/Models/` contains Lean models of rules stated on the policy pages, with
   their numbers and short quotes of the sentences they formalize. A model is this project's
