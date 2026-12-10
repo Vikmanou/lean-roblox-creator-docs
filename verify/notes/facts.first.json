@@ -1,0 +1,158 @@
+{
+  "agree": 14,
+  "total": 15,
+  "missing": 4,
+  "extra": 4,
+  "kinds": [
+    {
+      "code": "F2",
+      "kind": "factDisagree",
+      "family": "facts",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R0",
+      "kind": "quoteMissing",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R1",
+      "kind": "marketplaceValue",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R1",
+      "kind": "marketplaceExample",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R2",
+      "kind": "devexValue",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R2",
+      "kind": "devexExample",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R3",
+      "kind": "paidRandomValue",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R3",
+      "kind": "paidRandomExample",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R3",
+      "kind": "paidRandomApi",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R4",
+      "kind": "maturityAudience",
+      "family": "models",
+      "checked": true,
+      "expected": 4,
+      "missing": 4,
+      "extra": 4,
+      "ok": false
+    },
+    {
+      "code": "R5",
+      "kind": "accessValue",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R5",
+      "kind": "accessExample",
+      "family": "models",
+      "checked": true,
+      "expected": 1,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R6",
+      "kind": "policyConflict",
+      "family": "models",
+      "checked": true,
+      "expected": 2,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R7",
+      "kind": "ageValue",
+      "family": "models",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "R7",
+      "kind": "ageGateOffBracket",
+      "family": "models",
+      "checked": true,
+      "expected": 4,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    }
+  ]
+}

@@ -8,3 +8,5 @@ CLAUDE.md
 .playwright-mcp/
 /build/
 /tools/independent/node_modules
+/verify/node_modules
+/verify/out/

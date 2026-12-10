@@ -4,7 +4,7 @@
 
 Defects that the Lean kernel proves in [Roblox/creator-docs](https://github.com/Roblox/creator-docs) at commit `a98a0b134b52`. Each row is a row of `report/faults.csv`: the theorem in its last column states the exact list of faults its check returns on that shard of the data, and the kernel checked it. A defect is a fault of a rule that the documentation states or that its format requires; it is not proof of a bug in Roblox itself. Line numbers are 1-based in the pinned file; for an engine API entity, the line is that of its `name:`; a fault of a whole page has no line.
 
-**1,320 defects**, 64 faults by design (justified in `CreatorDocs/Allow.lean`), 606 counterexamples to conjectures, 0 untriaged; 1,857 readings are listed apart in `report/readings.*`.
+**1,348 defects**, 64 faults by design (justified in `CreatorDocs/Allow.lean`), 606 counterexamples to conjectures, 0 untriaged; 1,854 readings are listed apart in `report/readings.*`.
 
 | code | rule | defects | by design | counterexamples |
 |---|---|---:|---:|---:|
@@ -20,20 +20,20 @@ Defects that the Lean kernel proves in [Roblox/creator-docs](https://github.com/
 | A14 | `serviceCreatable` (conjecture) | 0 | 0 | 5 |
 | A14 | `serviceSubclassed` (conjecture) | 0 | 0 | 4 |
 | A14 | `deprecatedTypeLiveMember` (conjecture) | 0 | 0 | 115 |
-| P1 | `pageRefUnresolved` | 119 | 1 | 0 |
+| P1 | `pageRefUnresolved` | 121 | 1 | 0 |
 | P2 | `pageRefDeprecated` | 28 | 17 | 0 |
 | P5 | `enumUnresolved` | 1 | 0 | 0 |
 | P6 | `codeMemberUnresolved` | 1 | 0 | 0 |
 | P7 | `codeDeprecated` | 15 | 1 | 0 |
-| S1 | `linkUnresolved` | 33 | 4 | 0 |
-| S2 | `anchorUnresolved` | 81 | 4 | 0 |
+| S1 | `linkUnresolved` | 35 | 4 | 0 |
+| S2 | `anchorUnresolved` | 83 | 4 | 0 |
 | S3 | `assetMissing` | 10 | 3 | 0 |
 | S5 | `navPathMissing` | 0 | 7 | 0 |
 | S5 | `navFileMissing` | 0 | 1 | 0 |
 | S6 | `orphanPage` (conjecture) | 0 | 0 | 139 |
 | S7 | `prevNextMissing` | 1 | 0 | 0 |
 | S7 | `prevNextNotMutual` (conjecture) | 0 | 0 | 60 |
-| S7 | `sequenceCycle` | 8 | 0 | 0 |
+| S7 | `sequenceCycle` | 30 | 0 | 0 |
 | S8 | `titleMissing` | 0 | 2 | 0 |
 | S8 | `descriptionMissing` | 2 | 2 | 0 |
 | S9 | `navTitleDuplicate` (conjecture) | 0 | 0 | 10 |
@@ -1050,7 +1050,7 @@ An inline reference in the engine reference names no defined API.
 
 ## pages
 
-### P1 `pageRefUnresolved` (119)
+### P1 `pageRefUnresolved` (121)
 
 An inline API reference on a page names no defined API.
 
@@ -1133,6 +1133,8 @@ An inline API reference on a page names no defined API.
 | [projects/rojo/fully-managed.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/projects/rojo/fully-managed.md#L80) | 80 |  | `class:Terrain.VoxelGridAssetContentMap` | `Results.Pages.pageRefUnresolved_Projects` |
 | [projects/rojo/syncback.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/projects/rojo/syncback.md#L162) | 162 |  | `class:Terrain.VoxelGridAssetContentMap` | `Results.Pages.pageRefUnresolved_Projects` |
 | [resources/the-mystery-of-duvall-drive/design-dark-soundscapes.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/resources/the-mystery-of-duvall-drive/design-dark-soundscapes.md#L109) | 109 |  | `class:CompressorSoundEffect.Sidechain` | `Results.Pages.pageRefUnresolved_Resources` |
+| [resources/the-mystery-of-duvall-drive/supporting-systems.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/resources/the-mystery-of-duvall-drive/supporting-systems.md#L30) | 30 |  | `class:UserInputService.InputEnded``:Connect` | `Results.Pages.pageRefUnresolved_Resources` |
+| [resources/the-mystery-of-duvall-drive/supporting-systems.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/resources/the-mystery-of-duvall-drive/supporting-systems.md#L30) | 30 |  | `class:UserInputService.TouchTapInWorld``:Connect` | `Results.Pages.pageRefUnresolved_Resources` |
 | [resources/the-mystery-of-duvall-drive/supporting-systems.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/resources/the-mystery-of-duvall-drive/supporting-systems.md#L42) | 42 |  | `class:CFrame.LookVector` | `Results.Pages.pageRefUnresolved_Resources` |
 | [safety.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/safety.md#L27) | 27 |  | `class:Players.Kick` | `Results.Pages.pageRefUnresolved_Root` |
 | [scripting/capabilities.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/scripting/capabilities.md#L89) | 89 |  | `global:LuaGlobals.shared` | `Results.Pages.pageRefUnresolved_Scripting` |
@@ -1253,7 +1255,7 @@ Code uses a deprecated API.
 
 ## site
 
-### S1 `linkUnresolved` (33)
+### S1 `linkUnresolved` (35)
 
 A link resolves to no file and no route.
 
@@ -1279,11 +1281,13 @@ A link resolves to no file and no route.
 | [production/promotion/advertise.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/production/promotion/advertise.md#L78) | 78 |  | `content/en-us/production/promotion/production/promotion/rewarded-video-ads` | `Results.Site.Files.linkUnresolved_Production_1` |
 | [production/promotion/advertise.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/production/promotion/advertise.md#L79) | 79 |  | `content/en-us/production/promotion/production/monetization/immersive-ads` | `Results.Site.Files.linkUnresolved_Production_1` |
 | [production/promotion/advertise.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/production/promotion/advertise.md#L80) | 80 |  | `content/en-us/production/promotion/production/monetization/immersive-ads` | `Results.Site.Files.linkUnresolved_Production_1` |
+| [reference/cloud/cloud.docs.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/cloud.docs.json#L6040) | 6040 |  | `content/en-us/cloud/open-cloud/usage-assets` | `Results.Site.Files.linkUnresolved_Reference_1` |
 | [reference/cloud/datastores-api/ordered-v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/ordered-v1.json#L456) | 456 |  | `content/en-us/cloud/guides/data-stores/request-handling.md.md` | `Results.Site.Files.linkUnresolved_Reference_1` |
 | [reference/cloud/messaging-service/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/messaging-service/v1.json#L5) | 5 |  | `content/en-us/cloud/reference/Universe` | `Results.Site.Files.linkUnresolved_Reference_1` |
 | [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L140524) | 140524 |  | `content/en-us/reference/cloud/production/localization` | `Results.Site.Files.linkUnresolved_Reference_2` |
 | [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L33313) | 33313 |  | `content/en-us/cloud/guides/data-stores/request-handling.md.md` | `Results.Site.Files.linkUnresolved_Reference_2` |
-| [safety.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/safety.md#L47) | 47 |  | `content/en-us/[create.roblox.com](https:/create.roblox.com` | `Results.Site.Files.linkUnresolved_Root` |
+| [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L94795) | 94795 |  | `content/en-us/cloud/open-cloud/usage-assets` | `Results.Site.Files.linkUnresolved_Reference_2` |
+| [safety.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/safety.md#L47) | 47 |  | `content/en-us/[create.roblox.com](https:/create.roblox.com)` | `Results.Site.Files.linkUnresolved_Root` |
 | [studio/index.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md#L91) | 91 |  | `content/en-us/studio/art/modeling/avatar-setup` | `Results.Site.Files.linkUnresolved_Studio` |
 | [tutorials/curriculums/coding/work-with-variables.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/coding/work-with-variables.md#L12) | 12 |  | `content/en-us/tutorials/fundamentals/coding-1` | `Results.Site.Files.linkUnresolved_Tutorials_1` |
 | [videos/how-avatar-head-validation-works-on-roblox.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/videos/how-avatar-head-validation-works-on-roblox.md#L10) | 10 |  | `content/en-us/Marketplace/validation-system.md` | `Results.Site.Files.linkUnresolved_Videos` |
@@ -1293,7 +1297,7 @@ A link resolves to no file and no route.
 | [videos/how-to-create-shoes-for-roblox-using-auto-setup.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/videos/how-to-create-shoes-for-roblox-using-auto-setup.md#L19) | 19 |  | `content/en-us/avatar-setup/auto-setup` | `Results.Site.Files.linkUnresolved_Videos` |
 | [videos/whats-the-creator-store.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/videos/whats-the-creator-store.md#L17) | 17 |  | `content/en-us/production/sell-on-creator-store` | `Results.Site.Files.linkUnresolved_Videos` |
 
-### S2 `anchorUnresolved` (81)
+### S2 `anchorUnresolved` (83)
 
 A link's `#fragment` is no heading or id of its target.
 
@@ -1360,6 +1364,7 @@ A link's `#fragment` is no heading or id of its target.
 | [reference/engine/classes/TextLabel.yaml](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/TextLabel.yaml#L227) | 227 |  | `content/en-us/ui/animation.md#typewriter-effect` | `Results.Site.Files.anchorUnresolved_EngineRef_2` |
 | [reference/engine/classes/TriangleMeshPart.yaml](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/TriangleMeshPart.yaml#L37) | 37 |  | `content/en-us/workspace/collisions.md#collision-fidelity` | `Results.Site.Files.anchorUnresolved_EngineRef_2` |
 | [reference/engine/enums/CollisionFidelity.yaml](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/enums/CollisionFidelity.yaml#L13) | 13 |  | `content/en-us/workspace/collisions.md#collision-fidelity` | `Results.Site.Files.anchorUnresolved_EngineRef_2` |
+| [reference/cloud/cloud.docs.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/cloud.docs.json#L2739) | 2739 |  | `content/en-us/cloud-services/data-stores/index.md#snapshots` | `Results.Site.Files.anchorUnresolved_Reference_1` |
 | [reference/cloud/datastores-api/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/v1.json#L1009) | 1009 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_1` |
 | [reference/cloud/datastores-api/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/v1.json#L151) | 151 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_1` |
 | [reference/cloud/datastores-api/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/v1.json#L296) | 296 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_1` |
@@ -1368,6 +1373,7 @@ A link's `#fragment` is no heading or id of its target.
 | [reference/cloud/datastores-api/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/v1.json#L692) | 692 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_1` |
 | [reference/cloud/datastores-api/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/v1.json#L874) | 874 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_1` |
 | [reference/cloud/messaging-service/v1.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/messaging-service/v1.json#L35) | 35 |  | `content/en-us/cloud/guides/usage-messaging.md#publishing-messages-to-live-servers` | `Results.Site.Files.anchorUnresolved_Reference_1` |
+| [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L12341) | 12341 |  | `content/en-us/cloud-services/data-stores/index.md#snapshots` | `Results.Site.Files.anchorUnresolved_Reference_2` |
 | [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L20228) | 20228 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_2` |
 | [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L20389) | 20389 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_2` |
 | [reference/cloud/openapi.json](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/openapi.json#L20485) | 20485 |  | `content/en-us/cloud-services/data-stores/index.md#scopes` | `Results.Site.Files.anchorUnresolved_Reference_2` |
@@ -1406,20 +1412,42 @@ A `prev:`/`next:` link to a page that does not exist.
 |---|---:|---|---|---|
 | [tutorials/fundamentals/coding-4/glow-lights-with-for-loops.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/fundamentals/coding-4/glow-lights-with-for-loops.md#L4) | 4 |  | `content/en-us/tutorials/fundamentals/coding-4/creating-a-timed-bridge` | `Results.Site.Files.prevNextMissing_Tutorials_1` |
 
-### S7 `sequenceCycle` (8)
+### S7 `sequenceCycle` (30)
 
 Following `next:` from this page returns to it.
 
 | file | line | subject | target | theorem |
 |---|---:|---|---|---|
 | [education/build-it-play-it-create-and-destroy/challenge-1.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-create-and-destroy/challenge-1.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/environmental-art/greybox-your-environment.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-create-and-destroy/challenge-1.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-create-and-destroy/challenge-1.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/environmental-art/greybox-your-environment.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-galactic-speedway/take-the-challenge.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-galactic-speedway/take-the-challenge.md#L3) | 3 |  | `content/en-us/tutorials/curriculums/building/test-and-save.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-galactic-speedway/take-the-challenge.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-galactic-speedway/take-the-challenge.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/building/work-with-parts.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-island-of-move/challenge-checkpoint-2.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-island-of-move/challenge-checkpoint-2.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/animator/play-your-animation.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-island-of-move/challenge-checkpoint-2.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-island-of-move/challenge-checkpoint-2.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/animator/work-with-the-animation-editor.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-island-of-move/challenge-checkpoint.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-island-of-move/challenge-checkpoint.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/animator/work-with-the-animation-editor.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-island-of-move/challenge-checkpoint.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-island-of-move/challenge-checkpoint.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/animator/test-and-save.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-2.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-2.md#L3) | 3 |  | `content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-2.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-2.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-3.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-3.md#L3) | 3 |  | `content/en-us/tutorials/curriculums/artist/next-steps.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-3.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/challenge-checkpoint-3.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/artist/next-steps.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-mansion-of-wonder/challenge-checkpoint.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/challenge-checkpoint.md#L3) | 3 |  | `content/en-us/tutorials/curriculums/artist/test-and-save.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-mansion-of-wonder/challenge-checkpoint.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/challenge-checkpoint.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-mansion-of-wonder/finish-the-blast.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/finish-the-blast.md#L3) | 3 |  | `content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-mansion-of-wonder/finish-the-blast.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/finish-the-blast.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [education/build-it-play-it-story-games/second-challenge.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-story-games/second-challenge.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/coding/work-with-variables.md` | `Results.Site.Files.sequenceCycle_Education` |
 | [education/build-it-play-it-story-games/second-challenge.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-story-games/second-challenge.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/coding/test-and-save.md` | `Results.Site.Files.sequenceCycle_Education` |
+| [tutorials/curriculums/animator/play-your-animation.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/animator/play-your-animation.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/animator/test-and-save.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/animator/play-your-animation.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/animator/play-your-animation.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/animator/work-with-the-animation-editor.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/animator/test-and-save.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/animator/test-and-save.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/animator/play-your-animation.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/animator/work-with-the-animation-editor.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/animator/work-with-the-animation-editor.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/animator/play-your-animation.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/artist/test-and-save.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/artist/test-and-save.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/artist/work-with-particle-emitters.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/artist/work-with-particle-emitters.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/artist/test-and-save.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/building/code-with-assistant.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/building/code-with-assistant.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/building/test-and-save.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/building/code-with-assistant.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/building/code-with-assistant.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/building/work-with-parts.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/building/test-and-save.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/building/test-and-save.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/building/code-with-assistant.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/building/work-with-parts.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/building/work-with-parts.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/building/code-with-assistant.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/coding/test-and-save.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/coding/test-and-save.md#L5) | 5 |  | `content/en-us/tutorials/curriculums/coding/work-with-variables.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
+| [tutorials/curriculums/coding/work-with-variables.md](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/coding/work-with-variables.md#L4) | 4 |  | `content/en-us/tutorials/curriculums/coding/test-and-save.md` | `Results.Site.Files.sequenceCycle_Tutorials_1` |
 
 ### S8 `descriptionMissing` (2)
 

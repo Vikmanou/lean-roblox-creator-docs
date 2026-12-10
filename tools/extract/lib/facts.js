@@ -29,7 +29,8 @@ const ENTITY = { ndash: '–', mdash: '—', nbsp: ' ', amp: '&', lt: ' ', gt: '
 
 // A page -> its fact lines: the prose of D32 (front matter, fences, comments, MDX code regions
 // blanked) without `<style>` blocks, HTML tags and link URLs; inline code is kept only when it is
-// arithmetic (`0.0038`, `500 * 0.7 = 350`); `\$` is `$` and entities are decoded.
+// arithmetic (`0.0038`, `500 * 0.7 = 350`); `\$` is `$`, entities are decoded, and the line is
+// trimmed.
 function factLines(text, keepCode = false) {
   const { prose } = proseLines(text, true);
   let style = false, tag = false;
@@ -45,7 +46,9 @@ function factLines(text, keepCode = false) {
       .replace(/<[^>]*>/g, ' ')
       .replace(/\]\([^)]*\)/g, ']')
       .replace(/\\\$/g, '$')
-      .replace(/&(\w+);/g, (m, e) => ENTITY[e] || ' ');
+      .replace(/&(\w+);/g, (m, e) => ENTITY[e] || ' ')
+      // Trimmed, so `^`/`$` in a rule anchor at a table cell's text (`<td>70% …</td>`), M10.
+      .trim();
   });
 }
 

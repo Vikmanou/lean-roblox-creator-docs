@@ -1,0 +1,238 @@
+{
+  "agree": 22,
+  "total": 23,
+  "missing": 1,
+  "extra": 10,
+  "kinds": [
+    {
+      "code": "A1",
+      "kind": "inheritsMissing",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A2",
+      "kind": "multiParent",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A2",
+      "kind": "rankViolation",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A2",
+      "kind": "extraRoot",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A3",
+      "kind": "descendantNotChild",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A3",
+      "kind": "childNotListed",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A4",
+      "kind": "typeUnresolved",
+      "family": "api",
+      "checked": true,
+      "expected": 252,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A5",
+      "kind": "deprecatedNoMessage",
+      "family": "api",
+      "checked": true,
+      "expected": 210,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A5",
+      "kind": "messageNotDeprecated",
+      "family": "api",
+      "checked": true,
+      "expected": 178,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A6",
+      "kind": "memberPrefix",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A7",
+      "kind": "duplicateMember",
+      "family": "api",
+      "checked": true,
+      "expected": 2,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A7",
+      "kind": "memberOverride",
+      "family": "api",
+      "checked": true,
+      "expected": 20,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A8",
+      "kind": "duplicateItemName",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A8",
+      "kind": "duplicateItemValue",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A9",
+      "kind": "emptySummary",
+      "family": "api",
+      "checked": true,
+      "expected": 166,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A10",
+      "kind": "fileNameMismatch",
+      "family": "api",
+      "checked": true,
+      "expected": 2,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A11",
+      "kind": "schemaValueInvalid",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A12",
+      "kind": "deprecationRefUnresolved",
+      "family": "api",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A12",
+      "kind": "deprecationRefDeprecated",
+      "family": "api",
+      "checked": true,
+      "expected": 42,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A13",
+      "kind": "refUnresolved",
+      "family": "api",
+      "checked": true,
+      "expected": 114,
+      "missing": 1,
+      "extra": 10,
+      "ok": false
+    },
+    {
+      "code": "A14",
+      "kind": "serviceCreatable",
+      "family": "api",
+      "checked": true,
+      "expected": 5,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A14",
+      "kind": "serviceSubclassed",
+      "family": "api",
+      "checked": true,
+      "expected": 4,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "A14",
+      "kind": "deprecatedTypeLiveMember",
+      "family": "api",
+      "checked": true,
+      "expected": 115,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    }
+  ]
+}

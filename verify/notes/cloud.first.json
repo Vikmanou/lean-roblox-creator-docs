@@ -1,0 +1,158 @@
+{
+  "agree": 15,
+  "total": 15,
+  "missing": 0,
+  "extra": 0,
+  "kinds": [
+    {
+      "code": "O7",
+      "kind": "opAnchorUnresolved",
+      "family": "cloud",
+      "checked": true,
+      "expected": 7,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O0",
+      "kind": "specVersionUnsupported",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O1",
+      "kind": "specRefUnresolved",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O1",
+      "kind": "specRefKindMismatch",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O2",
+      "kind": "operationIdDuplicate",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O2",
+      "kind": "operationIdConflict",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O2",
+      "kind": "tagOrderingMismatch",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O3",
+      "kind": "pathParamUndeclared",
+      "family": "cloud",
+      "checked": true,
+      "expected": 3,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O3",
+      "kind": "pathParamUnused",
+      "family": "cloud",
+      "checked": true,
+      "expected": 1,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O4",
+      "kind": "securitySchemeUndefined",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O4",
+      "kind": "securityScopeInvalid",
+      "family": "cloud",
+      "checked": true,
+      "expected": 34,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O4",
+      "kind": "securityScopeUndeclared",
+      "family": "cloud",
+      "checked": true,
+      "expected": 241,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O5",
+      "kind": "responseCodeInvalid",
+      "family": "cloud",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O5",
+      "kind": "successResponseMissing",
+      "family": "cloud",
+      "checked": true,
+      "expected": 4,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "O6",
+      "kind": "exampleInvalid",
+      "family": "cloud",
+      "checked": true,
+      "expected": 29,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    }
+  ]
+}

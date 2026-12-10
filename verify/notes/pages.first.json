@@ -1,0 +1,78 @@
+{
+  "agree": 6,
+  "total": 7,
+  "missing": 1,
+  "extra": 3,
+  "kinds": [
+    {
+      "code": "P1",
+      "kind": "pageRefUnresolved",
+      "family": "pages",
+      "checked": true,
+      "expected": 120,
+      "missing": 1,
+      "extra": 3,
+      "ok": false
+    },
+    {
+      "code": "P2",
+      "kind": "pageRefDeprecated",
+      "family": "pages",
+      "checked": true,
+      "expected": 45,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "P3",
+      "kind": "getServiceNotService",
+      "family": "code",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "P4",
+      "kind": "instanceNewNotCreatable",
+      "family": "code",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "P5",
+      "kind": "enumUnresolved",
+      "family": "code",
+      "checked": true,
+      "expected": 1,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "P6",
+      "kind": "codeMemberUnresolved",
+      "family": "code",
+      "checked": true,
+      "expected": 1,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "P7",
+      "kind": "codeDeprecated",
+      "family": "code",
+      "checked": true,
+      "expected": 16,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    }
+  ]
+}

@@ -64,7 +64,8 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `importMissing`, `importCycle` | location of the import | the file imported (S4) |
 | `navPathMissing`, `navSourceMissing`, `navFileMissing` | location in the navigation file | the route's first candidate / the source file / the navigation file (S5) |
 | `orphanPage` | the page or engine reference file | (S6) |
-| `prevNextMissing`, `prevNextNotMutual`, `sequenceCycle` | location of `prev:`/`next:` | the target page (S7) |
+| `prevNextMissing`, `prevNextNotMutual` | location of `prev:`/`next:` | the target page (S7) |
+| `sequenceCycle` | location of `prev:`/`next:` | the target page; every reading-order edge that lies on a cycle is listed (S7, D37) |
 | `titleMissing`, `descriptionMissing` | the page | (S8) |
 | `fmKeyUnknown`, `fmTypeInvalid` | location of the front-matter key | the key (S8) |
 | `navTitleDuplicate` | location of the repeated title | the title (S9) |
@@ -88,6 +89,15 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `maturityAudience` | the less mature rating | the more mature rating and the youngest age only it admits (R4) |
 | `policyConflict` | the item | the category a rule permits but the others forbid, or `none` when no category is allowed (R6) |
 | `ageGateOffBracket` | the gated feature | its minimum age (R7) |
+
+**Inline references** (A12, A13, P1, P2; D37). A reference is a CommonMark code span (or
+`<code>…</code>`) whose content, after the span's padding space is stripped, starts with
+`Class.`, `Datatype.`, `Enum.`, `Global.` or `Library.`. Its target is the text up to `|`, without
+a trailing argument list. A target of the form `Type` or `Type<.|:>Member` (identifier characters)
+becomes the key `<kind>:<Type>[.<Member>]`; any other target is kept whole, as written
+(`` `Class.CollectionService: RemoveTag()` `` gives `class:CollectionService: RemoveTag`). In the
+engine reference, a text field (a summary, a description, a parameter or return summary) gives one
+row per distinct unresolved reference; a page gives one row per occurrence, at its line.
 
 ## `readings.csv` / `readings.jsonl`
 
@@ -122,3 +132,8 @@ The log of the last clean build, with timings and peak memory, is `build/build-l
   it and fails on any difference.
 - `tools/independent/witness.js` re-reads the raw source file behind every row of `faults.jsonl`
   and confirms what the row asserts; CI fails on a row without a witness.
+- `verify/` is the independent verifier (M10, D23): its own parsers and checks, written from the
+  specification without access to `tools/` or the Lean checks. Each family writes
+  `verify/out/<family>.json`; `verify/compare.js` compares the (subject, target) multiset of every
+  kind with `faults.jsonl` and CI fails on any difference. `VERIFICATION.md` records the method,
+  the first-pass agreement and the fixes.

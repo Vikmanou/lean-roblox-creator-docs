@@ -140,7 +140,8 @@ theorem prevNextNotMutual_append (d e as bs) :
   scan_append ..
 
 /-- S7: reading-order edges (`A → A.next`, `A.prev → A`) whose `seqRank` witness does not grow
-(an edge of a cycle is always one). -/
+(an edge of a cycle is always one). The generator ranks strongly connected components, so the
+pages of a cycle share a rank and the list is exactly the edges that lie on a cycle (M10). -/
 def sequenceCycleIn (defined : Nat) (env : List SeqRec) (r : SeqRec) : List At :=
   (r.next.filterMap fun l => match resolveLink defined l with
     | some t => match lookupFile env t with

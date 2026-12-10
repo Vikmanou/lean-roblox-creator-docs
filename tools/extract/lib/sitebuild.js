@@ -179,14 +179,56 @@ function buildSite(src, files, types, spec, cloud) {
     for (const r of recs) r[key] = h(r.file);
   };
   height(f => recOf.get(f).imports.map(resolved).filter(Boolean), 'rank');
-  // Reading order: an edge A -> B for `A.next = B` and for `B.prev = A`; seqRank is the length
-  // of the longest chain ending at a page.
+  // Reading order: an edge A -> B for `A.next = B` and for `B.prev = A`. seqRank is the length of
+  // the longest chain of strongly connected components ending at the page's component, so the
+  // pages of one cycle share a rank: S7 then lists exactly the edges that lie on a cycle, not one
+  // arbitrary edge set that breaks them (M10).
   const before = new Map();
   for (const r of recs) {
     for (const l of r.next) { const t = resolved(l); if (t) before.set(t, [...(before.get(t) || []), r.file]); }
     for (const l of r.prev) { const t = resolved(l); if (t) before.set(r.file, [...(before.get(r.file) || []), t]); }
   }
-  height(f => before.get(f) || [], 'seqRank');
+  const preds = f => (before.get(f) || []).filter(g => recOf.has(g));
+  // Tarjan's algorithm, iterative; components are numbered in completion order.
+  const comp = new Map(), index = new Map(), low = new Map(), onStack = new Set(), stack = [];
+  let next = 0, ncomp = 0;
+  for (const r of recs) {
+    if (index.has(r.file)) continue;
+    const work = [[r.file, 0]];
+    index.set(r.file, next); low.set(r.file, next); next++; stack.push(r.file); onStack.add(r.file);
+    while (work.length) {
+      const top = work[work.length - 1];
+      const [v, i] = top;
+      const ps = preds(v);
+      if (i < ps.length) {
+        top[1]++;
+        const w = ps[i];
+        if (!index.has(w)) {
+          index.set(w, next); low.set(w, next); next++; stack.push(w); onStack.add(w);
+          work.push([w, 0]);
+        } else if (onStack.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
+        continue;
+      }
+      work.pop();
+      if (work.length) { const u = work[work.length - 1][0]; low.set(u, Math.min(low.get(u), low.get(v))); }
+      if (low.get(v) === index.get(v)) {
+        let w;
+        do { w = stack.pop(); onStack.delete(w); comp.set(w, ncomp); } while (w !== v);
+        ncomp++;
+      }
+    }
+  }
+  const members = new Map();
+  for (const r of recs) members.set(comp.get(r.file), [...(members.get(comp.get(r.file)) || []), r.file]);
+  const compRank = new Map();
+  const rankOf = c => {
+    if (compRank.has(c)) return compRank.get(c);
+    let m = 0;
+    for (const f of members.get(c)) for (const g of preds(f)) if (comp.get(g) !== c) m = Math.max(m, rankOf(comp.get(g)) + 1);
+    compRank.set(c, m);
+    return m;
+  };
+  for (const r of recs) r.seqRank = rankOf(comp.get(r.file));
   const anchorsMemo = new Map();
   const anchorsOf = (f, busy = new Set()) => {
     if (anchorsMemo.has(f)) return anchorsMemo.get(f);

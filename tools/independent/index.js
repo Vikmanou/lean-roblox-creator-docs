@@ -124,24 +124,41 @@ function typeTokens(s) {
 
 // ------------------------------------------------------------------ inline references
 const KIND_OF = { Class: 'class', Datatype: 'datatype', Enum: 'enum', Global: 'global', Library: 'library' };
+// Code spans as CommonMark reads them: a backtick string opens, the next backtick string of the
+// same length closes (none: the opener is plain text); newlines read as spaces, and a single
+// space is removed from both ends when both ends are spaces and something else is inside.
+function spansOf(text) {
+  const runs = [];
+  for (let k = 0; k < text.length;) {
+    if (text[k] !== '\x60') { k++; continue; }
+    let e = k;
+    while (e < text.length && text[e] === '\x60') e++;
+    runs.push([k, e - k]);
+    k = e;
+  }
+  const out = [];
+  let a = 0;
+  while (a < runs.length) {
+    const b = runs.findIndex((r, i) => i > a && r[1] === runs[a][1]);
+    if (b < 0) { a++; continue; }
+    let body = text.slice(runs[a][0] + runs[a][1], runs[b][0]).split('\r\n').join(' ').split('\n').join(' ');
+    if (/^ [\s\S]* $/.test(body) && /[^ ]/.test(body)) body = body.slice(1, body.length - 1);
+    out.push(body);
+    a = b + 1;
+  }
+  return out;
+}
 function inlineRefs(text) {
   if (typeof text !== 'string') return [];
   const out = [];
-  let from = 0;
-  for (;;) {
-    const open = text.indexOf('`', from);
-    if (open < 0) break;
-    const close = text.indexOf('`', open + 1);
-    if (close < 0) break;
-    const body = text.slice(open + 1, close);
+  for (const body of spansOf(text)) {
     const dot = body.indexOf('.');
-    const kind = dot > 0 ? KIND_OF[body.slice(0, dot)] : undefined;
-    if (kind === undefined || !Object.prototype.hasOwnProperty.call(KIND_OF, body.slice(0, dot))) { from = open + 1; continue; }
+    if (dot <= 0 || !Object.prototype.hasOwnProperty.call(KIND_OF, body.slice(0, dot))) continue;
+    const kind = KIND_OF[body.slice(0, dot)];
     let target = body.slice(dot + 1).split('|')[0];
     if (target.endsWith(')')) { const k = target.lastIndexOf('('); if (k >= 0 && !target.slice(k + 1, -1).includes('(')) target = target.slice(0, k); }
     const m = /^(\w+)(?:[.:](\w+))?$/.exec(target);
     out.push(m ? { kind, type: m[1], member: m[2] === undefined ? null : m[2] } : { kind, type: target, member: null });
-    from = close + 1;
   }
   return out;
 }

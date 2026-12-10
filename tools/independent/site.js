@@ -109,8 +109,8 @@ function splitSource(text, mdx) {
 }
 
 const dropCode = l => l.replace(/`[^`]*`/g, '');
-const MD_LINK = /(?<!!)\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
-const MD_IMAGE = /!\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]*)/g;
+const MD_LINK = /(?<!!)\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const MD_IMAGE = /!\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))*)/g;
 const nthString = (j, end) => j.strings[(j.code.slice(0, end - 2).match(/(["'`])\1/g) || []).length];
 
 function refsOf({ prose, js }) {
@@ -124,6 +124,18 @@ function refsOf({ prose, js }) {
     for (const m of l.matchAll(MD_IMAGE)) assets.push({ line, url: m[1], js: false });
     for (const m of l.matchAll(/\b(?:src|poster|image|media)\s*[=:]\s*(["'])(.*?)\1/g)) assets.push({ line, url: m[2], js: false });
   });
+  // Links whose text spans lines of one paragraph: found in the whole text, placed at the line
+  // of their `[`.
+  const whole = prose.map(dropCode);
+  const starts = [];
+  whole.reduce((at, l) => (starts.push(at), at + l.length + 1), 0);
+  for (const m of whole.join('\n').matchAll(MD_LINK)) {
+    const lineStart = starts.findLastIndex(s => s <= m.index);
+    const lineEnd = starts.findLastIndex(s => s <= m.index + m[0].length - 1);
+    if (lineEnd === lineStart) continue;
+    if (whole.slice(lineStart + 1, lineEnd + 1).some(l => l.trim() === '')) continue;
+    links.push({ line: lineStart + 1, url: m[1], js: false });
+  }
   js.forEach((j, k) => {
     if (!j) return;
     const line = k + 1;

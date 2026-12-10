@@ -57,7 +57,7 @@ function lines(text, keepCode) {
     if (lt >= 0) { inTag = true; l = l.slice(0, lt); }
     l = l.replace(/`([^`]*)`/g, (_, c) => (keepCode || arithmetic(c) ? c : ' '));
     l = l.replace(/<[^>]*>/g, ' ').replace(/\]\([^)]*\)/g, ']').split('\\$').join('$');
-    out.push(l.replace(/&(\w+);/g, (_, n) => (n in ENTITIES ? ENTITIES[n] : ' ')));
+    out.push(l.replace(/&(\w+);/g, (_, n) => (n in ENTITIES ? ENTITIES[n] : ' ')).trim());
   }
   return out;
 }

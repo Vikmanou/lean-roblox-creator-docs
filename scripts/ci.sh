@@ -9,7 +9,9 @@
 #   4. The Gen data, read back from the Lean environment, equals an independent extraction
 #      (git objects + a different YAML parser), byte for byte.
 #   5. report/ is exactly the report decoded from the proved theorem types; every fault row has a
-#      witness in the raw source file it names; FINDINGS.md is exactly the defects of report/.
+#      witness in the raw source file it names; FINDINGS.md is exactly the defects of report/;
+#      an independent verifier (verify/: its own parsers and checks, written without access to
+#      tools/ or the Lean checks) reproduces every fault list exactly (M10, D23).
 #   6. No forbidden construct; every theorem uses only propext / Quot.sound / Classical.choice.
 #   7. Every mutant in scripts/mutate.sh breaks the build (the checks have teeth).
 #   8. A clean build meets the D25 budget.
@@ -31,6 +33,7 @@ step "0. Source and dependencies"
 git submodule update --init --depth 1 vendor/creator-docs
 npm ci --prefix tools/extract --silent
 npm ci --prefix tools/independent --silent
+npm ci --prefix verify --silent
 
 step "1. Extract: source -> build/facts -> Gen (must equal the committed Gen/)"
 node tools/extract/index.js .
@@ -61,6 +64,8 @@ grep -q '"untriaged": 0,' report/summary.json || { echo "untriaged faults in sum
 node tools/independent/witness.js .
 node scripts/findings.js .
 unchanged FINDINGS.md
+for f in api pages site cloud facts; do node "verify/$f.js" > /dev/null; done
+node verify/compare.js . --show 10
 
 step "6. Audit"
 bash scripts/audit.sh

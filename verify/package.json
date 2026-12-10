@@ -1,0 +1,9 @@
+{
+  "name": "creator-docs-verifier",
+  "private": true,
+  "description": "Independent verifier (MILESTONE.md M10, D23): its own parsers and checks, written without access to tools/ or CreatorDocs/Checks; reproduces every fault list of report/.",
+  "license": "MIT",
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

@@ -111,8 +111,8 @@ function frontMatterEnd(lines) {
   return 0;
 }
 
-const LINK = /(?<!!)\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
-const IMAGE = /!\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?([^)\s>]*)/g;
+const LINK = /(?<!!)\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+const IMAGE = /!\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?((?:[^()\s>]|\([^()\s>]*\))*)/g;
 const REFDEF = /^\s*\[[^\]]+\]:\s*<?([^\s>]+)/;
 const HREF = /\bhref\s*[=:]\s*(["'])(.*?)\1/g;
 const ASSET_ATTR = /\b(?:src|poster|image|media)\s*[=:]\s*(["'])(.*?)\1/g;
@@ -140,6 +140,12 @@ function references({ prose, js }) {
     for (const m of l.matchAll(IMAGE)) assets.push({ line, url: m[1], js: false });
     for (const m of l.matchAll(ASSET_ATTR)) assets.push({ line, url: m[2], js: false });
   });
+  // A markdown link whose text runs over a line break (within a paragraph), at its first line.
+  const joined = prose.map(noCode).join('\n');
+  for (const m of joined.matchAll(LINK)) {
+    if (!m[0].includes('\n') || /\n[ \t]*\n/.test(m[0])) continue;
+    links.push({ line: joined.slice(0, m.index).split('\n').length, url: m[1], js: false });
+  }
   js.forEach((x, i) => {
     if (x === null) return;
     const line = i + 1;

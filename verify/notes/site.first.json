@@ -1,0 +1,178 @@
+{
+  "agree": 14,
+  "total": 17,
+  "missing": 1,
+  "extra": 32,
+  "kinds": [
+    {
+      "code": "S1",
+      "kind": "linkUnresolved",
+      "family": "site",
+      "checked": true,
+      "expected": 37,
+      "missing": 1,
+      "extra": 4,
+      "ok": false
+    },
+    {
+      "code": "S2",
+      "kind": "anchorUnresolved",
+      "family": "site",
+      "checked": true,
+      "expected": 85,
+      "missing": 0,
+      "extra": 6,
+      "ok": false
+    },
+    {
+      "code": "S3",
+      "kind": "assetMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 13,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S4",
+      "kind": "importMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S4",
+      "kind": "importCycle",
+      "family": "site",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S5",
+      "kind": "navPathMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 7,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S5",
+      "kind": "navSourceMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S5",
+      "kind": "navFileMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 1,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S6",
+      "kind": "orphanPage",
+      "family": "site",
+      "checked": true,
+      "expected": 139,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S7",
+      "kind": "prevNextMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 1,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S7",
+      "kind": "prevNextNotMutual",
+      "family": "site",
+      "checked": true,
+      "expected": 60,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S7",
+      "kind": "sequenceCycle",
+      "family": "site",
+      "checked": true,
+      "expected": 8,
+      "missing": 0,
+      "extra": 22,
+      "ok": false
+    },
+    {
+      "code": "S8",
+      "kind": "titleMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 2,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S8",
+      "kind": "descriptionMissing",
+      "family": "site",
+      "checked": true,
+      "expected": 4,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S8",
+      "kind": "fmKeyUnknown",
+      "family": "site",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S8",
+      "kind": "fmTypeInvalid",
+      "family": "site",
+      "checked": true,
+      "expected": 0,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    },
+    {
+      "code": "S9",
+      "kind": "navTitleDuplicate",
+      "family": "site",
+      "checked": true,
+      "expected": 10,
+      "missing": 0,
+      "extra": 0,
+      "ok": true
+    }
+  ]
+}

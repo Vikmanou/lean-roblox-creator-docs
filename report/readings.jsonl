@@ -478,7 +478,6 @@
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:261","target":"unit:duration = 60","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:42","target":"unit:duration = 60","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:72","target":"unit:duration = 24","theorem":"Results.Facts.mentionUnclassified_Mentions"}
-{"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:73","target":"unit:robux = 5","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:78","target":"unit:duration = 10","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:78","target":"unit:duration = 60","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/creator-rewards.md:78","target":"unit:usd = 9.99","theorem":"Results.Facts.mentionUnclassified_Mentions"}
@@ -1124,8 +1123,6 @@
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/subscriptions.md:59","target":"unit:usd = 4.99","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/subscriptions.md:59","target":"unit:usd = 7.99","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/subscriptions.md:59","target":"unit:usd = 9.99","theorem":"Results.Facts.mentionUnclassified_Mentions"}
-{"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/subscriptions.md:68","target":"unit:percent = 70","theorem":"Results.Facts.mentionUnclassified_Mentions"}
-{"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/subscriptions.md:69","target":"unit:percent = 70","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/tax-information.md:178","target":"unit:usd = 10","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/tax-information.md:214","target":"unit:percent = 24","theorem":"Results.Facts.mentionUnclassified_Mentions"}
 {"code":"F1","kind":"mentionUnclassified","shard":"Facts/Mentions","subject":"content/en-us/production/monetization/tax-information.md:24","target":"unit:percent = 24","theorem":"Results.Facts.mentionUnclassified_Mentions"}
