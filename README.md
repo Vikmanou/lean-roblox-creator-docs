@@ -166,9 +166,9 @@ cd lean-roblox-creator-docs
 bash scripts/ci.sh
 ```
 
-A green run reproduces `report/summary.json` exactly. [`REPRODUCE.md`](REPRODUCE.md) gives the
-individual steps, the time and memory a build needs, and how to move the pin to a newer
-creator-docs commit.
+On Windows, add `-c core.longpaths=true` after `git`. A green run reproduces `report/summary.json`
+exactly. [`REPRODUCE.md`](REPRODUCE.md) gives the individual steps, the time and memory a build
+needs, and how to move the pin to a newer creator-docs commit.
 
 ## Limits
 

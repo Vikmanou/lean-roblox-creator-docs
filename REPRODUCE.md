@@ -11,7 +11,8 @@ the same bytes.
 - [elan](https://github.com/leanprover/elan), which installs the toolchain named in
   `lean-toolchain` (Lean 4.36.0, core only: no Mathlib and no other Lean dependency).
 - Node.js 20 or later (CI uses 22), with npm.
-- bash (Git Bash on Windows).
+- bash (Git Bash on Windows). On Windows, creator-docs has paths longer than the default
+  limit, so clone with `git -c core.longpaths=true clone …` (or set `core.longpaths` globally).
 - Enough memory and time. The build budget (decision D25 in `MILESTONE.md`, enforced by
   `scripts/build-budget.sh`) is a clean `lake build` within 15 minutes and 16 GB of summed Lean
   memory, with no module over 60 seconds. On the development machine (32 cores) the last clean
