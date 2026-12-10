@@ -1,0 +1,303 @@
+{
+  "$comment": "M8 (D35). Subjects classify numeric mentions of the pages by context; `{n}` in a rule is any number, so a rule never names a value. A subject with `model` is checked against that Lean constant (rule R1-R7); one without is checked against its first mention in `source` (F2). Relations are worked examples and table rows that the Lean predicate `model` must accept. Quotes are the sentences a hand-written model transcribes; each must occur in its page.",
+  "subjects": [
+    { "id": "marketplace.uploadFee.standard", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.uploadFeeStandard", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "standard upload fee of \\*\\*{n} Robux" },
+      { "file": "avatar/animation-packs.md", "re": "The upload fee is {n} Robux per pack" },
+      { "file": "avatar/classic-clothing.md", "re": "upload fee\\] of \\*\\*{n} Robux" },
+      { "file": "avatar/emotes/import.md", "re": "upload fee\\] of \\*\\*{n} Robux" },
+      { "file": "marketplace/marketplace-policy.md", "re": "{n}-\\d+ Robux upload fee" } ] },
+    { "id": "marketplace.uploadFee.emissive", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.uploadFeeEmissive", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "emissive mask\\] require an upload fee of \\*\\*{n} Robux" } ] },
+    { "id": "marketplace.uploadFee.background", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.uploadFeeBackground", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "\\[Backgrounds\\] require an upload fee of \\*\\*{n} Robux" },
+      { "file": "avatar/backgrounds/index.md", "re": "have {n} Robux for the upload fee" },
+      { "file": "avatar/backgrounds/index.md", "re": "accept the {n} Robux fee" } ] },
+    { "id": "marketplace.uploadFee.max", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.uploadFeeMax", "source": "marketplace/marketplace-policy.md", "rules": [
+      { "file": "marketplace/marketplace-policy.md", "re": "\\d+-{n} Robux upload fee" } ] },
+    { "id": "marketplace.share.creator", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.creatorPct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "{n}% Creator Commission" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "Creator receives {n}%" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "receive the base {n}% commission" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Selling Limiteds", "within": 6, "re": "{n}% to creator" },
+      { "file": "marketplace/frequently-asked-questions.md", "re": "Creators will earn at least {n}% of the gross" },
+      { "file": "get-started/monetization.md", "re": "Creators receive {n}%" },
+      { "file": "get-started/monetization.md", "re": "you will earn {n}% for being the creator" },
+      { "file": "ip-licensing/creators.md", "re": "\\*\\*{n}%\\*\\* \\(in this case, \\d+ Robux\\) from the sale revenue goes to the item owner\\.$", "after": "avatar item", "within": 60 } ] },
+    { "id": "marketplace.share.affiliate", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.affiliatePct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "{n}% Affiliate \\(game owner\\) Commission" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "Game owner receives {n}%" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Selling Limiteds", "within": 6, "re": "{n}% to seller/affiliate" },
+      { "file": "get-started/monetization.md", "re": "sellers {n}%" },
+      { "file": "get-started/monetization.md", "re": "collect the {n}% seller portion" },
+      { "file": "get-started/monetization.md", "re": "Roblox collects the {n}% seller portion" },
+      { "file": "get-started/monetization.md", "re": "and {n}% for being the seller" },
+      { "file": "ip-licensing/creators.md", "re": "\\*\\*{n}%\\*\\* \\(in this case, \\d+ Robux\\) from the sale revenue goes to the seller" } ] },
+    { "id": "marketplace.share.roblox", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.robloxPct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "{n}% Platform Commission" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Selling Limiteds", "within": 6, "re": "{n}% to Roblox" },
+      { "file": "get-started/monetization.md", "re": "a {n}% market fee" },
+      { "file": "ip-licensing/creators.md", "re": "\\*\\*{n}%\\*\\* \\(in this case, \\d+ Robux\\) from the sale revenue goes to Roblox fees" } ] },
+    { "id": "marketplace.share.inGameTotal", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.ownGameCreatorPct", "source": "get-started/monetization.md", "rules": [
+      { "file": "get-started/monetization.md", "re": "bringing your return to {n}% of Robux spent" } ] },
+    { "id": "marketplace.resale.reseller", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.resaleResellerPct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Reselling community-created Limiteds\\*\\*", "within": 6, "re": "{n}% to reseller" } ] },
+    { "id": "marketplace.resale.creator", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.resaleCreatorPct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Reselling community-created Limiteds\\*\\*", "within": 6, "re": "{n}% to creator" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "benefits from a {n}% original creator commission" } ] },
+    { "id": "marketplace.resale.affiliate", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.resaleAffiliatePct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Reselling community-created Limiteds\\*\\*", "within": 6, "re": "{n}% to seller/affiliate" } ] },
+    { "id": "marketplace.resale.roblox", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.resaleRobloxPct", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "after": "Reselling community-created Limiteds\\*\\*", "within": 6, "re": "{n}% to Roblox" } ] },
+    { "id": "marketplace.escrowDays", "source": "marketplace/marketplace-fees-and-commissions.md", "rules": [
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "There is a {n} day escrow hold" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "for {n} days starting from the date of sale" },
+      { "file": "marketplace/marketplace-fees-and-commissions.md", "re": "The {n} day escrow does not apply" },
+      { "file": "production/monetization/index.md", "re": "There is a {n} day escrow hold" },
+      { "file": "production/monetization/index.md", "re": "for {n} days, starting from the date of sale" } ] },
+    { "id": "creatorStore.escrowDays", "source": "production/creator-store.md", "rules": [
+      { "file": "production/creator-store.md", "re": "enters a {n} day escrow period" },
+      { "file": "production/creator-store.md", "re": "held in a {n}-day escrow" } ] },
+    { "id": "creatorStore.netProceedsPct", "source": "production/creator-store.md", "rules": [
+      { "file": "*", "re": "earn {n}% of net proceeds on transactions" },
+      { "file": "get-started/monetization.md", "re": "returns {n}% of net proceeds to creators" } ] },
+    { "id": "experience.creatorPct", "rule": "R5", "model": "CreatorDocs.Models.Access.experienceCreatorPct", "source": "get-started/monetization.md", "rules": [
+      { "file": "get-started/monetization.md", "re": "You receive {n}% of Robux spent" } ] },
+    { "id": "experience.robloxPct", "rule": "R5", "model": "CreatorDocs.Models.Access.experienceRobloxPct", "source": "get-started/monetization.md", "rules": [
+      { "file": "get-started/monetization.md", "re": "The remaining {n}% is Robloxʼs Marketplace Fee" } ] },
+
+    { "id": "devex.rate.standard", "rule": "R2", "model": "CreatorDocs.Models.DevEx.standardRate", "source": "production/monetization/developer-exchange.md", "rules": [
+      { "file": "production/monetization/developer-exchange.md", "re": "exchange rate for the DevEx program is {n} per 1" },
+      { "file": "production/monetization/wallet.md", "re": "earned at the current rate of \\${n}" },
+      { "file": "production/monetization/wallet.md", "re": "paid out at \\${n}" },
+      { "file": "production/monetization/wallet.md", "re": "at the current rate of \\${n} per Robux" } ] },
+    { "id": "devex.rate.us18", "rule": "R2", "model": "CreatorDocs.Models.DevEx.us18Rate", "source": "production/monetization/developer-exchange.md", "rules": [
+      { "file": "production/monetization/developer-exchange.md", "re": "higher exchange rate of {n}" },
+      { "file": "production/monetization/18-plus-devex-rate.md", "re": "higher exchange rate of {n}" },
+      { "file": "production/monetization/wallet.md", "re": "or the \\${n} per Robux rate" } ] },
+    { "id": "devex.rate.legacy", "rule": "R2", "model": "CreatorDocs.Models.DevEx.legacyRate", "source": "production/monetization/developer-exchange.md", "rules": [
+      { "file": "production/monetization/developer-exchange.md", "re": "the standard exchange rate was {n}" },
+      { "file": "production/monetization/developer-exchange.md", "re": "cash out at the {n} exchange rate" },
+      { "file": "production/monetization/developer-exchange.md", "re": "previous exchange rate \\({n} per 1" },
+      { "file": "production/monetization/wallet.md", "re": "older DevEx rate of \\${n}" },
+      { "file": "production/monetization/wallet.md", "re": "exchanged at \\${n}" },
+      { "file": "production/monetization/wallet.md", "re": "through DevEx at \\${n}" },
+      { "file": "production/monetization/wallet.md", "re": "older \\${n} rate" } ] },
+    { "id": "devex.minimum", "rule": "R2", "model": "CreatorDocs.Models.DevEx.minimumRobux", "source": "production/monetization/developer-exchange.md", "rules": [
+      { "file": "production/monetization/developer-exchange.md", "re": "minimum of {n} Earned Robux" },
+      { "file": "production/monetization/wallet.md", "re": "minimum of {n} Earned Robux" },
+      { "file": "get-started/monetization.md", "re": "minimum of {n} earned Robux" } ] },
+    { "id": "devex.minAge", "rule": "R2", "model": "CreatorDocs.Models.DevEx.minAge", "source": "production/monetization/developer-exchange.md", "rules": [
+      { "file": "production/monetization/developer-exchange.md", "re": "Be at least {n} years old" } ] },
+    { "id": "devex.us18.age", "rule": "R2", "model": "CreatorDocs.Models.DevEx.us18Age", "source": "production/monetization/developer-exchange.md", "rules": [
+      { "file": "*", "re": "U\\.S\\. {n}\\+" },
+      { "file": "production/monetization/developer-exchange.md", "re": "verified their age as at least {n} years old" },
+      { "file": "production/monetization/18-plus-devex-rate.md", "re": "verified their age as at least {n} years old" } ] },
+    { "id": "wallet.robuxPriceUsd", "source": "production/monetization/wallet.md", "rules": [
+      { "file": "production/monetization/wallet.md", "re": "cost 1 Robux for \\${n}" } ] },
+
+    { "id": "paidRandom.oddsTotal", "rule": "R3", "model": "CreatorDocs.Models.PaidRandom.oddsTotalPct", "source": "production/monetization/paid-random-items.md", "rules": [
+      { "file": "production/monetization/paid-random-items.md", "re": "must sum to exactly {n}%" },
+      { "file": "production/monetization/paid-random-items.md", "re": "may not equal {n}%" } ] },
+
+    { "id": "paidAccess.robux.min", "rule": "R5", "model": "CreatorDocs.Models.Access.paidAccessMin", "source": "production/monetization/paid-access-robux.md", "rules": [
+      { "file": "production/monetization/paid-access-robux.md", "re": "anywhere from {n} to \\d+ Robux" } ] },
+    { "id": "paidAccess.robux.max", "rule": "R5", "model": "CreatorDocs.Models.Access.paidAccessMax", "source": "production/monetization/paid-access-robux.md", "rules": [
+      { "file": "production/monetization/paid-access-robux.md", "re": "anywhere from \\d+ to {n} Robux" } ] },
+    { "id": "paidAccess.robux.escrowDays", "source": "production/monetization/paid-access-robux.md", "rules": [
+      { "file": "production/monetization/paid-access-robux.md", "re": "held in escrow for up to {n} days" } ] },
+    { "id": "paidAccess.local.refundHours", "source": "production/monetization/paid-access-local-currency.md", "rules": [
+      { "file": "production/monetization/paid-access-local-currency.md", "re": "Users have {n} hours to request a refund" },
+      { "file": "production/monetization/paid-access-local-currency.md", "re": "Refunds aren't available after {n} hours" } ] },
+    { "id": "paidAccess.local.escrowDays", "source": "production/monetization/paid-access-local-currency.md", "rules": [
+      { "file": "production/monetization/paid-access-local-currency.md", "re": "held in escrow for a minimum of {n} days" } ] },
+    { "id": "subscriptions.robux.min", "rule": "R5", "model": "CreatorDocs.Models.Access.subscriptionMinRobux", "source": "production/monetization/subscriptions.md", "rules": [
+      { "file": "production/monetization/subscriptions.md", "re": "equal to or greater than {n} Robux" },
+      { "file": "production/monetization/subscriptions.md", "re": "greater than or equal to {n} Robux" } ] },
+    { "id": "subscriptions.robux.payoutPct", "rule": "R5", "model": "CreatorDocs.Models.Access.subscriptionRobuxPct", "source": "production/monetization/subscriptions.md", "rules": [
+      { "file": "production/monetization/subscriptions.md", "re": "^{n}% of subscription earnings each month" },
+      { "file": "production/monetization/subscriptions.md", "re": "you earn \\*\\*{n}% of the subscription value every month" } ] },
+    { "id": "subscriptions.local.firstMonthPct", "rule": "R5", "model": "CreatorDocs.Models.Access.subscriptionLocalFirstPct", "source": "production/monetization/subscriptions.md", "rules": [
+      { "file": "production/monetization/subscriptions.md", "re": "^{n}% in the first month" },
+      { "file": "production/monetization/subscriptions.md", "re": "You earn \\*\\*{n}% of the subscription value in the first month" } ] },
+    { "id": "subscriptions.local.laterPct", "rule": "R5", "model": "CreatorDocs.Models.Access.subscriptionLocalLaterPct", "source": "production/monetization/subscriptions.md", "rules": [
+      { "file": "production/monetization/subscriptions.md", "re": "then {n}% in subsequent months" },
+      { "file": "production/monetization/subscriptions.md", "re": "\\*\\*{n}% from the second month onward" } ] },
+    { "id": "subscriptions.local.robuxPerCent", "rule": "R5", "model": "CreatorDocs.Models.Access.subscriptionUsdPerRobux", "source": "production/monetization/subscriptions.md", "rules": [
+      { "file": "production/monetization/subscriptions.md", "re": "rate of US \\${n} to 1 Robux" } ] },
+    { "id": "subscriptions.robux.priceChangeDays", "source": "production/monetization/subscriptions.md", "rules": [
+      { "file": "production/monetization/subscriptions.md", "re": "once every {n} days" } ] },
+    { "id": "regionalPricing.maxDiscountPct", "rule": "R5", "model": "CreatorDocs.Models.Access.regionalMaxDiscountPct", "source": "production/monetization/regional-pricing.md", "rules": [
+      { "file": "production/monetization/regional-pricing.md", "re": "discounted by more than {n}% of your default price" } ] },
+    { "id": "regionalPricing.floorPct", "rule": "R5", "model": "CreatorDocs.Models.Access.regionalFloorPct", "source": "production/monetization/managed-pricing.md", "rules": [
+      { "file": "production/monetization/managed-pricing.md", "re": "bound between {n}% and" } ] },
+    { "id": "regionalPricing.ceilingPct", "rule": "R5", "model": "CreatorDocs.Models.Access.regionalCeilingPct", "source": "production/monetization/managed-pricing.md", "rules": [
+      { "file": "production/monetization/managed-pricing.md", "re": "bound between \\d+% and {n}%" } ] },
+    { "id": "creatorRewards.dailyRobux", "rule": "R5", "model": "CreatorDocs.Models.Access.dailyEngagementRobux", "source": "creator-rewards.md", "rules": [
+      { "file": "creator-rewards.md", "re": "Creators earn {n} Robux each day" },
+      { "file": "creator-rewards.md", "re": "^{n} Robux$" },
+      { "file": "creator-rewards.md", "re": "pays Creators {n} Robux for each user" },
+      { "file": "creator-rewards.md", "re": "each earn {n} Robux" },
+      { "file": "creator-rewards.md", "re": "do(?:es)? not earn {n} Robux" },
+      { "file": "get-started/monetization.md", "re": "fixed payout of {n} Robux" } ] },
+    { "id": "creatorRewards.minMinutes", "rule": "R5", "model": "CreatorDocs.Models.Access.dailyEngagementMinutes", "source": "creator-rewards.md", "rules": [
+      { "file": "creator-rewards.md", "re": "plays for {n}\\+ minutes" },
+      { "file": "creator-rewards.md", "re": "for {n}\\+ minutes in a day" },
+      { "file": "creator-rewards.md", "re": "spends at least {n} minutes in their experience" },
+      { "file": "get-started/monetization.md", "re": "plays your game for {n} minutes or more" } ] },
+    { "id": "creatorRewards.activeSpenderUsd", "rule": "R5", "model": "CreatorDocs.Models.Access.activeSpenderUsd", "source": "creator-rewards.md", "rules": [
+      { "file": "creator-rewards.md", "re": "totaling at least \\${n} USD" },
+      { "file": "creator-rewards.md", "re": "at least \\${n} in the last" },
+      { "file": "get-started/monetization.md", "re": "spent at least \\${n} on the platform" } ] },
+    { "id": "creatorRewards.activeSpenderDays", "source": "creator-rewards.md", "rules": [
+      { "file": "creator-rewards.md", "re": "anywhere on Roblox within the past {n} days" },
+      { "file": "creator-rewards.md", "re": "in the last {n} days" },
+      { "file": "get-started/monetization.md", "re": "on the platform in the last {n} days" } ] },
+    { "id": "creatorRewards.audienceSharePct", "rule": "R5", "model": "CreatorDocs.Models.Access.audienceExpansionPct", "source": "creator-rewards.md", "rules": [
+      { "file": "creator-rewards.md", "re": "{n}% revenue share on their first" },
+      { "file": "get-started/monetization.md", "re": "Earn a {n}% revenue share on the first" } ] },
+    { "id": "creatorRewards.audienceCapUsd", "rule": "R5", "model": "CreatorDocs.Models.Access.audienceExpansionCapUsd", "source": "creator-rewards.md", "rules": [
+      { "file": "creator-rewards.md", "re": "revenue share on their first \\${n}" },
+      { "file": "get-started/monetization.md", "re": "revenue share on the first \\${n}" } ] },
+    { "id": "robloxPlus.transferPct", "rule": "R5", "model": "CreatorDocs.Models.Access.transferPct", "source": "production/monetization/robux-transfers.md", "rules": [
+      { "file": "production/monetization/robux-transfers.md", "re": "your game earns \\*\\*{n}%\\*\\*" },
+      { "file": "production/monetization/roblox-plus.md", "re": "Earn {n}% every time a Plus subscriber sends Robux" },
+      { "file": "production/monetization/roblox-plus.md", "re": "you receive \\*\\*{n}% of the transfer amount" } ] },
+    { "id": "robloxPlus.transferMin", "rule": "R5", "model": "CreatorDocs.Models.Access.transferMin", "source": "production/monetization/robux-transfers.md", "rules": [
+      { "file": "production/monetization/robux-transfers.md", "re": "between {n} and \\d+ Robux per transaction" },
+      { "file": "production/monetization/roblox-plus.md", "re": "between {n} and \\d+ Robux per transaction" } ] },
+    { "id": "robloxPlus.transferMax", "rule": "R5", "model": "CreatorDocs.Models.Access.transferMax", "source": "production/monetization/robux-transfers.md", "rules": [
+      { "file": "production/monetization/robux-transfers.md", "re": "between \\d+ and {n} Robux per transaction" },
+      { "file": "production/monetization/roblox-plus.md", "re": "between \\d+ and {n} Robux per transaction" } ] },
+    { "id": "robloxPlus.privateServerCap", "rule": "R5", "model": "CreatorDocs.Models.Access.privateServerCap", "source": "production/monetization/roblox-plus.md", "rules": [
+      { "file": "production/monetization/roblox-plus.md", "re": "Earn up to {n} Robux per subscriber" },
+      { "file": "production/monetization/roblox-plus.md", "re": "you can earn up to \\*\\*{n} Robux for that su" },
+      { "file": "production/monetization/private-servers.md", "re": "earn up to {n} Robux per subscriber" } ] },
+    { "id": "robloxPlus.privateServerMinutes", "rule": "R5", "model": "CreatorDocs.Models.Access.privateServerMinutes", "source": "production/monetization/roblox-plus.md", "rules": [
+      { "file": "production/monetization/roblox-plus.md", "re": "spend at least {n} minutes in your paid private servers" },
+      { "file": "production/monetization/roblox-plus.md", "re": "spent at least {n} minutes in each server" },
+      { "file": "production/monetization/roblox-plus.md", "re": "less than {n} minutes" } ] },
+    { "id": "robloxPlus.signupMonthly", "rule": "R5", "model": "CreatorDocs.Models.Access.signupMonthlyRobux", "source": "production/monetization/roblox-plus.md", "rules": [
+      { "file": "production/monetization/roblox-plus.md", "re": "you earn \\*\\*{n} Robux per month for their first three" } ] },
+    { "id": "robloxPlus.signupTotal", "rule": "R5", "model": "CreatorDocs.Models.Access.signupTotalRobux", "source": "production/monetization/roblox-plus.md", "rules": [
+      { "file": "production/monetization/roblox-plus.md", "re": "with up to \\*\\*{n} Robux" },
+      { "file": "production/monetization/roblox-plus.md", "re": "You can earn up to {n} Robux for each new subscriber" } ] },
+    { "id": "robloxPlus.holdingDays", "source": "production/monetization/roblox-plus.md", "rules": [
+      { "file": "production/monetization/roblox-plus.md", "re": "subject to a {n}-day holding period" } ] },
+
+    { "id": "age.kids.min", "rule": "R7", "model": "CreatorDocs.Models.Age.kidsMin", "source": "production/publishing/kids-and-select.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Roblox Kids \\(ages {n}–\\d+\\)" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Self-declared age {n}-\\d+, or age-checked age {n}-" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Roblox Kids\\*\\* +\\(Ages {n}–" } ] },
+    { "id": "age.kids.max", "rule": "R7", "model": "CreatorDocs.Models.Age.kidsMax", "source": "production/publishing/kids-and-select.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Roblox Kids \\(ages \\d+–{n}\\)" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Self-declared age \\d+-{n}, or age-checked age \\d+-{n}" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Roblox Kids\\*\\* +\\(Ages \\d+–{n}" } ] },
+    { "id": "age.select.min", "rule": "R7", "model": "CreatorDocs.Models.Age.selectMin", "source": "production/publishing/kids-and-select.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Roblox Select \\(ages {n}–\\d+\\)" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Self-declared age {n} or older" },
+      { "file": "production/publishing/kids-and-select.md", "re": "\\(until age-checked\\), or age-checked age {n}-" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Roblox Select\\*\\* +\\(Ages {n}–" } ] },
+    { "id": "age.select.max", "rule": "R7", "model": "CreatorDocs.Models.Age.selectMax", "source": "production/publishing/kids-and-select.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Roblox Select \\(ages \\d+–{n}\\)" },
+      { "file": "production/publishing/kids-and-select.md", "re": "\\(until age-checked\\), or age-checked age \\d+-{n}" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Roblox Select\\*\\* +\\(Ages \\d+–{n}" } ] },
+    { "id": "age.standard.min", "rule": "R7", "model": "CreatorDocs.Models.Age.standardMin", "source": "production/publishing/kids-and-select.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "standard Roblox \\(ages {n}\\+\\)" },
+      { "file": "production/promotion/content-ratings.md", "re": "age-checked\\] Roblox users ages {n}\\+" },
+      { "file": "production/promotion/content-ratings.md", "re": "reach players {n}\\+" },
+      { "file": "production/promotion/content-ratings.md", "re": "available to users {n}\\+" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Age-checked age {n} or older" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Ages {n}\\+ and Trusted Friends" },
+      { "file": "production/publishing/kids-and-select.md", "re": "For ages {n}\\+ and Trusted Friends" },
+      { "file": "production/publishing/kids-and-select.md", "re": "users who are under {n} years old" },
+      { "file": "production/publishing/kids-and-select.md", "re": "users who are at least {n} years old" },
+      { "file": "production/publishing/kids-and-select.md", "re": "age-checked(?:\\])? Roblox users ages {n}\\+" },
+      { "file": "production/publishing/publish-games-and-places.md", "re": "age-checked(?:\\])? Roblox users ages {n}\\+" },
+      { "file": "production/publishing/publish-games-and-places.md", "re": "release a game to \\*\\*ages {n}\\+" },
+      { "file": "production/publishing/publish-games-and-places.md", "re": "under the age of {n} years old" } ] },
+    { "id": "age.restricted.min", "rule": "R7", "model": "CreatorDocs.Models.Age.restrictedMin", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "age-verified\\] Roblox users ages {n}\\+" },
+      { "file": "production/promotion/content-ratings.md", "re": "audiences {n}\\+" },
+      { "file": "production/promotion/content-ratings.md", "re": "age-verified as {n}\\+" },
+      { "file": "production/promotion/content-ratings.md", "re": "confirm you are at least {n} years old" },
+      { "file": "production/promotion/content-ratings.md", "re": "age-verified players that are at least {n} years old" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Restricted \\({n}\\+\\)" },
+      { "file": "production/publishing/kids-and-select.md", "re": "Restricted content is limited to {n}\\+" },
+      { "file": "production/publishing/kids-and-select.md", "re": "age-verified\\] Roblox users ages {n}\\+" },
+      { "file": "production/publishing/publish-games-and-places.md", "re": "age-verified\\] Roblox users ages {n}\\+" },
+      { "file": "production/publishing/publish-games-and-places.md", "re": "age-verified Roblox users ages {n}\\+" } ] },
+    { "id": "age.gate.socialHangout", "rule": "R7", "model": "CreatorDocs.Models.Age.socialHangoutAge", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Social hangouts without private spaces are only available to players that are at least {n} years old" } ] },
+    { "id": "age.gate.freeFormCreation", "rule": "R7", "model": "CreatorDocs.Models.Age.freeFormCreationAge", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Free-form user creation is only available to players that are at least {n} years old" } ] },
+    { "id": "age.gate.sensitiveIssue", "rule": "R7", "model": "CreatorDocs.Models.Age.sensitiveIssueAge", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "primary theme of a sensitive issue are only available to players who are at least {n} years old" } ] },
+    { "id": "age.gate.mediaSharing", "rule": "R7", "model": "CreatorDocs.Models.Age.mediaSharingAge", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "Games that allow media sharing are only available to [^.]*?at least {n} years old" } ] },
+    { "id": "age.gate.gamblingUnplayable", "rule": "R7", "model": "CreatorDocs.Models.Age.unplayableGamblingAge", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "unplayable gambling content are only available to players that are at least {n} years old" } ] },
+    { "id": "age.gate.crossExperience", "rule": "R7", "model": "CreatorDocs.Models.Age.crossExperienceAge", "source": "production/promotion/content-ratings.md", "rules": [
+      { "file": "production/promotion/content-ratings.md", "re": "view content from other games are only available to players that are at least {n} years old" } ] },
+    { "id": "age.gate.voiceChat", "rule": "R7", "model": "CreatorDocs.Models.Age.voiceChatAge", "source": "chat/voice-chat.md", "rules": [
+      { "file": "chat/voice-chat.md", "re": "{n}\\+ (?:age-verified )?users" },
+      { "file": "chat/voice-chat.md", "re": "eligible {n}\\+ users" } ] },
+    { "id": "age.gate.notifications", "rule": "R7", "model": "CreatorDocs.Models.Age.notificationsAge", "source": "production/promotion/experience-notifications.md", "rules": [
+      { "file": "production/promotion/experience-notifications.md", "re": "users age {n}\\+" },
+      { "file": "includes/experience-notifications/intro.md", "re": "users age {n}\\+" } ] },
+    { "id": "age.gate.socialMediaLinks", "rule": "R7", "model": "CreatorDocs.Models.Age.socialMediaLinksAge", "source": "production/promotion/social-media-links.md", "rules": [
+      { "file": "production/promotion/social-media-links.md", "re": "verif(?:y|ied) (?:their|your) age as at least {n} years old" },
+      { "file": "production/promotion/social-media-links.md", "re": "under {n} years old" },
+      { "file": "production/promotion/social-media-links.md", "re": "self-declare yourself as {n} years old or older" } ] }
+  ],
+  "relations": [
+    { "id": "marketplace.progressiveTable", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.progressiveRow", "file": "marketplace/marketplace-fees-and-commissions.md", "table": "\\*\\*Price floor multiple\\*\\*" },
+    { "id": "marketplace.progressiveExample", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.progressiveExampleRow", "file": "marketplace/marketplace-fees-and-commissions.md", "table": "Progressive commission example scenario" },
+    { "id": "marketplace.advanceExample", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.advanceExampleRow", "file": "marketplace/marketplace-fees-and-commissions.md", "table": "Publishing advance example scenario" },
+    { "id": "marketplace.perUnitExample", "rule": "R1", "model": "CreatorDocs.Models.Arith.product", "file": "marketplace/marketplace-fees-and-commissions.md", "re": "are {n} Robux per-unit, if {n} Limited hats .* the creator pays \\*\\*{n}\\*\\* Robux" },
+    { "id": "marketplace.licenseSplit", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.licenseSplit", "file": "ip-licensing/creators.md", "re": "From the {n} Robux: +The license owner receives \\*\\*{n} Robux\\*\\* \\({n}%.*receives the rest, or \\*\\*{n} Robux\\*\\* \\((?:the other )?{n}%" },
+    { "id": "marketplace.licenseExample", "rule": "R1", "model": "CreatorDocs.Models.Arith.pctOfHundred", "file": "ip-licensing/creators.md", "re": "\\*\\*{n}%\\*\\* \\(in this case, {n} Robux\\)" },
+    { "id": "groups.split", "rule": "R1", "model": "CreatorDocs.Models.Marketplace.groupSplit", "file": "projects/groups.md", "re": "earns {n} Robux, the three members receive {n}, {n}, and {n} Robux respectively \\({n}%–{n}%–{n}%\\)" },
+    { "id": "devex.example", "rule": "R2", "model": "CreatorDocs.Models.DevEx.cashOutExample", "file": "production/monetization/developer-exchange.md", "re": "rate (?:for the DevEx program is|was) {n}(?: per 1 Earned Robux)?, which comes out to \\${n} USD for {n} Earned Robux" },
+    { "id": "wallet.example", "rule": "R2", "model": "CreatorDocs.Models.DevEx.walletExample", "file": "production/monetization/wallet.md", "re": "For example, {n} Robux costs \\${n}\\." },
+    { "id": "paidRandom.directPrice", "rule": "R3", "model": "CreatorDocs.Models.PaidRandom.directPriceExample", "file": "production/monetization/paid-random-items.md", "re": "lootbox for a rare sword is {n} Robux with {n}% odds, .* priced at {n} Robux" },
+    { "id": "paidAccess.localTable", "rule": "R5", "model": "CreatorDocs.Models.Access.localShareRow", "file": "production/monetization/paid-access-local-currency.md", "table": "The revenue share follows three price points" },
+    { "id": "paidAccess.localExample", "rule": "R5", "model": "CreatorDocs.Models.Access.localShareRow", "file": "production/monetization/paid-access-local-currency.md", "re": "set the price to \\${n} USD, you receive {n}% of the proceeds" },
+    { "id": "subscriptions.product", "rule": "R5", "model": "CreatorDocs.Models.Arith.product", "file": "production/monetization/subscriptions.md", "re": "\\({n} \\* {n} = {n}\\)" },
+    { "id": "subscriptions.localExamplePrice", "rule": "R5", "model": "CreatorDocs.Models.Access.localSubscriptionPrice", "file": "production/monetization/subscriptions.md", "re": "priced at USD \\${n}:" },
+    { "id": "subscriptions.localPrices", "rule": "R5", "model": "CreatorDocs.Models.Access.localSubscriptionPrices", "file": "production/monetization/subscriptions.md", "re": "^\\s*\\${n}, \\${n}, \\${n}, \\${n}, or \\${n}\\s*$" },
+    { "id": "regionalPricing.example", "rule": "R5", "model": "CreatorDocs.Models.Access.regionalExample", "file": "production/monetization/regional-pricing.md", "re": "default price of {n} Robux, the lowest the item can be priced at is {n} Robux and the highest is {n} Robux" },
+    { "id": "regionalPricing.priceLevel", "rule": "R5", "model": "CreatorDocs.Models.Access.priceLevelPct", "file": "production/monetization/regional-pricing.md", "re": "price level {n}, which represents {n}% of the full global price" },
+    { "id": "robloxPlus.privateServerExample", "rule": "R5", "model": "CreatorDocs.Models.Access.privateServerExample", "file": "production/monetization/roblox-plus.md", "re": "^\\s*{n} Robux \\({n}% revenue share on a {n} Robux server price" },
+    { "id": "robloxPlus.transferExample", "rule": "R5", "model": "CreatorDocs.Models.Access.transferExample", "file": "production/monetization/robux-transfers.md", "re": "earns \\*\\*{n}%\\*\\* of the Robux sent and the recipient receives the remaining \\*\\*{n}%\\*\\*\\. For example, a {n} Robux transfer pays {n} Robux to the recipient and {n} Robux to your game" },
+    { "id": "robloxPlus.transferExamplePlus", "rule": "R5", "model": "CreatorDocs.Models.Access.transferExamplePlus", "file": "production/monetization/roblox-plus.md", "re": "receive \\*\\*{n}% of the transfer amount\\*\\*\\. For example, if a subscriber transfers {n} Robux to another user, the recipient receives {n} Robux \\({n}%\\) and your game receives {n} Robux \\({n}%\\)" }
+  ],
+  "apis": [
+    { "id": "paidRandom.policyInfo", "rule": "R3", "key": "class:PolicyService.GetPolicyInfoForPlayerAsync", "file": "reference/engine/classes/PolicyService.yaml", "member": "PolicyService:GetPolicyInfoForPlayerAsync", "fields": ["ArePaidRandomItemsRestricted", "IsPaidItemTradingAllowed"] }
+  ],
+  "quotes": [
+    { "id": "maturity.minimalMild", "file": "production/promotion/content-ratings.md", "text": "Games with a **Minimal or Mild** rating are eligible for Roblox Kids (ages 5–8) and Roblox Select (ages 9–15)." },
+    { "id": "maturity.moderate", "file": "production/promotion/content-ratings.md", "text": "Games with a **Moderate** rating are eligible for Roblox Select (ages 9–15) and standard Roblox (ages 16+)." },
+    { "id": "maturity.contentMayVary", "file": "production/promotion/content-ratings.md", "text": "Games with a **Content May Vary** rating are only accessible to [age-checked] Roblox users ages 16+." },
+    { "id": "maturity.restricted", "file": "production/promotion/content-ratings.md", "text": "Games with a **Restricted** rating are only accessible to [age-verified] Roblox users ages 18+." },
+    { "id": "maturity.mostMature", "file": "production/promotion/content-ratings.md", "text": "base your answers on the most mature or extreme content players can encounter within your game" },
+    { "id": "paidRandom.restricted", "file": "production/monetization/paid-random-items.md", "text": "When ArePaidRandomItemsRestricted is **true**, the user cannot interact with paid random item generators, either through Robux directly or game currency bought with Robux." },
+    { "id": "paidRandom.treatments", "file": "production/monetization/paid-random-items.md", "text": "For ineligible users defined by the API, creators must apply one of these treatments:" },
+    { "id": "paidRandom.trading", "file": "production/monetization/paid-random-items.md", "text": "creators must not allow them to access the ability to trade the resulting outcome of a paid random item or other paid items." },
+    { "id": "paidRandom.odds", "file": "production/monetization/paid-random-items.md", "text": "the probability percentages of all final outcomes must sum to exactly 100%" },
+    { "id": "paidRandom.api", "file": "production/monetization/paid-random-items.md", "text": "the structure of the returned dictionary includes ArePaidRandomItemsRestricted and IsPaidItemTradingAllowed." },
+    { "id": "marketplace.progressive", "file": "marketplace/marketplace-fees-and-commissions.md", "text": "the more an item is priced above its asset type's [price floor], the greater the share of revenue the creator earns." },
+    { "id": "marketplace.progressiveScope", "file": "marketplace/marketplace-fees-and-commissions.md", "text": "In-game purchases receive the base 30% commission." },
+    { "id": "policy.completeHair", "file": "marketplace/marketplace-policy.md", "text": "Complete hairstyles (hair with full head coverage) must be in the Hair category." },
+    { "id": "policy.partialHair", "file": "marketplace/marketplace-policy.md", "text": "Partial hairstyles (e.g. Bangs and Braids) can be in Hat, Face, or Hair categories." },
+    { "id": "policy.facialHair", "file": "marketplace/marketplace-policy.md", "text": "Facial hair must be in the Face category." },
+    { "id": "policy.aboveNeck", "file": "marketplace/marketplace-policy.md", "text": "Non-hair accessories that are primarily visible above the neck must be in either Hat or Face categories." },
+    { "id": "policy.notAboveNeck", "file": "marketplace/marketplace-policy.md", "text": "Accessories not primarily visible above the neck cannot be in these categories." },
+    { "id": "policy.shoulder", "file": "marketplace/marketplace-policy.md", "text": "Items that sit on only the avatar shoulders can be in Shoulder." },
+    { "id": "policy.tops", "file": "marketplace/marketplace-policy.md", "text": "Designs that are distinctly Tops (T-Shirt, Shirt, Jacket) must be in one of those Tops categories." },
+    { "id": "policy.bottoms", "file": "marketplace/marketplace-policy.md", "text": "Designs that are distinctly Bottoms (Shorts, Pants, Skirt) must be in one of those Bottoms categories." },
+    { "id": "policy.hat", "file": "marketplace/marketplace-policy.md", "text": "Hat designs (e.g. baseball caps, beanies, cowboy hats) must be in the Hat category." },
+    { "id": "policy.hatHair", "file": "marketplace/marketplace-policy.md", "text": "Designs that combine items with hair designs (e.g. beanie with hair sticking out, mohawk with headphones) can be in the Hat or Hair category." },
+    { "id": "policy.facialAnatomy", "file": "marketplace/marketplace-policy.md", "text": "must be in the Face category." }
+  ]
+}

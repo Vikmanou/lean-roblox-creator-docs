@@ -1611,6 +1611,17 @@ P7,code,codeDeprecated,Pages/Studio,content/en-us/studio/build-studio-widgets.md
 P7,code,codeDeprecated,Pages/Studio,content/en-us/studio/build-studio-widgets.md:341,class:Plugin.CreateDockWidgetPluginGui,defect,Results.Pages.codeDeprecated_Studio
 P7,code,codeDeprecated,Pages/Studio,content/en-us/studio/build-studio-widgets.md:82,class:Plugin.CreateDockWidgetPluginGui,defect,Results.Pages.codeDeprecated_Studio
 P7,code,codeDeprecated,Pages/Studio,content/en-us/studio/build-studio-widgets.md:96,class:Plugin.CreateDockWidgetPluginGui,defect,Results.Pages.codeDeprecated_Studio
+R4,models,maturityAudience,Models/Maturity,mild,"moderate, 16",counterexample,Results.Facts.maturityAudience_Maturity
+R4,models,maturityAudience,Models/Maturity,mild,"restricted, 18",counterexample,Results.Facts.maturityAudience_Maturity
+R4,models,maturityAudience,Models/Maturity,minimal,"moderate, 16",counterexample,Results.Facts.maturityAudience_Maturity
+R4,models,maturityAudience,Models/Maturity,minimal,"restricted, 18",counterexample,Results.Facts.maturityAudience_Maturity
+R5,models,accessExample,Facts/Relations,content/en-us/production/monetization/subscriptions.md:422,relation:subscriptions.localExamplePrice,defect,Results.Facts.accessExample_Relations
+R6,models,policyConflict,Models/Policy,beanieWithHair,hair,byDesign,Results.Facts.policyConflict_Policy
+R6,models,policyConflict,Models/Policy,mohawkWithHeadphones,hair,byDesign,Results.Facts.policyConflict_Policy
+R7,models,ageGateOffBracket,Models/Age,crossExperience,13,counterexample,Results.Facts.ageGateOffBracket_Age
+R7,models,ageGateOffBracket,Models/Age,notifications,13,counterexample,Results.Facts.ageGateOffBracket_Age
+R7,models,ageGateOffBracket,Models/Age,unplayableGambling,13,counterexample,Results.Facts.ageGateOffBracket_Age
+R7,models,ageGateOffBracket,Models/Age,voiceChat,13,counterexample,Results.Facts.ageGateOffBracket_Age
 S1,site,linkUnresolved,Site/Files/Ai,content/en-us/ai/accelerated-workflows.md:429,content/en-us/avatar-setup/auto-setup,defect,Results.Site.Files.linkUnresolved_Ai
 S1,site,linkUnresolved,Site/Files/Assistant,content/en-us/assistant/overview.md:16,content/en-us/assistant/assistant/guide,defect,Results.Site.Files.linkUnresolved_Assistant
 S1,site,linkUnresolved,Site/Files/Cloud,content/en-us/cloud/reference/openapi.md:14,content/en-us/cloud/openapi.json,byDesign,Results.Site.Files.linkUnresolved_Cloud

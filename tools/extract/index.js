@@ -17,6 +17,7 @@ const { pageRefs, fences, isLua } = require('./lib/pages');
 const { usesIn } = require('./lib/lua');
 const { buildSite } = require('./lib/sitebuild');
 const { buildCloud, SCHEMA_TYPES } = require('./lib/cloud');
+const { buildFacts, UNIT_IDS } = require('./lib/facts');
 const { TYPES: FM_TYPES, NAV: SITE_NAV } = require('./lib/site');
 const L = require('./lib/lean');
 
@@ -27,6 +28,7 @@ const factsDir = path.join(root, 'build', 'facts');
 const specFile = path.join(root, 'spec', 'engine.json');
 const siteSpecFile = path.join(root, 'spec', 'site.json');
 const cloudSpecFile = path.join(root, 'spec', 'cloud.json');
+const factsSpecFile = path.join(root, 'spec', 'facts.json');
 
 if (!fs.existsSync(path.join(src, 'content'))) {
   console.error(`extract: ${src} has no content/. Run: git submodule update --init --depth 1 vendor/creator-docs`);
@@ -45,6 +47,7 @@ function extractorId() {
   h.update('spec/engine.json\0' + fs.readFileSync(specFile, 'utf8').replace(/\r\n/g, '\n'));
   h.update('spec/site.json\0' + fs.readFileSync(siteSpecFile, 'utf8').replace(/\r\n/g, '\n'));
   h.update('spec/cloud.json\0' + fs.readFileSync(cloudSpecFile, 'utf8').replace(/\r\n/g, '\n'));
+  h.update('spec/facts.json\0' + fs.readFileSync(factsSpecFile, 'utf8').replace(/\r\n/g, '\n'));
   return h.digest('hex').slice(0, 12);
 }
 
@@ -136,6 +139,13 @@ const cloudSpec = JSON.parse(fs.readFileSync(cloudSpecFile, 'utf8'));
 if (JSON.stringify(cloudSpec.schemaTypes.values) !== JSON.stringify(SCHEMA_TYPES)) throw new Error('spec/cloud.json schemaTypes differ from lib/cloud.js');
 const cloud = buildCloud(src, files);
 const site = buildSite(src, files, types, siteSpec, cloud);
+// Facts and rule models (M8, D35): numeric mentions of the pages, relations (worked examples and
+// table rows), the quotes the models transcribe, and the API members a rule requires.
+const factsSpec = JSON.parse(fs.readFileSync(factsSpecFile, 'utf8'));
+const EN = 'content/en-us/';
+const apiFiles = new Set(factsSpec.apis.map(a => EN + a.file));
+const factData = buildFacts(factsSpec, new Map(files.filter(f => f.startsWith(EN) && (f.endsWith('.md') || apiFiles.has(f)))
+  .map(f => [f.slice(EN.length), fs.readFileSync(path.join(src, f), 'utf8')])));
 
 // ---------------------------------------------------------------- stage 2: intern
 const apiType = new Interner(), apiMember = new Interner(), apiKey = new Interner();
@@ -182,6 +192,13 @@ for (const n of site.navs) {
   n.sections.forEach(s => s.forEach(e => { if (e.title !== '') navTitle.add(e.title); }));
 }
 const cloudName = new Interner({ allowEmpty: true }), cloudKey = new Interner();
+const fact = new Interner();
+UNIT_IDS.forEach(u => fact.add('unit:' + u));
+factsSpec.subjects.forEach(x => fact.add('subject:' + x.id));
+factsSpec.relations.forEach(x => fact.add('relation:' + x.id));
+factsSpec.quotes.forEach(x => fact.add('quote:' + x.id));
+factData.apis.forEach(a => [...a.fields, ...a.documented].forEach(f => fact.add('field:' + f)));
+fact.freeze();
 const jvalNames = v => { if (v[0] === 'str') cloudName.add(v[1]); else if (v[0] === 'arr') v[1].forEach(jvalNames); else if (v[0] === 'obj') v[1].forEach(([k, x]) => { cloudName.add(k); jvalNames(x); }); };
 [...cloudSpec.versions.values, ...cloudSpec.responseCodes.values, ...cloudSpec.successCodes.values].forEach(v => cloudName.add(v));
 for (const sp of cloud.specs) {
@@ -305,6 +322,24 @@ function cloudFacts() {
     shards,
   };
 }
+function factFacts() {
+  const F = f => target.id(EN + f), S = x => fact.id('subject:' + x), R = x => fact.id('relation:' + x);
+  const rule = r => Number(r.slice(1));
+  const mentions = factData.mentions.map(m => [F(m.file), m.line, fact.id('unit:' + m.unit), m.value, m.subject === null ? null : S(m.subject)]);
+  const sources = factsSpec.subjects.filter(x => !x.model).map(x => [S(x.id), F(x.source)]).sort((a, b) => a[0] - b[0]);
+  return {
+    mentions,
+    relations: factData.relations.map(x => [R(x.rel), F(x.file), x.line, x.args]),
+    quotes: factData.quotes.map(q => [fact.id('quote:' + q.quote), F(q.file), q.line]),
+    apis: factData.apis.map(a => [apiKey.id(a.key), a.fields.map(f => fact.id('field:' + f)), a.documented.map(f => fact.id('field:' + f))]),
+    sources,
+    // F2 reference values: the first mention of each subject in its source page (tied to the
+    // mentions by Results.Facts.references_eq).
+    references: sources.map(([sb, f]) => [sb, mentions.find(m => m[4] === sb && m[0] === f)[3]]),
+    bindings: factsSpec.subjects.filter(x => x.model).map(x => [S(x.id), rule(x.rule), x.model]).sort((a, b) => a[0] - b[0]),
+    predicates: factsSpec.relations.map(x => [R(x.id), rule(x.rule), x.model]).sort((a, b) => a[0] - b[0]),
+  };
+}
 const ids = (pred, f) => [...new Set(types.filter(pred).map(f))].sort((a, b) => a - b);
 const isDep = tags => tags.includes(spec.tags.deprecated);
 const facts = {
@@ -313,7 +348,7 @@ const facts = {
   names: {
     apiType: apiType.table, apiMember: apiMember.table, apiKey: apiKey.table, schemaNode: schemaNode.table,
     schemaValue: schemaValue.table, page: page.table, target: target.table, anchor: anchor.table, fmKey: fmKey.table,
-    navTitle: navTitle.table, cloudName: cloudName.table, cloudKey: cloudKey.table,
+    navTitle: navTitle.table, cloudName: cloudName.table, cloudKey: cloudKey.table, fact: fact.table,
   },
   api: {
     consts: { rootClass: T(spec.rootClass.name), tagDeprecated: V(spec.tags.deprecated), tagService: V(spec.tags.service), tagNotCreatable: V(spec.tags.notCreatable) },
@@ -342,6 +377,7 @@ const facts = {
   },
   nav: { shards: navShards },
   cloud: cloudFacts(),
+  facts: factFacts(),
 };
 // Mutation testing only (scripts/mutate.sh): apply one data mutant to the facts before Gen/ is
 // emitted, and record the theorem it must break. facts.json keeps the real facts.
@@ -387,6 +423,7 @@ const tableDocs = {
   fmKey: 'front-matter keys',
   navTitle: 'navigation entry titles',
   cloudName: 'Open Cloud names: operation ids, parameter, scheme, scope and tag names, response codes, versions, path segments, strings and keys of example values',
+  fact: 'fact names: `unit:<unit>`, `subject:<id>`, `relation:<id>`, `quote:<id>` of spec/facts.json, `field:<name>` of API dictionaries',
   cloudKey: 'Open Cloud keys: `$ref` targets and components `<file>#<pointer>`, operations `<METHOD> <path>`, example locations `<file>#<pointer>`',
 };
 for (const [tbl, doc] of Object.entries(tableDocs)) {
@@ -744,6 +781,45 @@ emitted.set('Gen/Cloud/Bitmaps.lean', [
   `noncomputable def opAnchor : Nat := nat_lit ${bitmap(allSpecs.flatMap(sp => sp.ops.flatMap(o => o.anchors)))}`, '',
   'end Gen.Cloud.Bitmaps', '',
 ].join('\n'));
+// Facts and rule models (M8). Field order follows CreatorDocs.Facts.Mention / Relation / Quote / ApiReq.
+const ff = facts.facts;
+const optDecLit = v => (v === null ? 'none' : `some ${decLit(v)}`);
+const factChunks = (name, type, xs, lit, size) => {
+  const out = [], parts = [];
+  for (let i = 0; i === 0 || i < xs.length; i += size) {
+    const p = `${name}${i / size}`; parts.push(p);
+    out.push(`noncomputable def ${p} : List ${type} := [`, xs.slice(i, i + size).map(x => '  ' + lit(x)).join(',\n'), ']', '');
+  }
+  out.push(`noncomputable def records : List ${type} := ${parts.join(' ++ ')}`);
+  out.push('', '/-- The whole corpus (one shard). -/', `noncomputable def all : List ${type} := records`);
+  return out.join('\n');
+};
+const factModule = (mod, doc, body, depth, imports = ['CreatorDocs.Facts.Records']) => emitted.set(`Gen/Facts/${mod}.lean`, [
+  hdr + imports.map(i => `import ${i}`).join('\n'), '', `set_option maxRecDepth ${L.recDepth(depth)}`, '',
+  `namespace Gen.Facts.${mod}`, 'open CreatorDocs.Facts', '', `/-! ${doc} -/`, '', body, '', `end Gen.Facts.${mod}`, '',
+].join('\n'));
+factModule('Mentions', 'Every numeric mention of the pages (F1), in page and line order.',
+  factChunks('m', 'Mention', ff.mentions, ([f, l, u, v, sb]) => `⟨${N(f)}, ${N(l)}, ${N(u)}, ${decLit(v)}, ${sb === null ? 'none' : `some (${N(sb)})`}⟩`, 500), 600);
+factModule('Relations', 'Every instance of a relation of spec/facts.json (worked examples and table rows).',
+  factChunks('r', 'Relation', ff.relations, ([r, f, l, as]) => `⟨${N(r)}, ${N(f)}, ${N(l)}, [${as.map(optDecLit).join(', ')}]⟩`, 500),
+  ff.relations.reduce((a, x) => a + 1 + x[3].length, 0));
+factModule('Quotes', 'The quotes of spec/facts.json and the line each occurs on (0: absent).',
+  factChunks('q', 'Quote', ff.quotes, ([q, f, l]) => `⟨${N(q)}, ${N(f)}, ${N(l)}⟩`, 500), ff.quotes.length);
+factModule('Apis', 'The API members a rule requires (R3), the fields it names and the fields their reference documents.',
+  factChunks('a', 'ApiReq', ff.apis, ([k, fs, ds]) => `⟨${N(k)}, ${NL(fs)}, ${NL(ds)}⟩`, 500), ff.apis.reduce((a, x) => a + 1 + x[1].length + x[2].length, 0));
+factModule('Subjects', 'The subjects without a model and their source pages (F2).',
+  `noncomputable def sources : List (Nat × Nat) := [${ff.sources.map(([sb, f]) => `(${N(sb)}, ${N(f)})`).join(', ')}]`, ff.sources.length);
+factModule('Env', 'F2 reference values: the first mention of each subject in its source page (`Results.Facts.references_eq`).',
+  `noncomputable def references : List (Nat × CreatorDocs.Cloud.Dec) := [${ff.references.map(([sb, v]) => `(${N(sb)}, ${decLit(v)})`).join(', ')}]`, ff.references.length);
+const modelModules = [...new Set([...ff.bindings, ...ff.predicates].map(b => b[2].split('.').slice(0, -1).join('.')))].sort();
+factModule('Bindings', 'The model constant of each subject and the model predicate of each relation (spec/facts.json `model`).', [
+  '-- Computable: `lake exe compute` runs the model predicates compiled.',
+  'open CreatorDocs.Models in',
+  'def bindings : List Binding := [',
+  ff.bindings.map(([sb, r, c]) => `  ⟨${N(sb)}, ${N(r)}, ToDec.toDec ${c}⟩`).join(',\n'), ']', '',
+  'def predicates : List Predicate := [',
+  ff.predicates.map(([rl, r, c]) => `  ⟨${N(rl)}, ${N(r)}, ${c}⟩`).join(',\n'), ']',
+].join('\n'), ff.bindings.length + ff.predicates.length, ['CreatorDocs.Facts.Records', ...modelModules]);
 const modules = [...emitted.keys()].filter(p => p.startsWith('Gen/')).map(p => p.slice(0, -5).replace(/\//g, '.')).sort();
 emitted.set('Gen.lean', hdr + modules.map(m => `import ${m}`).join('\n') + '\n');
 

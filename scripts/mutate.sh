@@ -111,6 +111,16 @@ source_mutant o1-logic CreatorDocs/Checks/Cloud.lean   's/filter fun r => !Bitma
 source_mutant o6-logic CreatorDocs/Checks/Cloud.lean   's/if 0 ≤ d\.e then \[1, 2\] else \[1\]/if 0 ≤ d.e then [1] else [1]/' Results/Cloud/
 # Operation-anchor bitmap: clear its highest set bit (opAnchor_eq must fail).
 source_mutant anchor-bitmap Gen/Cloud/Bitmaps.lean   's/opAnchor : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "opAnchor : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Cloud/Bitmaps
+# F2 logic: report agreeing mentions instead. Its meaning lemma fails first.
+source_mutant f2-logic CreatorDocs/Checks/Facts.lean 's/if Models\.Dec\.eqv r m\.value then \[\] else/if !Models.Dec.eqv r m.value then [] else/' CreatorDocs/Checks/
+# R1 model constant: the emissive upload fee changes; the pages no longer agree with the model.
+source_mutant r1-constant CreatorDocs/Models/Marketplace.lean 's/def uploadFeeEmissive : Nat := 500/def uploadFeeEmissive : Nat := 501/' Results/Facts/
+# R4 model: Moderate also stops at 15; the audience counterexamples change.
+source_mutant r4-audience CreatorDocs/Models/Maturity.lean 's/\| \.moderate, a => \(selectMin ≤ a && a ≤ selectMax\) \|\| standardMin ≤ a/| .moderate, a => selectMin ≤ a \&\& a ≤ selectMax/' Results/Facts/Models
+# R6 catalog: the combined-hair rule no longer permits Hair; the conflicts disappear.
+source_mutant r6-catalog CreatorDocs/Models/Policy.lean 's/⟨\.hatWithHair, \.may, \[\.hat, \.hair\]⟩/⟨.hatWithHair, .may, [.hat]⟩/' Results/Facts/Models
+# R7 model: voice chat moves to an account-type boundary; the gate list and page agreement change.
+source_mutant r7-gate CreatorDocs/Models/Age.lean 's/\| \.unplayableGambling \| \.crossExperience \| \.voiceChat \| \.notifications => 13/| .unplayableGambling | .crossExperience | .notifications => 13\n  | .voiceChat => 16/' Results/Facts/
 # Pin: generated data from another commit.
 source_mutant pin Gen/Manifest.lean 's/def commit : String := "(.)/"def commit : String := \"" . ($1 eq "0" ? "1" : "0")/e' CreatorDocs/Pin
 

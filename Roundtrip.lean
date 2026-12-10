@@ -294,6 +294,49 @@ def run (root : System.FilePath) : IO Unit := do
         ("version", ← namedJ a[2]!), ("refs", sortedArr refs), ("components", ← byId ck "cloudKey" a[4]!),
         ("ops", sortedArr ops), ("schemes", jsonArr schemes), ("tags", jsonArr tags),
         ("examples", jsonArr examples), ("nodes", jsonArr nodes)])
+  -- Facts and rule models (M8).
+  let fa ← table env `Gen.Names.fact
+  let FA (e : Expr) : IO String := do return jsonStr (← lookup fa "fact" (← nat e))
+  let optDecJ (e : Expr) : IO String := do
+    let e := e.consumeMData
+    if e.isAppOfArity ``Option.some 2 then decJ (e.getArg! 1) else pure "null"
+  let constName (e : Expr) : IO String := do
+    match e.consumeMData.getAppFn with
+    | .const n _ =>
+      -- `ToDec.toDec c` (bindings) or `c` (predicates): the model constant.
+      if n == `CreatorDocs.Models.ToDec.toDec then
+        let .const c _ := e.consumeMData.getAppArgs.back!.consumeMData | fail s!"not a constant: {e}"
+        return jsonStr c.toString
+      return jsonStr n.toString
+    | _ => fail s!"not a constant: {e}"
+  let mentionsJ ← (← elems env (← value env `Gen.Facts.Mentions.records)).mapM fun e => do
+    let x ← ctor `CreatorDocs.Facts.Mention.mk 5 e
+    let sb := x[4]!.consumeMData
+    return jsonArr [← TG x[0]!, toString (← nat x[1]!), ← FA x[2]!, ← decJ x[3]!,
+      ← if sb.isAppOfArity ``Option.some 2 then FA (sb.getArg! 1) else pure "null"]
+  let relationsJ ← (← elems env (← value env `Gen.Facts.Relations.records)).mapM fun e => do
+    let x ← ctor `CreatorDocs.Facts.Relation.mk 4 e
+    return jsonArr [← FA x[0]!, ← TG x[1]!, toString (← nat x[2]!), ← arrOf optDecJ x[3]!]
+  let quotesJ ← (← elems env (← value env `Gen.Facts.Quotes.records)).mapM fun e => do
+    let x ← ctor `CreatorDocs.Facts.Quote.mk 3 e
+    return jsonArr [← FA x[0]!, ← TG x[1]!, toString (← nat x[2]!)]
+  let apisJ ← (← elems env (← value env `Gen.Facts.Apis.records)).mapM fun e => do
+    let x ← ctor `CreatorDocs.Facts.ApiReq.mk 3 e
+    return jsonArr [← K x[0]!, ← arrOf FA x[1]!, ← arrOf FA x[2]!]
+  let pairs (n : Name) (f g : Expr → IO String) : IO String := do
+    return jsonArr (← (← list (zeta (← value env n))).mapM fun e => do
+      let p ← ctor ``Prod.mk 4 e
+      return jsonArr [← f p[2]!, ← g p[3]!])
+  let bindingsJ ← (← list (zeta (← value env `Gen.Facts.Bindings.bindings))).mapM fun e => do
+    let x ← ctor `CreatorDocs.Facts.Binding.mk 3 e
+    return jsonArr [← FA x[0]!, toString (← nat x[1]!), ← constName x[2]!]
+  let predicatesJ ← (← list (zeta (← value env `Gen.Facts.Bindings.predicates))).mapM fun e => do
+    let x ← ctor `CreatorDocs.Facts.Predicate.mk 3 e
+    return jsonArr [← FA x[0]!, toString (← nat x[1]!), ← constName x[2]!]
+  let factsJ := jsonObj [("mentions", jsonArr mentionsJ), ("relations", jsonArr relationsJ),
+    ("quotes", jsonArr quotesJ), ("apis", jsonArr apisJ),
+    ("sources", ← pairs `Gen.Facts.Subjects.sources FA TG), ("references", ← pairs `Gen.Facts.Env.references FA decJ),
+    ("bindings", jsonArr bindingsJ), ("predicates", jsonArr predicatesJ)]
   let cb := `Gen.Cloud.Bitmaps
   let names (tbl : Array String) := jsonArr (tbl.toList.map jsonStr)
   IO.println <| jsonObj [
@@ -302,7 +345,7 @@ def run (root : System.FilePath) : IO Unit := do
     ("names", jsonObj [("apiType", names ty), ("apiMember", names mem), ("apiKey", names key),
       ("schemaNode", names node), ("schemaValue", names val), ("page", names pg), ("target", names tg),
       ("anchor", names an), ("fmKey", names fk), ("navTitle", names nt), ("cloudName", names cn),
-      ("cloudKey", names ck)]),
+      ("cloudKey", names ck), ("fact", names fa)]),
     ("consts", jsonObj consts),
     ("sets", jsonObj [("definedClass", ← set (bm ++ `definedClass) ty),
       ("definedDatatype", ← set (bm ++ `definedDatatype) ty), ("definedEnum", ← set (bm ++ `definedEnum) ty),
@@ -326,7 +369,8 @@ def run (root : System.FilePath) : IO Unit := do
     ("cloudOps", jsonArr (← (← list (zeta (← value env `Gen.Cloud.Env.ops))).mapM fun e => do
       let x ← ctor `CreatorDocs.Cloud.OpKey.mk 5 e
       return jsonArr [← TG x[0]!, ← CN x[1]!, ← CK x[2]!, ← NS x[3]!, ← arrOf CN x[4]!])),
-    ("cloud", jsonArr ((specs.qsort (·.1 < ·.1)).toList.map (·.2)))]
+    ("cloud", jsonArr ((specs.qsort (·.1 < ·.1)).toList.map (·.2))),
+    ("facts", factsJ)]
 
 end Roundtrip
 

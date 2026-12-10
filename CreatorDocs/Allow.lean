@@ -20,6 +20,12 @@ def globalsTitle : String :=
   "The two globals files are collections, not types: `name` is the page title, while the " ++
   "file name is the identifier that references use (`Global.LuaGlobals.print`)."
 
+/-! R6: the category rule for designs combining an item with hair names these very examples. -/
+def combinedHairDesign : String :=
+  "\"Designs that combine items with hair designs (e.g. beanie with hair sticking out, mohawk with " ++
+  "headphones) can be in the Hat or Hair category\" is an explicit exception to the Hat and above-the-neck " ++
+  "rules, read as the more specific rule (lex specialis)."
+
 /-! A12: deprecation messages that name a deprecated API without offering it as a replacement. -/
 
 def customEvent : String :=
@@ -152,7 +158,9 @@ def entries : List Entry := [
   { kind := .titleMissing, subject := "content/en-us/reference/cloud/README.md", target := "", justification := readme },
   { kind := .titleMissing, subject := "content/en-us/reference/engine/README.md", target := "", justification := readme },
   { kind := .descriptionMissing, subject := "content/en-us/reference/cloud/README.md", target := "", justification := readme },
-  { kind := .descriptionMissing, subject := "content/en-us/reference/engine/README.md", target := "", justification := readme }
+  { kind := .descriptionMissing, subject := "content/en-us/reference/engine/README.md", target := "", justification := readme },
+  { kind := .policyConflict, subject := "beanieWithHair", target := "hair", justification := combinedHairDesign },
+  { kind := .policyConflict, subject := "mohawkWithHeadphones", target := "hair", justification := combinedHairDesign }
 ]
 
 end CreatorDocs.Allow

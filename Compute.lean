@@ -3,6 +3,9 @@ import CreatorDocs.Checks.Api
 import CreatorDocs.Checks.Pages
 import CreatorDocs.Checks.Site
 import CreatorDocs.Checks.Cloud
+import CreatorDocs.Checks.Facts
+import CreatorDocs.Checks.Models
+import Gen.Facts.Bindings
 
 /-!
 # `lake exe compute` (MILESTONE.md §3 step 2)
@@ -116,6 +119,14 @@ def int (j : Json) : IO Int := do
 def dec (j : Json) : IO Dec := return ⟨← int (← at! j 0), ← int (← at! j 1)⟩
 def optDec (j : Json) : IO (Option Dec) := if j.isNull then pure none else some <$> dec j
 
+def mention (j : Json) : IO Facts.Mention :=
+  return ⟨← nat (← at! j 0), ← nat (← at! j 1), ← nat (← at! j 2), ← dec (← at! j 3), ← optNat (← at! j 4)⟩
+def relation (j : Json) : IO Facts.Relation :=
+  return ⟨← nat (← at! j 0), ← nat (← at! j 1), ← nat (← at! j 2), ← (← arr (← at! j 3)).mapM optDec⟩
+def quote (j : Json) : IO Facts.Quote := return ⟨← nat (← at! j 0), ← nat (← at! j 1), ← nat (← at! j 2)⟩
+def apiReq (j : Json) : IO Facts.ApiReq := return ⟨← nat (← at! j 0), ← nats (← at! j 1), ← nats (← at! j 2)⟩
+def natPair (j : Json) : IO (Nat × Nat) := return (← nat (← at! j 0), ← nat (← at! j 1))
+
 def scalar (j : Json) : IO Scalar := do
   match ← str (← at! j 0) with
   | "null" => return .null
@@ -192,6 +203,13 @@ def refLit (r : Ref) : String := s!"⟨{natLit r.src}, {natLit r.tgt}⟩"
 def typeFaultLit (f : TypeFault) : String := s!"⟨{natLit f.src}, ⟨{f.tok.enumQual}, {natLit f.tok.name}⟩⟩"
 def valueFaultLit (f : ValueFault) : String := s!"⟨{natLit f.src}, ⟨{natLit f.val.node}, {natLit f.val.value}⟩⟩"
 def locLit (l : Loc) : String := s!"⟨{natLit l.page}, {natLit l.line}, {natLit l.key}⟩"
+def intLit : Int → String
+  | .ofNat n => s!"Int.ofNat (nat_lit {n})"
+  | .negSucc n => s!"Int.negSucc (nat_lit {n})"
+def decLit (d : Dec) : String := s!"⟨{intLit d.m}, {intLit d.e}⟩"
+def factAtLit (a : Facts.FactAt) : String :=
+  s!"⟨{natLit a.file}, {natLit a.line}, {natLit a.id}, {match a.value with | none => "none" | some d => s!"some {decLit d}"}⟩"
+def apiFaultLit (f : Checks.ApiFault) : String := s!"⟨{natLit f.key}, {natLit f.problem}, {natLit f.field}⟩"
 def atLit (a : At) : String := s!"⟨{natLit a.file}, {natLit a.line}, {natLit a.target}⟩"
 
 /-- A list literal, one element per line. -/
@@ -867,6 +885,97 @@ open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
 " ++ "\n".intercalate ccorpus.toList ++ "\nend Results.Cloud\n"
   modules := (modules ++ cmods).push "Results.Cloud.Corpus"
 
+  -- Facts and rule models (M8): one shard per data kind, so each check has one shard theorem and
+  -- a corpus theorem over the same data (`all`).
+  let ff ← field facts "facts"
+  let mentions ← (← arr (← field ff "mentions")).mapM mention
+  let relations ← (← arr (← field ff "relations")).mapM relation
+  let quotes ← (← arr (← field ff "quotes")).mapM quote
+  let apis ← (← arr (← field ff "apis")).mapM apiReq
+  let sources ← (← arr (← field ff "sources")).mapM natPair
+  let refs := Checks.references sources mentions
+  let bindings := Gen.Facts.Bindings.bindings
+  let preds := Gen.Facts.Bindings.predicates
+  -- (code, check, args, data constant prefix, Results module, fault literals)
+  let BB := "Gen.Facts.Bindings."
+  let factRuns : List (String × String × String × String × String × List String) := [
+    ("F1", "mentionUnclassified", "", "Gen.Facts.Mentions", "Mentions", (Checks.mentionUnclassified mentions).map factAtLit),
+    ("F2", "factDisagree", "Gen.Facts.Env.references", "Gen.Facts.Mentions", "Mentions", (Checks.factDisagree refs mentions).map factAtLit),
+    ("R1", "marketplaceValue", BB ++ "bindings", "Gen.Facts.Mentions", "Mentions", (Checks.marketplaceValue bindings mentions).map factAtLit),
+    ("R2", "devexValue", BB ++ "bindings", "Gen.Facts.Mentions", "Mentions", (Checks.devexValue bindings mentions).map factAtLit),
+    ("R3", "paidRandomValue", BB ++ "bindings", "Gen.Facts.Mentions", "Mentions", (Checks.paidRandomValue bindings mentions).map factAtLit),
+    ("R5", "accessValue", BB ++ "bindings", "Gen.Facts.Mentions", "Mentions", (Checks.accessValue bindings mentions).map factAtLit),
+    ("R7", "ageValue", BB ++ "bindings", "Gen.Facts.Mentions", "Mentions", (Checks.ageValue bindings mentions).map factAtLit),
+    ("R1", "marketplaceExample", BB ++ "predicates", "Gen.Facts.Relations", "Relations", (Checks.marketplaceExample preds relations).map factAtLit),
+    ("R2", "devexExample", BB ++ "predicates", "Gen.Facts.Relations", "Relations", (Checks.devexExample preds relations).map factAtLit),
+    ("R3", "paidRandomExample", BB ++ "predicates", "Gen.Facts.Relations", "Relations", (Checks.paidRandomExample preds relations).map factAtLit),
+    ("R5", "accessExample", BB ++ "predicates", "Gen.Facts.Relations", "Relations", (Checks.accessExample preds relations).map factAtLit),
+    ("R0", "quoteMissing", "", "Gen.Facts.Quotes", "Quotes", (Checks.quoteMissing quotes).map factAtLit),
+    ("R3", "paidRandomApi", "Gen.Api.Bitmaps.definedKey Gen.Api.Bitmaps.deprecatedKey", "Gen.Facts.Apis", "Apis",
+      (Checks.paidRandomApi env.definedKey env.deprecatedKey apis).map apiFaultLit),
+    ("R4", "maturityAudience", "", "CreatorDocs.Models.Maturity", "Models",
+      (Checks.maturityAudience Models.Maturity.records).map reprStr),
+    ("R6", "policyConflict", "", "CreatorDocs.Models.Policy", "Models", (Checks.policyConflict Models.Policy.records).map reprStr),
+    ("R7", "ageGateOffBracket", "", "CreatorDocs.Models.Age", "Models", (Checks.ageGateOffBracket Models.Age.records).map reprStr) ]
+  let mut fthms : Std.HashMap String (Array String) := {}
+  let mut fdepth : Std.HashMap String Nat := {}
+  let mut fcorpus : Array String := #[]
+  for (code, name, args, data, m, faults) in factRuns do
+    let shardName := (data.splitOn ".").getLast!
+    fthms := fthms.insert m ((fthms.getD m #[]).push s!"\
+/-- {code} `{name}` on `{shardName}`: the exact list. -/
+theorem {name}_{shardName} :
+    Checks.{app name args} {data}.records =
+  {listLit faults} := by
+  decide +kernel
+")
+    fdepth := fdepth.insert m (max (fdepth.getD m 0) faults.length)
+    fcorpus := fcorpus.push s!"\
+/-- {code} `{name}` over the whole corpus. -/
+theorem {name}_all :
+    Checks.{app name args} {data}.all =
+  {listLit faults} := by
+  exact Results.Facts.{name}_{shardName}
+"
+  let fmods := ["Mentions", "Relations", "Quotes", "Apis", "Models"]
+  for m in fmods do
+    write root s!"Results/Facts/{m}.lean" <| hdr ++ s!"\
+import Gen.Facts.{if m == "Models" then "Bindings" else m}
+import Gen.Facts.Env
+import Gen.Facts.Bindings
+import Gen.Api.Bitmaps
+import CreatorDocs.Checks.Facts
+import CreatorDocs.Checks.Models
+
+set_option maxRecDepth {recDepth (fdepth.getD m 0)}
+
+namespace Results.Facts
+open CreatorDocs CreatorDocs.Facts
+
+" ++ "\n".intercalate (fthms.getD m #[]).toList ++ "\nend Results.Facts\n"
+  write root "Results/Facts/Corpus.lean" <| hdr ++
+    "\n".intercalate ((fmods.map fun m => s!"Results.Facts.{m}") ++ ["Gen.Facts.Subjects"] |>.map ("import " ++ ·)) ++ s!"
+
+set_option maxRecDepth {recDepth (fdepth.fold (fun a _ v => max a v) 0)}
+
+namespace Results.Facts
+open CreatorDocs CreatorDocs.Facts
+
+/-- The F2 reference values are the first mention of each subject in its source page. -/
+theorem references_eq :
+    Gen.Facts.Env.references = Checks.references Gen.Facts.Subjects.sources Gen.Facts.Mentions.records := by
+  decide +kernel
+
+" ++ "\n".intercalate fcorpus.toList ++
+    (if (Checks.factDisagree refs mentions).isEmpty then "
+/-- F2, meaning: every mention of a subject without a model has its subject's reference value. -/
+theorem facts_agree {m : Mention} (hm : m ∈ Gen.Facts.Mentions.records) {s : Nat} (hs : m.subject = some s)
+    {v : CreatorDocs.Cloud.Dec} (hv : Checks.lookupRef s Gen.Facts.Env.references = some v) :
+    Models.Dec.eqv v m.value = true :=
+  Checks.factDisagree_nil factDisagree_Mentions hm hs hv
+" else "") ++ "\nend Results.Facts\n"
+  modules := (modules ++ (fmods.map fun m => s!"Results.Facts.{m}").toArray).push "Results.Facts.Corpus"
+
   -- Remove Results files that were not written this time (e.g. a shard that disappeared).
   let keep := modules.toList.map fun m => (m.replace "." "/") ++ ".lean"
   for f in before do
@@ -876,7 +985,8 @@ open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
     pageChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}") ++
     siteChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={stotals[i]!.length}") ++
     navChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ntotals[i]!.length}") ++
-    cloudChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ctotals[i]!.length}"
+    cloudChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ctotals[i]!.length}") ++
+    factRuns.map fun (code, name, _, _, _, faults) => s!"{code} {name}={faults.length}"
   IO.println s!"compute: {shards.length} shards, {modules.size} Results modules\n  {"\n  ".intercalate summary}"
 
 end Compute

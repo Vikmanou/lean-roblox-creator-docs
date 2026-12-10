@@ -568,11 +568,17 @@ const { cloud: cloudFacts } = require('./cloud');
 const CL = cloudFacts({ paths: contentPaths, readBlobs });
 const S = siteFacts({ paths: contentPaths, readBlobs, types, siteSpec, specs: CL });
 const cloudSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'cloud.json'), 'utf8'));
+// ------------------------------------------------------------------ facts and rule models (M8)
+const factsSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'facts.json'), 'utf8'));
+const { facts: factsOf, UNITS: F_UNITS } = require('./facts');
+const EN = 'content/en-us/';
+const factPaths = contentPaths.filter(p => p.startsWith(EN) && (p.endsWith('.md') || factsSpec.apis.some(a => EN + a.file === p)));
+const FX = factsOf(factsSpec, new Map([...readBlobs(factPaths)].map(([p, t]) => [p.slice(EN.length), t])));
 const linksOfRec = r => [...r.links, ...r.assets, ...r.imports, ...r.prev, ...r.next];
 
 // ------------------------------------------------------------------ name tables
 const sortCU = xs => [...new Set(xs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [], target: [], anchor: [], fmKey: [], navTitle: [], cloudName: [], cloudKey: [] };
+const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [], target: [], anchor: [], fmKey: [], navTitle: [], cloudName: [], cloudKey: [], fact: [] };
 const valueNames = v => (v[0] === 'str' ? [v[1]] : v[0] === 'arr' ? v[1].flatMap(valueNames) : v[0] === 'obj' ? v[1].flatMap(([k, x]) => [k, ...valueNames(x)]) : []);
 tbl.cloudName.push(...cloudSpec.versions.values, ...cloudSpec.responseCodes.values, ...cloudSpec.successCodes.values);
 for (const sp of CL) {
@@ -617,6 +623,9 @@ for (const so of sources) {
   tbl.page.push(so.page);
   tbl.apiKey.push(...so.refs.flatMap(r => r.cands), ...so.blocks.flatMap(b => [...b.owner, ...b.uses.flatMap(u => u.cands)]));
 }
+tbl.fact.push(...F_UNITS.map(u => 'unit:' + u), ...factsSpec.subjects.map(x => 'subject:' + x.id),
+  ...factsSpec.relations.map(x => 'relation:' + x.id), ...factsSpec.quotes.map(x => 'quote:' + x.id),
+  ...FX.apis.flatMap(a => [...a.fields, ...a.documented].map(f => 'field:' + f)));
 for (const k of Object.keys(tbl)) tbl[k] = sortCU(tbl[k]);
 const rank = Object.fromEntries(Object.entries(tbl).map(([k, ns]) => [k, new Map(ns.map((n, i) => [n, i]))]));
 
@@ -730,4 +739,20 @@ process.stdout.write(obj([
   ['cloudOps', arr(specsInShardOrder.flatMap(sp => sp.ops.filter(o => o.opId !== null)
     .map(o => arr([str(sp.file), str(o.opId), str(o.key), String(o.method), strs(o.segs)]))))],
   ['cloud', arr([...CL].sort(byPath).map(specJ))],
+  ['facts', (() => {
+    const dJ = d => (d === null ? 'null' : decJ(d));
+    const byName = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    const rule = r => String(Number(r.slice(1)));
+    const sources = factsSpec.subjects.filter(x => !x.model).map(x => ['subject:' + x.id, EN + x.source]).sort(byName);
+    return obj([
+      ['mentions', arr(FX.mentions.map(m => arr([str(EN + m.file), String(m.line), str('unit:' + m.unit), decJ(m.value), m.subject === null ? 'null' : str('subject:' + m.subject)])))],
+      ['relations', arr(FX.relations.map(x => arr([str('relation:' + x.rel), str(EN + x.file), String(x.line), arr(x.args.map(dJ))])))],
+      ['quotes', arr(FX.quotes.map(q => arr([str('quote:' + q.quote), str(EN + q.file), String(q.line)])))],
+      ['apis', arr(FX.apis.map(a => arr([str(a.key), strs(a.fields.map(f => 'field:' + f)), strs(a.documented.map(f => 'field:' + f))])))],
+      ['sources', arr(sources.map(([sb, f]) => arr([str(sb), str(f)])))],
+      ['references', arr(sources.map(([sb, f]) => arr([str(sb), decJ(FX.mentions.find(m => 'subject:' + m.subject === sb && EN + m.file === f).value)])))],
+      ['bindings', arr(factsSpec.subjects.filter(x => x.model).map(x => ['subject:' + x.id, rule(x.rule), x.model]).sort(byName).map(([a, b, c]) => arr([str(a), b, str(c)])))],
+      ['predicates', arr(factsSpec.relations.map(x => ['relation:' + x.id, rule(x.rule), x.model]).sort(byName).map(([a, b, c]) => arr([str(a), b, str(c)])))],
+    ]);
+  })()],
 ]) + '\n');

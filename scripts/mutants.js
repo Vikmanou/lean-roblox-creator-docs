@@ -79,7 +79,44 @@ function findSpec(f, pred) {
 const freeName = (f, taken) => { const t = new Set(taken); const k = f.names.cloudName.findIndex((_, i) => !t.has(i)); if (k < 0) throw new Error('mutant: no free cloudName'); return k; };
 const schemeOf = (sp, n) => sp.schemes.find(x => x[0] === n);
 
+// M8 facts: mentions [file, line, unit, value, subject], relations [rel, file, line, args],
+// quotes [quote, file, line], apis [key, fields, documented]; one shard each.
+const fname = (f, i) => f.names.fact[i];
+const NINES = ['999', '0'];
+const ruleOf = (f, sb) => { const b = f.facts.bindings.find(x => x[0] === sb); return b ? b[1] : 0; };
+// A mention of a subject bound to model rule `r` (0: unbound), not a subject's F2 reference.
+function boundMention(f, r) {
+  const refs = new Set(f.facts.sources.map(([sb, file]) => `${sb}:${file}`));
+  const isRef = m => refs.has(`${m[4]}:${m[0]}`) && f.facts.mentions.find(x => x[4] === m[4] && x[0] === m[0]) === m;
+  const m = f.facts.mentions.find(m => m[4] !== null && ruleOf(f, m[4]) === r && !isRef(m) && m[3][0] !== NINES[0]);
+  if (!m) throw new Error(`mutant: no mention for rule ${r}`);
+  return m;
+}
+const valueMutant = (r, check) => f => { boundMention(f, r)[3] = NINES; return `${check}_Mentions`; };
+// An instance of a relation of model rule `r` the model accepts: its last number becomes 999.
+const exampleMutant = (r, check) => f => {
+  const pr = new Map(f.facts.predicates.map(p => [p[0], p[1]]));
+  const x = f.facts.relations.find(x => pr.get(x[0]) === r && x[3][0] !== null && !fname(f, x[0]).endsWith('localExamplePrice'));
+  if (!x) throw new Error(`mutant: no relation for rule ${r}`);
+  const k = x[3].length - 1 - [...x[3]].reverse().findIndex(a => a !== null);
+  x[3][k] = NINES;
+  return `${check}_Relations`;
+};
+
 const mutants = {
+  'f1-unclassified': f => { boundMention(f, 1)[4] = null; return 'mentionUnclassified_Mentions'; },
+  'f2-disagree': f => { boundMention(f, 0)[3] = NINES; return 'factDisagree_Mentions'; },
+  'r0-quote': f => { f.facts.quotes[0][2] = 0; return 'quoteMissing_Quotes'; },
+  'r1-value': valueMutant(1, 'marketplaceValue'),
+  'r1-example': exampleMutant(1, 'marketplaceExample'),
+  'r2-value': valueMutant(2, 'devexValue'),
+  'r2-example': exampleMutant(2, 'devexExample'),
+  'r3-value': valueMutant(3, 'paidRandomValue'),
+  'r3-example': exampleMutant(3, 'paidRandomExample'),
+  'r3-api': f => { f.facts.apis[0][2] = []; return 'paidRandomApi_Apis'; },
+  'r5-value': valueMutant(5, 'accessValue'),
+  'r5-example': exampleMutant(5, 'accessExample'),
+  'r7-value': valueMutant(7, 'ageValue'),
   'o0-version': f => {
     const { s, sp } = findSpec(f, () => true);
     sp.version[1] = freeName(f, f.cloud.supportedVersion);

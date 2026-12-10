@@ -32,6 +32,8 @@ Subjects and targets are names from the `Gen.Names` tables:
 - **anchors** (`anchor`): `<target>#<fragment>`.
 - **Open Cloud names** (M7, `cloudName`): operation ids, parameter, scheme, scope and tag names, response codes, OpenAPI versions.
 - **Open Cloud keys** (M7, `cloudKey`): a `$ref` target or example location `<document>#<JSON pointer>`, or an operation `<METHOD> <path>`.
+- **fact names** (M8, `fact`): `subject:<id>`, `relation:<id>`, `quote:<id>` (spec/facts.json), `unit:<unit>`, `field:<name>`. A mention's value follows as ` = <decimal>`, written as on the page without thousands separators (`30000`, `0.0038`).
+- **model values** (M8, R4/R6/R7): constructor names of `CreatorDocs.Models`, e.g. `minimal`, `beanieWithHair`, `voiceChat`, and numbers.
 
 | kind | subject | target |
 |---|---|---|
@@ -78,16 +80,34 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `responseCodeInvalid` | location of the response | the code (O5) |
 | `successResponseMissing` | location of the operation | the operation key (O5) |
 | `exampleInvalid` | location of the value | its key `<document>#<pointer>` (O6) |
+| `factDisagree` | location of the mention | `subject:<id> = <value>`; the value differs from the subject's first mention in its source page (F2) |
+| `quoteMissing` | `<page>:0` | the quote a model transcribes (R0) |
+| `marketplaceValue`, `devexValue`, `paidRandomValue`, `accessValue`, `ageValue` | location of the mention | `subject:<id> = <value>`; the value differs from the model's (R1, R2, R3, R5, R7) |
+| `marketplaceExample`, `devexExample`, `paidRandomExample`, `accessExample` | location of the example or table row | `relation:<id>`; the model's predicate rejects its numbers (R1, R2, R3, R5) |
+| `paidRandomApi` | the API key the policy requires | `undefined`, `deprecated` or `undocumented field:<name>` (R3) |
+| `maturityAudience` | the less mature rating | the more mature rating and the youngest age only it admits (R4) |
+| `policyConflict` | the item | the category a rule permits but the others forbid, or `none` when no category is allowed (R6) |
+| `ageGateOffBracket` | the gated feature | its minimum age (R7) |
+
+## `readings.csv` / `readings.jsonl`
+
+Listings that are not faults (M8 F1): every numeric mention of the pages that no rule of
+spec/facts.json classifies, so that no mention is silently dropped. Columns `code`, `kind`,
+`shard`, `subject` (`<page>:<line>`), `target` (`unit:<unit> = <value>`) and `theorem`, sorted
+like `faults.csv`. Each row is in the right-hand side of a kernel-proved theorem
+(`Results.Facts.mentionUnclassified_Mentions`); judgements by a person or a model are never
+recorded here.
 
 ## `summary.json`
 
 | key | meaning |
 |---|---|
 | `creatorDocsCommit` | the pinned Roblox/creator-docs commit the data was extracted from |
-| `extractor` | hash of the `tools/extract` sources, `spec/engine.json`, `spec/site.json` and `spec/cloud.json` that produced `Gen/` |
-| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks, site files or navigation files for S-checks and O7, OpenAPI documents for O0–O6), `faults`, and the number of faults per status |
+| `extractor` | hash of the `tools/extract` sources, `spec/engine.json`, `spec/site.json`, `spec/cloud.json` and `spec/facts.json` that produced `Gen/` |
+| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `reading` (rows go to `readings.*`), `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks, site files or navigation files for S-checks and O7, OpenAPI documents for O0–O6, numeric mentions, relation instances, quotes or API requirements for F/R checks over the pages, and model entries for R4, R6, R7), `faults`, and the number of faults per status |
 | `totalFaults` | number of rows in `faults.csv` |
 | `defects`, `byDesign`, `counterexamples`, `untriaged` | rows per status |
+| `readings` | number of rows in `readings.csv` |
 
 For each kind, `faults` is the sum over its shard theorems. `report` cross-checks it against that kind's corpus theorem (e.g. `Results.Api.typeUnresolved_all`, `Results.Pages.codeDeprecated_all`) and fails if the two differ. It also fails if an allowlist entry matches no row.
 

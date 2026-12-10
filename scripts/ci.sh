@@ -51,7 +51,7 @@ cmp "$tmp/roundtrip.json" "$tmp/independent.json"
 
 step "5. Report: proved theorem types -> report/ (must equal the committed report/)"
 lake exe report .
-unchanged report/faults.csv report/faults.jsonl report/summary.json
+unchanged report/faults.csv report/faults.jsonl report/readings.csv report/readings.jsonl report/summary.json
 rows=$(( $(wc -l < report/faults.csv) - 1 ))
 total="$(grep -oE '"totalFaults": [0-9]+' report/summary.json | grep -oE '[0-9]+$')"
 [ "$rows" -eq "$total" ] && [ "$(wc -l < report/faults.jsonl)" -eq "$total" ] ||

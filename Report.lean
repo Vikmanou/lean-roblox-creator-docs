@@ -40,6 +40,60 @@ def fmKey := `Gen.Names.fmKey
 def navTitle := `Gen.Names.navTitle
 def cloudName := `Gen.Names.cloudName
 def cloudKey := `Gen.Names.cloudKey
+def fact := `Gen.Names.fact
+
+/-- An `Int` literal `Int.ofNat n` / `Int.negSucc n`. -/
+def int (e : Expr) : IO Int := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Int.ofNat 1 then return Int.ofNat (← nat (e.getArg! 0))
+  if e.isAppOfArity ``Int.negSucc 1 then return Int.negSucc (← nat (e.getArg! 0))
+  fail s!"not an Int literal: {e}"
+
+/-- A decimal `⟨m, e⟩` as written (`0.0038`, `20000`). -/
+def decStr (e : Expr) : IO String := do
+  let a ← ctor `CreatorDocs.Cloud.Dec.mk 2 e
+  let m ← int a[0]!
+  let x ← int a[1]!
+  let digits := (toString m.natAbs).toList
+  let sign := if m < 0 then "-" else ""
+  if 0 ≤ x then return sign ++ String.ofList (digits ++ List.replicate x.toNat '0')
+  let k := (-x).toNat
+  let padded := List.replicate (k + 1 - min (k + 1) digits.length) '0' ++ digits
+  return sign ++ String.ofList (padded.take (padded.length - k)) ++ "." ++ String.ofList (padded.drop (padded.length - k))
+
+/-- `FactAt ⟨file, line, id, value⟩` (M8): subject `<file>:<line>`, target the `fact` name and
+the value stated there. -/
+def factAtEv (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Facts.FactAt.mk 4 e
+  let v := a[3]!.consumeMData
+  let value ← if v.isAppOfArity ``Option.some 2 then (do return " = " ++ (← decStr (v.getArg! 1))) else pure ""
+  return { subject := s!"{← (← names target) (← nat a[0]!)}:{← nat a[1]!}",
+           target := (← (← names fact) (← nat a[2]!)) ++ value }
+
+/-- `ApiFault ⟨key, problem, field⟩` (R3). -/
+def apiFaultEv (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Checks.ApiFault.mk 3 e
+  let target ← match ← nat a[1]! with
+    | 0 => pure "undefined"
+    | 1 => pure "deprecated"
+    | _ => do pure ("undocumented " ++ (← (← names fact) (← nat a[2]!)))
+  return { subject := ← (← names apiKey) (← nat a[0]!), target }
+
+/-- A model value (R4, R6, R7): constructors by their last name, numbers, pairs and options. -/
+partial def render (e : Expr) : IO String := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Prod.mk 4 then return s!"{← render (e.getArg! 2)}, {← render (e.getArg! 3)}"
+  if e.isAppOfArity ``Option.some 2 then return ← render (e.getArg! 1)
+  if e.isAppOfArity ``Option.none 1 then return "none"
+  if let .const n _ := e then return n.components.getLast!.toString
+  return toString (← nat e)
+
+/-- Faults of a model check: subject the first component, target the rest. -/
+def modelEv (_ : Names) (e : Expr) : IO Evidence := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Prod.mk 4 then
+    return { subject := ← render (e.getArg! 2), target := ← render (e.getArg! 3) }
+  return { subject := ← render e }
 
 /-- `Ref ⟨src, tgt⟩`; `tgt` is decoded by `tgt`. -/
 def refEv (src : Name) (tgt : Names → Nat → IO String) (names : Names) (e : Expr) : IO Evidence := do
@@ -145,7 +199,23 @@ def checks : List (Name × CheckInfo) :=
     (c "securityScopeUndeclared", ⟨.securityScopeUndeclared, atEv cloudName⟩),
     (c "responseCodeInvalid", ⟨.responseCodeInvalid, atEv cloudName⟩),
     (c "successResponseMissing", ⟨.successResponseMissing, atEv cloudKey⟩),
-    (c "exampleInvalid", ⟨.exampleInvalid, atEv cloudKey⟩) ]
+    (c "exampleInvalid", ⟨.exampleInvalid, atEv cloudKey⟩),
+    (c "mentionUnclassified", ⟨.mentionUnclassified, factAtEv⟩),
+    (c "factDisagree", ⟨.factDisagree, factAtEv⟩),
+    (c "quoteMissing", ⟨.quoteMissing, factAtEv⟩),
+    (c "marketplaceValue", ⟨.marketplaceValue, factAtEv⟩),
+    (c "marketplaceExample", ⟨.marketplaceExample, factAtEv⟩),
+    (c "devexValue", ⟨.devexValue, factAtEv⟩),
+    (c "devexExample", ⟨.devexExample, factAtEv⟩),
+    (c "paidRandomValue", ⟨.paidRandomValue, factAtEv⟩),
+    (c "paidRandomExample", ⟨.paidRandomExample, factAtEv⟩),
+    (c "paidRandomApi", ⟨.paidRandomApi, apiFaultEv⟩),
+    (c "maturityAudience", ⟨.maturityAudience, modelEv⟩),
+    (c "accessValue", ⟨.accessValue, factAtEv⟩),
+    (c "accessExample", ⟨.accessExample, factAtEv⟩),
+    (c "policyConflict", ⟨.policyConflict, modelEv⟩),
+    (c "ageValue", ⟨.ageValue, factAtEv⟩),
+    (c "ageGateOffBracket", ⟨.ageGateOffBracket, modelEv⟩) ]
 
 /-! ## Output -/
 
@@ -208,7 +278,11 @@ def run (root : System.FilePath) : IO Unit := do
     let st := stats.getD check { kind := info.kind }
     if data.getString! == "records" then
       let shard := "/".intercalate ((data.getPrefix.components.drop 1).map (·.toString))
-      let subjects := (← list (← value env data)).length
+      -- A shard's records may be an append of chunks (M8).
+      let v := zeta (← value env data)
+      let parts ← if v.isAppOfArity ``HAppend.hAppend 6 || v.isConst then appended v else pure []
+      let subjects ← if parts.isEmpty then (do return (← list v).length)
+        else parts.foldlM (fun n p => do return n + (← list (← value env p)).length) 0
       for e in rhs do
         faults := faults.push { kind := info.kind, shard, theorem_ := thm.toString,
                                 evidence := ← info.evidence names e }
@@ -238,7 +312,10 @@ def run (root : System.FilePath) : IO Unit := do
   -- Order by (code, kind, shard, subject, target); fields contain no NUL.
   let key (f : Fault) := "\x00".intercalate
     [f.kind.code, f.kind.label, f.shard, f.evidence.subject, f.evidence.target]
-  let sorted := triaged.qsort fun a b => key a < key b
+  let all := triaged.qsort fun a b => key a < key b
+  -- Listings (F1) are readings: published apart, never counted as faults.
+  let sorted := all.filter (!·.kind.reading)
+  let readings := all.filter (·.kind.reading)
   let dir := root / "report"
   IO.FS.createDirAll dir
   let row (f : Fault) : List String :=
@@ -249,12 +326,19 @@ def run (root : System.FilePath) : IO Unit := do
     (cols :: sorted.toList.map row).map fun r => ",".intercalate (r.map csvField) ++ "\n"
   IO.FS.writeFile (dir / "faults.jsonl") <| String.join <| sorted.toList.map fun f =>
     "{" ++ ",".intercalate ((cols.zip (row f)).map fun (k, v) => jsonStr k ++ ":" ++ jsonStr v) ++ "}\n"
+  let rcols := ["code", "kind", "shard", "subject", "target", "theorem"]
+  let rrow (f : Fault) : List String :=
+    [f.kind.code, f.kind.label, f.shard, f.evidence.subject, f.evidence.target, f.theorem_]
+  IO.FS.writeFile (dir / "readings.csv") <| String.join <|
+    (rcols :: readings.toList.map rrow).map fun r => ",".intercalate (r.map csvField) ++ "\n"
+  IO.FS.writeFile (dir / "readings.jsonl") <| String.join <| readings.toList.map fun f =>
+    "{" ++ ",".intercalate ((rcols.zip (rrow f)).map fun (k, v) => jsonStr k ++ ":" ++ jsonStr v) ++ "}\n"
   let order (k : FaultKind) : Nat := (checks.findIdx? (·.2.kind == k)).getD 0
   let checkRows := stats.toList.map (·.2) |>.toArray.qsort (order ·.kind < order ·.kind) |>.toList
   let count (k : FaultKind) (s : String) := sorted.filter (fun f => f.kind == k && f.status.label == s) |>.size
   let checkJson := checkRows.map fun st =>
     s!"\{\"code\":{jsonStr st.kind.code},\"family\":{jsonStr st.kind.family.label}," ++
-    s!"\"kind\":{jsonStr st.kind.label},\"conjecture\":{st.kind.conjecture},\"shards\":{st.shards}," ++
+    s!"\"kind\":{jsonStr st.kind.label},\"conjecture\":{st.kind.conjecture},\"reading\":{st.kind.reading},\"shards\":{st.shards}," ++
     s!"\"subjects\":{st.subjects},\"faults\":{st.faults},\"defect\":{count st.kind "defect"}," ++
     s!"\"byDesign\":{count st.kind "byDesign"},\"counterexample\":{count st.kind "counterexample"}}"
   let total (s : String) := sorted.filter (·.status.label == s) |>.size
@@ -264,7 +348,8 @@ def run (root : System.FilePath) : IO Unit := do
     toString sorted.size ++ ",\n  \"defects\": " ++ toString (total "defect") ++
     ",\n  \"byDesign\": " ++ toString (total "byDesign") ++
     ",\n  \"counterexamples\": " ++ toString (total "counterexample") ++
-    ",\n  \"untriaged\": " ++ toString (total "untriaged") ++ "\n}\n"
+    ",\n  \"untriaged\": " ++ toString (total "untriaged") ++
+    ",\n  \"readings\": " ++ toString readings.size ++ "\n}\n"
   IO.println s!"report: {checkRows.length} checks, {sorted.size} faults → report/"
 
 end Report

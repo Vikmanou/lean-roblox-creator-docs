@@ -388,4 +388,4 @@ function site({ paths, readBlobs, types, siteSpec, specs }) {
   return { routes, recs, navs, fmKeys, exists, target };
 }
 
-module.exports = { site, TYPES };
+module.exports = { site, TYPES, splitSource };

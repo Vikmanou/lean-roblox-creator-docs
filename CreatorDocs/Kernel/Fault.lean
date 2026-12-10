@@ -78,6 +78,22 @@ inductive FaultKind where
   | successResponseMissing   -- O5 conjecture: an operation with no 2xx response
   | exampleInvalid           -- O6: an example or default that does not conform to its schema
   | opAnchorUnresolved       -- O7: a link to an operation anchor that does not exist
+  | mentionUnclassified      -- F1: a numeric mention no subject rule classifies (listed as a reading)
+  | factDisagree             -- F2: a mention whose value differs from its subject's first mention in the source page
+  | quoteMissing             -- R0: a sentence a rule model transcribes that its page no longer states
+  | marketplaceValue         -- R1: a page states a Marketplace fee or share the model does not
+  | marketplaceExample       -- R1: a Marketplace worked example or table row the model rejects
+  | devexValue               -- R2: a page states a DevEx rate or threshold the model does not
+  | devexExample             -- R2: a DevEx worked example the model rejects
+  | paidRandomValue          -- R3: a page states a paid-random-items number the model does not
+  | paidRandomExample        -- R3: a paid-random-items worked example the model rejects
+  | paidRandomApi            -- R3: the PolicyService member the policy requires is missing, deprecated, or lacks a field
+  | maturityAudience         -- R4 conjecture: a more mature rating reaching an age a less mature one does not
+  | accessValue              -- R5: a page states a Paid Access, subscription, pricing or payout number the model does not
+  | accessExample            -- R5: a Paid Access, subscription, pricing or payout example the model rejects
+  | policyConflict           -- R6: an item a category rule permits into a category the other rules forbid, or into none
+  | ageValue                 -- R7: a page states an age bracket or age gate the model does not
+  | ageGateOffBracket        -- R7 conjecture: an age gate that is no account-type boundary
   deriving DecidableEq, Repr
 
 def FaultKind.family : FaultKind → Family
@@ -92,6 +108,8 @@ def FaultKind.family : FaultKind → Family
   | .operationIdConflict | .tagOrderingMismatch | .pathParamUndeclared | .pathParamUnused
   | .securitySchemeUndefined | .securityScopeInvalid | .securityScopeUndeclared
   | .responseCodeInvalid | .successResponseMissing | .exampleInvalid | .opAnchorUnresolved => .cloud
+  | .mentionUnclassified | .factDisagree => .facts
+  | .quoteMissing | .marketplaceValue | .marketplaceExample | .devexValue | .devexExample | .paidRandomValue | .paidRandomExample | .paidRandomApi | .maturityAudience | .accessValue | .accessExample | .policyConflict | .ageValue | .ageGateOffBracket => .models
   | _ => .api
 
 def FaultKind.code : FaultKind → String
@@ -124,12 +142,34 @@ def FaultKind.code : FaultKind → String
   | .securitySchemeUndefined | .securityScopeInvalid | .securityScopeUndeclared => "O4"
   | .responseCodeInvalid | .successResponseMissing => "O5" | .exampleInvalid => "O6"
   | .opAnchorUnresolved => "O7"
+  | .mentionUnclassified => "F1"
+  | .factDisagree => "F2"
+  | .quoteMissing => "R0"
+  | .marketplaceValue => "R1"
+  | .marketplaceExample => "R1"
+  | .devexValue => "R2"
+  | .devexExample => "R2"
+  | .paidRandomValue => "R3"
+  | .paidRandomExample => "R3"
+  | .paidRandomApi => "R3"
+  | .maturityAudience => "R4"
+  | .accessValue => "R5"
+  | .accessExample => "R5"
+  | .policyConflict => "R6"
+  | .ageValue => "R7"
+  | .ageGateOffBracket => "R7"
+
+/-- Listings (F1): their rows are readings, published apart from faults (report/readings.*). -/
+def FaultKind.reading : FaultKind → Bool
+  | .mentionUnclassified => true
+  | _ => false
 
 /-- Conjectures (D22): their faults are counterexamples, not defects. -/
 def FaultKind.conjecture : FaultKind → Bool
   | .memberOverride | .serviceCreatable | .serviceSubclassed | .deprecatedTypeLiveMember => true
   | .orphanPage | .prevNextNotMutual | .navTitleDuplicate => true
   | .securityScopeUndeclared | .successResponseMissing => true
+  | .maturityAudience | .ageGateOffBracket => true
   | _ => false
 
 def FaultKind.label : FaultKind → String
@@ -166,6 +206,22 @@ def FaultKind.label : FaultKind → String
   | .securityScopeUndeclared => "securityScopeUndeclared" | .responseCodeInvalid => "responseCodeInvalid"
   | .successResponseMissing => "successResponseMissing" | .exampleInvalid => "exampleInvalid"
   | .opAnchorUnresolved => "opAnchorUnresolved"
+  | .mentionUnclassified => "mentionUnclassified"
+  | .factDisagree => "factDisagree"
+  | .quoteMissing => "quoteMissing"
+  | .marketplaceValue => "marketplaceValue"
+  | .marketplaceExample => "marketplaceExample"
+  | .devexValue => "devexValue"
+  | .devexExample => "devexExample"
+  | .paidRandomValue => "paidRandomValue"
+  | .paidRandomExample => "paidRandomExample"
+  | .paidRandomApi => "paidRandomApi"
+  | .maturityAudience => "maturityAudience"
+  | .accessValue => "accessValue"
+  | .accessExample => "accessExample"
+  | .policyConflict => "policyConflict"
+  | .ageValue => "ageValue"
+  | .ageGateOffBracket => "ageGateOffBracket"
 
 inductive Status where
   | untriaged
