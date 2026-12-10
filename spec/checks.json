@@ -1,0 +1,153 @@
+{
+  "$comment": "One entry per check code (MILESTONE.md §5, M12 step 1). `question`: what the check asks, in plain words. `kinds`: each fault kind of the check (the CreatorDocs.Checks function of the same name), with the rule a fault breaks, in one line. `lemmas`: Lean theorems that state what an empty fault list means (or, for the rule models, the model's properties). `model`: the hand-written model file. Mutants are matched by the code prefix of their name (scripts/mutants.js, scripts/mutate.sh). Read by scripts/readme.js, scripts/findings.js and scripts/catalog.js; each fails on a kind of report/summary.json without an entry, or an entry without a kind.",
+  "checks": {
+    "A1": { "question": "Does every class's superclass exist?", "kinds": {
+      "inheritsMissing": "The class inherits from a class that is not defined." } },
+    "A2": { "question": "Is the class hierarchy a tree with a single root?",
+      "lemmas": ["acyclic_of_rankViolation_nil", "Results.Api.classes_acyclic"], "kinds": {
+      "multiParent": "The class lists more than one superclass.",
+      "rankViolation": "The class's rank is not above its superclass's rank, so inheritance could loop.",
+      "extraRoot": "A class other than `Object` has no superclass." } },
+    "A3": { "question": "Does `descendants` list exactly the direct subclasses?", "kinds": {
+      "descendantNotChild": "A class listed under `descendants` does not inherit from this class.",
+      "childNotListed": "A class that inherits from this class is missing from `descendants`." } },
+    "A4": { "question": "Does every type a member uses exist?", "kinds": {
+      "typeUnresolved": "A member's type names no engine type and no primitive of `spec/engine.json`." } },
+    "A5": { "question": "Do the `Deprecated` tag and the deprecation message go together?", "kinds": {
+      "deprecatedNoMessage": "Tagged `Deprecated` without a `deprecation_message`.",
+      "messageNotDeprecated": "Has a `deprecation_message` but no `Deprecated` tag." } },
+    "A6": { "question": "Do member names carry their owner's prefix?", "kinds": {
+      "memberPrefix": "A member's name lacks its owner's prefix (`.` or `:` by kind; enum items, globals and math operations are unprefixed)." } },
+    "A7": { "question": "Are member names unique per type, and does any class redefine an inherited member?", "kinds": {
+      "duplicateMember": "The same member is defined twice in its file.",
+      "memberOverride": "A class redefines a member of one of its superclasses (conjecture: no class does)." } },
+    "A8": { "question": "Are enum items unique?", "kinds": {
+      "duplicateItemName": "Two items of one enum share a name.",
+      "duplicateItemValue": "Two items of one enum share a value." } },
+    "A9": { "question": "Does every type and member have a summary?", "kinds": {
+      "emptySummary": "The `summary` is empty." } },
+    "A10": { "question": "Is each file named after the type it declares?", "kinds": {
+      "fileNameMismatch": "The declared `name` differs from the file name." } },
+    "A11": { "question": "Do tags, security levels and other enumerated values lie in Roblox's own JSON schemas?", "kinds": {
+      "schemaValueInvalid": "A value at a closed `enum` of the schema is not one of its allowed values." } },
+    "A12": { "question": "Do deprecation messages point to APIs that exist and are not deprecated themselves?", "kinds": {
+      "deprecationRefUnresolved": "The deprecation message names an API that is not defined.",
+      "deprecationRefDeprecated": "The deprecation message points to a replacement that is itself deprecated." } },
+    "A13": { "question": "Do inline API references in the engine reference resolve?", "kinds": {
+      "refUnresolved": "An inline reference in the engine reference names no defined API." } },
+    "A14": { "question": "Do services and deprecated types behave as one would expect? (conjectures)", "kinds": {
+      "serviceCreatable": "A service is creatable with `Instance.new` (conjecture: services are not).",
+      "serviceSubclassed": "A class inherits from a service (conjecture: none does).",
+      "deprecatedTypeLiveMember": "A deprecated type has a member that is not deprecated (conjecture: none has)." } },
+    "P1": { "question": "Do inline API references on pages resolve?",
+      "lemmas": ["mem_pageRefUnresolved", "Results.Pages.pageRefUnresolved_all"], "kinds": {
+      "pageRefUnresolved": "An inline API reference on a page names no defined API." } },
+    "P2": { "question": "Do pages mention deprecated APIs only where they discuss deprecation?", "kinds": {
+      "pageRefDeprecated": "A page refers to a deprecated API outside a deprecation context." } },
+    "P3": { "question": "Does `GetService(\"X\")` name a service?", "kinds": {
+      "getServiceNotService": "`GetService` or `FindService` names a class that is not a service." } },
+    "P4": { "question": "Does `Instance.new(\"X\")` name a class that can be created?", "kinds": {
+      "instanceNewNotCreatable": "`Instance.new` names a class that is undefined or tagged `NotCreatable`." } },
+    "P5": { "question": "Do enums used in code exist?",
+      "lemmas": ["Results.Pages.enumUnresolved_all"], "kinds": {
+      "enumUnresolved": "Code uses an enum or enum item that does not exist." } },
+    "P6": { "question": "Do members used in code exist on their receiver's type?", "kinds": {
+      "codeMemberUnresolved": "Code calls a member that the receiver's class does not have." } },
+    "P7": { "question": "Does code avoid deprecated APIs?", "kinds": {
+      "codeDeprecated": "Code uses a deprecated API." } },
+    "S1": { "question": "Do links resolve?",
+      "lemmas": ["mem_linkUnresolved"], "kinds": {
+      "linkUnresolved": "A link resolves to no file and no route." } },
+    "S2": { "question": "Do link anchors resolve?", "kinds": {
+      "anchorUnresolved": "A link's `#fragment` is no heading or id of its target." } },
+    "S3": { "question": "Do images and other assets exist?", "kinds": {
+      "assetMissing": "An image or media file that is not in the repository." } },
+    "S4": { "question": "Do imports resolve, without cycles?",
+      "lemmas": ["imports_acyclic", "Results.Site.imports_acyclic"], "kinds": {
+      "importMissing": "An import names a file that does not exist.",
+      "importCycle": "An import whose rank witness does not grow, so imports could loop." } },
+    "S5": { "question": "Do navigation entries resolve?", "kinds": {
+      "navPathMissing": "A navigation entry's path is no page and no route.",
+      "navSourceMissing": "A navigation entry's `source:` file does not exist.",
+      "navFileMissing": "A navigation file names another navigation file that does not exist." } },
+    "S6": { "question": "Is every page in the navigation? (conjecture)", "kinds": {
+      "orphanPage": "A page or engine reference file that no navigation entry reaches (conjecture: none)." } },
+    "S7": { "question": "Do `prev`/`next` links exist, match each other and avoid loops?",
+      "lemmas": ["sequence_acyclic"], "kinds": {
+      "prevNextMissing": "A `prev:`/`next:` link to a page that does not exist.",
+      "prevNextNotMutual": "A page's `next:` does not name it as `prev:` in return, or the reverse (conjecture: they always match).",
+      "sequenceCycle": "Following `next:` from this page returns to it." } },
+    "S8": { "question": "Is the front matter present, known and well typed?", "kinds": {
+      "titleMissing": "The page has no front-matter `title`.",
+      "descriptionMissing": "The page has no front-matter `description`.",
+      "fmKeyUnknown": "A front-matter key that `spec/site.json` does not list.",
+      "fmTypeInvalid": "A front-matter value of the wrong type." } },
+    "S9": { "question": "Are sibling navigation titles unique? (conjecture)", "kinds": {
+      "navTitleDuplicate": "Two entries under one navigation parent share a title (conjecture: none do)." } },
+    "O0": { "question": "Are the OpenAPI versions supported?", "kinds": {
+      "specVersionUnsupported": "An OpenAPI document declares a version that `spec/cloud.json` does not list." } },
+    "O1": { "question": "Do `$ref`s resolve to the right kind of component?",
+      "lemmas": ["specRefUnresolved_nil", "Results.Cloud.refs_resolve"], "kinds": {
+      "specRefUnresolved": "A `$ref` names no defined component.",
+      "specRefKindMismatch": "A `$ref` names a component of a kind its position does not allow." } },
+    "O2": { "question": "Are operation ids unique and consistent, and do tag orderings match?", "kinds": {
+      "operationIdDuplicate": "Two operations of one document share an `operationId`.",
+      "operationIdConflict": "One `operationId` names different operations in different documents.",
+      "tagOrderingMismatch": "A tag's ordering lists an operation it does not have, or misses one it has." } },
+    "O3": { "question": "Are a path's template parameters exactly its declared path parameters?",
+      "lemmas": ["pathParams_match"], "kinds": {
+      "pathParamUndeclared": "A path template parameter that the operation does not declare `in: path`.",
+      "pathParamUnused": "A declared `in: path` parameter that is not in the path template." } },
+    "O4": { "question": "Are security schemes and scopes defined and declared?", "kinds": {
+      "securitySchemeUndefined": "A security requirement names a scheme that is not defined.",
+      "securityScopeInvalid": "Scopes listed for a security scheme that is not OAuth 2 (OpenAPI 3.0: must be empty).",
+      "securityScopeUndeclared": "An OAuth 2 scope that the scheme's flows do not declare (conjecture: all are declared)." } },
+    "O5": { "question": "Are response codes valid, and does every operation have a success response?", "kinds": {
+      "responseCodeInvalid": "A response code that is not a valid HTTP status code or range.",
+      "successResponseMissing": "An operation without a 2xx response (conjecture: every operation has one)." } },
+    "O6": { "question": "Do examples and defaults conform to their schemas?", "kinds": {
+      "exampleInvalid": "An example or default value that does not conform to its schema." } },
+    "O7": { "question": "Do links to Open Cloud operations resolve?", "kinds": {
+      "opAnchorUnresolved": "A link to an Open Cloud operation anchor that the reference does not generate." } },
+    "F1": { "question": "Is every number on the pages classified by a rule, or listed?", "kinds": {
+      "mentionUnclassified": "A numeric mention that no rule of `spec/facts.json` classifies (a reading, not a fault)." } },
+    "F2": { "question": "Does a repeated fact have one value across a page?",
+      "lemmas": ["Results.Facts.facts_agree"], "kinds": {
+      "factDisagree": "A mention gives a subject a value other than its first mention on the page." } },
+    "R0": { "question": "Is each sentence a model transcribes still on its page?", "kinds": {
+      "quoteMissing": "A quote that a model transcribes is not on the page it cites." } },
+    "R1": { "question": "Do the pages agree with the Marketplace fee and commission model?",
+      "model": "CreatorDocs/Models/Marketplace.lean",
+      "lemmas": ["splits_total", "payout_mono_price", "payout_mono_pct", "payout_le", "split_payouts_le", "progressive_monotone"], "kinds": {
+      "marketplaceValue": "A page states a fee or commission that differs from the model's.",
+      "marketplaceExample": "A worked example whose numbers the model rejects." } },
+    "R2": { "question": "Do the pages agree with the Developer Exchange model?",
+      "model": "CreatorDocs/Models/DevEx.lean",
+      "lemmas": ["rates_ordered", "eligible_mono", "us18_age_eligible"], "kinds": {
+      "devexValue": "A page states a rate or threshold that differs from the model's.",
+      "devexExample": "A worked example whose numbers the model rejects." } },
+    "R3": { "question": "Do the pages and the API agree with the paid random items policy?",
+      "model": "CreatorDocs/Models/PaidRandom.lean",
+      "lemmas": ["treatments_comply"], "kinds": {
+      "paidRandomValue": "A page states a value that differs from the model's.",
+      "paidRandomExample": "An example that the model rejects.",
+      "paidRandomApi": "An API the policy requires is undefined, deprecated or lacks a documented field." } },
+    "R4": { "question": "Is the content-maturity rating consistent with the ages each rating reaches?",
+      "model": "CreatorDocs/Models/Maturity.lean",
+      "lemmas": ["rating_attained", "rating_ge", "rating_le", "rating_mono", "records_spec"], "kinds": {
+      "maturityAudience": "A more mature rating reaches an age that a less mature rating does not (conjecture: it never does)." } },
+    "R5": { "question": "Do the pages agree with the Paid Access, subscription and payout models?",
+      "model": "CreatorDocs/Models/Access.lean",
+      "lemmas": ["experience_split", "paidAccess_range", "localShare_monotone", "subscription_local_ge", "regionalBounds_le", "audienceExpansion_le", "privateServerPayout_mono"], "kinds": {
+      "accessValue": "A page states a split, price or payout that differs from the model's.",
+      "accessExample": "A worked example that contradicts the Paid Access model (R5)." } },
+    "R6": { "question": "Does the Marketplace category policy give each item exactly one category?",
+      "model": "CreatorDocs/Models/Policy.lean", "kinds": {
+      "policyConflict": "An item that one rule permits in a category while others forbid it, or that no category allows." } },
+    "R7": { "question": "Do the pages agree with the age-gate model?",
+      "model": "CreatorDocs/Models/Age.lean",
+      "lemmas": ["brackets_contiguous", "accountType_total", "accountType_restricted"], "kinds": {
+      "ageValue": "A page states an age threshold that differs from the model's.",
+      "ageGateOffBracket": "A feature's minimum age is not an account-type boundary (conjecture: every age gate is one)." } }
+  }
+}

@@ -16,34 +16,8 @@ const rows = fs.readFileSync(path.join(root, 'report', 'faults.jsonl'), 'utf8').
 const commit = summary.creatorDocsCommit;
 const n = x => x.toLocaleString('en-US');
 
-// What each rule asserts, as one line (MILESTONE.md §5; report/SCHEMA.md describes the columns).
-const RULE = {
-  typeUnresolved: 'A member\'s type names no engine type and no primitive of `spec/engine.json`.',
-  deprecatedNoMessage: 'Tagged `Deprecated` without a `deprecation_message`.',
-  messageNotDeprecated: 'Has a `deprecation_message` but no `Deprecated` tag.',
-  duplicateMember: 'The same member is defined twice in its file.',
-  emptySummary: 'The `summary` is empty.',
-  deprecationRefDeprecated: 'The deprecation message points to a replacement that is itself deprecated.',
-  refUnresolved: 'An inline reference in the engine reference names no defined API.',
-  pageRefUnresolved: 'An inline API reference on a page names no defined API.',
-  pageRefDeprecated: 'A page refers to a deprecated API outside a deprecation context.',
-  enumUnresolved: 'Code uses an enum or enum item that does not exist.',
-  codeMemberUnresolved: 'Code calls a member that the receiver\'s class does not have.',
-  codeDeprecated: 'Code uses a deprecated API.',
-  linkUnresolved: 'A link resolves to no file and no route.',
-  anchorUnresolved: 'A link\'s `#fragment` is no heading or id of its target.',
-  assetMissing: 'An image or media file that is not in the repository.',
-  prevNextMissing: 'A `prev:`/`next:` link to a page that does not exist.',
-  sequenceCycle: 'Following `next:` from this page returns to it.',
-  descriptionMissing: 'The page has no front-matter `description`.',
-  titleMissing: 'The page has no front-matter `title`.',
-  opAnchorUnresolved: 'A link to an Open Cloud operation anchor that the reference does not generate.',
-  pathParamUndeclared: 'A path template parameter that the operation does not declare `in: path`.',
-  pathParamUnused: 'A declared `in: path` parameter that is not in the path template.',
-  securityScopeInvalid: 'Scopes listed for a security scheme that is not OAuth 2 (OpenAPI 3.0: must be empty).',
-  exampleInvalid: 'An example or default value that does not conform to its schema.',
-  accessExample: 'A worked example that contradicts the Paid Access model (R5).',
-};
+// What each rule asserts, as one line (spec/checks.json).
+const cat = require('./lib/checks.js').load(root);
 
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 const dirOf = { class: 'classes', enum: 'enums', datatype: 'datatypes', global: 'globals', library: 'libraries' };
@@ -101,7 +75,7 @@ for (const fam of famOrder) {
     out.push('');
     out.push(`### ${c.code} \`${c.kind}\` (${n(rs.length)})`);
     out.push('');
-    if (RULE[c.kind]) { out.push(RULE[c.kind]); out.push(''); }
+    out.push(cat.rule(c.kind)); out.push('');
     out.push('| file | line | subject | target | theorem |');
     out.push('|---|---:|---|---|---|');
     for (const r of rs) {

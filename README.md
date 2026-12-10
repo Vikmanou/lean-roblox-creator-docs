@@ -50,56 +50,56 @@ counterexamples, and they are not counted as defects.
 Records are what a check runs over: engine types or classes, pages and engine files with code, site files, navigation files, OpenAPI documents, numeric mentions, worked examples, quotes and model entries ([`report/SCHEMA.md`](report/SCHEMA.md), `subjects`). When the kinds of one check run over different records, each count is shown.
 
 <!-- gen:checks -->
-| code | what is checked | records checked | faults | defects | by design | counterexamples |
+| code | question | records checked | faults | defects | by design | counterexamples |
 |---|---|---:|---:|---:|---:|---:|
-| A1 | every class's superclass is defined | 647 | 0 | 0 | 0 | 0 |
-| A2 | inheritance is acyclic and has one root | 647 | 0 | 0 | 0 | 0 |
-| A3 | `descendants` lists exactly the direct subclasses | 647 | 0 | 0 | 0 | 0 |
-| A4 | every type reference resolves | 1,228 | 252 | 252 | 0 | 0 |
-| A5 | the `Deprecated` tag goes with a deprecation message, and only with one | 1,228 | 388 | 388 | 0 | 0 |
-| A6 | member names carry their owner's prefix | 1,228 | 0 | 0 | 0 | 0 |
-| A7 | member names are unique per type; overrides (conjecture) | 1,228 | 22 | 2 | 0 | 20 |
-| A8 | enum items are unique by name and by value | 1,228 | 0 | 0 | 0 | 0 |
-| A9 | summaries are not empty | 1,228 | 166 | 166 | 0 | 0 |
-| A10 | the file name is the declared name | 1,228 | 2 | 0 | 2 | 0 |
-| A11 | values lie in the enums of Roblox's own JSON schemas | 1,228 | 0 | 0 | 0 | 0 |
-| A12 | deprecation messages point to defined APIs that are not deprecated | 1,228 | 42 | 24 | 18 | 0 |
-| A13 | inline API references in the engine reference resolve | 1,228 | 114 | 114 | 0 | 0 |
-| A14 | services and deprecated types (conjectures) | 647 / 1,228 | 124 | 0 | 0 | 124 |
-| P1 | inline API references on pages resolve | 1,123 | 122 | 121 | 1 | 0 |
-| P2 | pages refer to deprecated APIs only where they discuss deprecation | 1,123 | 45 | 28 | 17 | 0 |
-| P3 | `GetService("X")` names a service | 1,123 | 0 | 0 | 0 | 0 |
-| P4 | `Instance.new("X")` names a creatable class | 1,123 | 0 | 0 | 0 | 0 |
-| P5 | `Enum.A.B` in code exists | 1,123 | 1 | 1 | 0 | 0 |
-| P6 | member uses on receivers of known type exist | 1,123 | 1 | 1 | 0 | 0 |
-| P7 | code uses no deprecated API | 1,123 | 16 | 15 | 1 | 0 |
-| S1 | links resolve | 2,280 | 39 | 35 | 4 | 0 |
-| S2 | link anchors resolve | 2,280 | 87 | 83 | 4 | 0 |
-| S3 | images and assets exist | 2,280 | 13 | 10 | 3 | 0 |
-| S4 | imports resolve and do not form a cycle | 2,280 | 0 | 0 | 0 | 0 |
-| S5 | navigation entries resolve | 31 | 8 | 0 | 8 | 0 |
-| S6 | every page is in the navigation (conjecture) | 2,280 | 139 | 0 | 0 | 139 |
-| S7 | `prev`/`next` exist, are mutual (conjecture) and do not loop | 2,280 | 91 | 31 | 0 | 60 |
-| S8 | front matter is present, known and well typed | 2,280 | 6 | 2 | 4 | 0 |
-| S9 | sibling navigation titles are unique (conjecture) | 31 | 10 | 0 | 0 | 10 |
-| O0 | OpenAPI versions are supported | 13 | 0 | 0 | 0 | 0 |
-| O1 | `$ref`s resolve to a component of the expected kind | 13 | 0 | 0 | 0 | 0 |
-| O2 | operation ids are unique and consistent; tag orderings match | 13 | 0 | 0 | 0 | 0 |
-| O3 | path template parameters are exactly the declared ones | 13 | 4 | 4 | 0 | 0 |
-| O4 | security schemes and scopes are defined and declared | 13 | 275 | 34 | 0 | 241 |
-| O5 | response codes are valid; a success response exists (conjecture) | 13 | 4 | 0 | 0 | 4 |
-| O6 | examples and defaults conform to their schemas | 13 | 29 | 29 | 0 | 0 |
-| O7 | links to operation anchors resolve | 2,280 | 7 | 7 | 0 | 0 |
-| F1 | every numeric mention is classified, or listed as a reading | 2,095 | 1,854 readings | 0 | 0 | 0 |
-| F2 | a repeated fact has one value across a page | 2,095 | 0 | 0 | 0 | 0 |
-| R0 | each model's source quote is on its page | 23 | 0 | 0 | 0 | 0 |
-| R1 | Marketplace fees and commissions | 2,095 / 70 | 0 | 0 | 0 | 0 |
-| R2 | Developer Exchange rates and eligibility | 2,095 / 70 | 0 | 0 | 0 | 0 |
-| R3 | paid random items | 2,095 / 70 / 1 | 0 | 0 | 0 | 0 |
-| R4 | the content-maturity questionnaire | 6 | 4 | 0 | 0 | 4 |
-| R5 | Paid Access, subscriptions, regional pricing and payouts | 2,095 / 70 | 1 | 1 | 0 | 0 |
-| R6 | the Marketplace category policy | 10 | 2 | 0 | 2 | 0 |
-| R7 | age-gated features | 2,095 / 9 | 4 | 0 | 0 | 4 |
+| A1 | Does every class's superclass exist? | 647 | 0 | 0 | 0 | 0 |
+| A2 | Is the class hierarchy a tree with a single root? | 647 | 0 | 0 | 0 | 0 |
+| A3 | Does `descendants` list exactly the direct subclasses? | 647 | 0 | 0 | 0 | 0 |
+| A4 | Does every type a member uses exist? | 1,228 | 252 | 252 | 0 | 0 |
+| A5 | Do the `Deprecated` tag and the deprecation message go together? | 1,228 | 388 | 388 | 0 | 0 |
+| A6 | Do member names carry their owner's prefix? | 1,228 | 0 | 0 | 0 | 0 |
+| A7 | Are member names unique per type, and does any class redefine an inherited member? | 1,228 | 22 | 2 | 0 | 20 |
+| A8 | Are enum items unique? | 1,228 | 0 | 0 | 0 | 0 |
+| A9 | Does every type and member have a summary? | 1,228 | 166 | 166 | 0 | 0 |
+| A10 | Is each file named after the type it declares? | 1,228 | 2 | 0 | 2 | 0 |
+| A11 | Do tags, security levels and other enumerated values lie in Roblox's own JSON schemas? | 1,228 | 0 | 0 | 0 | 0 |
+| A12 | Do deprecation messages point to APIs that exist and are not deprecated themselves? | 1,228 | 42 | 24 | 18 | 0 |
+| A13 | Do inline API references in the engine reference resolve? | 1,228 | 114 | 114 | 0 | 0 |
+| A14 | Do services and deprecated types behave as one would expect? (conjectures) | 647 / 1,228 | 124 | 0 | 0 | 124 |
+| P1 | Do inline API references on pages resolve? | 1,123 | 122 | 121 | 1 | 0 |
+| P2 | Do pages mention deprecated APIs only where they discuss deprecation? | 1,123 | 45 | 28 | 17 | 0 |
+| P3 | Does `GetService("X")` name a service? | 1,123 | 0 | 0 | 0 | 0 |
+| P4 | Does `Instance.new("X")` name a class that can be created? | 1,123 | 0 | 0 | 0 | 0 |
+| P5 | Do enums used in code exist? | 1,123 | 1 | 1 | 0 | 0 |
+| P6 | Do members used in code exist on their receiver's type? | 1,123 | 1 | 1 | 0 | 0 |
+| P7 | Does code avoid deprecated APIs? | 1,123 | 16 | 15 | 1 | 0 |
+| S1 | Do links resolve? | 2,280 | 39 | 35 | 4 | 0 |
+| S2 | Do link anchors resolve? | 2,280 | 87 | 83 | 4 | 0 |
+| S3 | Do images and other assets exist? | 2,280 | 13 | 10 | 3 | 0 |
+| S4 | Do imports resolve, without cycles? | 2,280 | 0 | 0 | 0 | 0 |
+| S5 | Do navigation entries resolve? | 31 | 8 | 0 | 8 | 0 |
+| S6 | Is every page in the navigation? (conjecture) | 2,280 | 139 | 0 | 0 | 139 |
+| S7 | Do `prev`/`next` links exist, match each other and avoid loops? | 2,280 | 91 | 31 | 0 | 60 |
+| S8 | Is the front matter present, known and well typed? | 2,280 | 6 | 2 | 4 | 0 |
+| S9 | Are sibling navigation titles unique? (conjecture) | 31 | 10 | 0 | 0 | 10 |
+| O0 | Are the OpenAPI versions supported? | 13 | 0 | 0 | 0 | 0 |
+| O1 | Do `$ref`s resolve to the right kind of component? | 13 | 0 | 0 | 0 | 0 |
+| O2 | Are operation ids unique and consistent, and do tag orderings match? | 13 | 0 | 0 | 0 | 0 |
+| O3 | Are a path's template parameters exactly its declared path parameters? | 13 | 4 | 4 | 0 | 0 |
+| O4 | Are security schemes and scopes defined and declared? | 13 | 275 | 34 | 0 | 241 |
+| O5 | Are response codes valid, and does every operation have a success response? | 13 | 4 | 0 | 0 | 4 |
+| O6 | Do examples and defaults conform to their schemas? | 13 | 29 | 29 | 0 | 0 |
+| O7 | Do links to Open Cloud operations resolve? | 2,280 | 7 | 7 | 0 | 0 |
+| F1 | Is every number on the pages classified by a rule, or listed? | 2,095 | 1,854 readings | 0 | 0 | 0 |
+| F2 | Does a repeated fact have one value across a page? | 2,095 | 0 | 0 | 0 | 0 |
+| R0 | Is each sentence a model transcribes still on its page? | 23 | 0 | 0 | 0 | 0 |
+| R1 | Do the pages agree with the Marketplace fee and commission model? | 2,095 / 70 | 0 | 0 | 0 | 0 |
+| R2 | Do the pages agree with the Developer Exchange model? | 2,095 / 70 | 0 | 0 | 0 | 0 |
+| R3 | Do the pages and the API agree with the paid random items policy? | 2,095 / 70 / 1 | 0 | 0 | 0 | 0 |
+| R4 | Is the content-maturity rating consistent with the ages each rating reaches? | 6 | 4 | 0 | 0 | 4 |
+| R5 | Do the pages agree with the Paid Access, subscription and payout models? | 2,095 / 70 | 1 | 1 | 0 | 0 |
+| R6 | Does the Marketplace category policy give each item exactly one category? | 10 | 2 | 0 | 2 | 0 |
+| R7 | Do the pages agree with the age-gate model? | 2,095 / 9 | 4 | 0 | 0 | 4 |
 <!-- /gen:checks -->
 
 </details>
