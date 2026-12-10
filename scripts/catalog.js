@@ -16,7 +16,7 @@ const theorems = cat.theorems();
 const n = x => x.toLocaleString('en-US');
 const F = 'docs/checks.md';
 const rel = to => path.posix.relative('docs', to);
-const code = s => '`' + String(s).replace(/\|/g, '\\|') + '`';
+const { code } = require('./lib/checks.js').md;
 const leanLink = (name, at) => `[${code(name)}](${rel(at.file)}#L${at.line})`;
 
 const FAMILY = {

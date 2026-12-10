@@ -28,14 +28,7 @@ const n = x => x.toLocaleString('en-US');
 const plural = (k, one, many = one + 's') => `${n(k)} ${k === 1 ? one : many}`;
 
 // ---- Markdown helpers
-const cell = s => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
-const code = s => {
-  s = String(s);
-  if (!s) return '';
-  const ticks = '`'.repeat(Math.max(0, ...(s.match(/`+/g) || []).map(t => t.length)) + 1);
-  const pad = /^`|`$/.test(s) ? ' ' : '';
-  return cell(`${ticks}${pad}${s}${pad}${ticks}`);
-};
+const { cell, code } = require('./lib/checks.js').md;
 const anchor = s => s.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
 const STATUS = { defect: 'defect', byDesign: 'by design', counterexample: 'counterexample' };
 const STATUS_ORDER = { defect: 0, byDesign: 1, counterexample: 2 };
@@ -111,6 +104,8 @@ const conj = Object.fromEntries(summary.checks.map(s => [s.kind, s.conjecture]))
 const outDir = path.join(root, 'findings');
 fs.rmSync(outDir, { recursive: true, force: true });
 const written = [];
+// Rows written to each view, to check that every row appears once in each.
+const shown = { pages: 0, checks: 0, models: 0 };
 function write(relPath, lines) {
   const p = path.join(root, relPath);
   fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -146,6 +141,7 @@ for (const [page, rs] of [...pages].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
       out.push(`| line |${hasEntity ? ' entity |' : ''} points at | status | proved by |`);
       out.push(`|---:|${hasEntity ? '---|' : ''}---|---|---|`);
       for (const r of kr) {
+        shown.pages++;
         out.push(`| ${lineLink(r)} |${hasEntity ? ` ${code(r.entity ?? '')} |` : ''} ${code(r.target)} | ${STATUS[r.status]} | ${theoremLink(f, r)} |`);
       }
       out.push('');
@@ -181,6 +177,7 @@ for (const codeId of cat.codes) {
       out.push(`## ${kindHeading(k.kind, k.conjecture)}`, '', cat.rule(k.kind), '');
       out.push('| file | line | entity | points at | status | proved by |', '|---|---:|---|---|---|---|');
       for (const r of kr) {
+        shown.checks++;
         const fileCell = r.page ? `[${cell(r.file.replace(/^content\/en-us\//, ''))}](${rel(f, 'findings/pages/' + r.page)})` : '';
         out.push(`| ${fileCell} | ${lineLink(r)} | ${code(r.entity ?? '')} | ${code(r.target)} | ${STATUS[r.status]} | ${theoremLink(f, r)} |`);
       }
@@ -228,7 +225,13 @@ for (const codeId of cat.codes) {
   }
   const allDirs = new Set(tree.keys());
   for (const d of [...allDirs]) { const s = d.split('/'); for (let i = 1; i < s.length; i++) allDirs.add(s.slice(0, i).join('/')); }
-  const dirs = [...allDirs].sort();
+  // By path segment, so that `a/b/c` follows `a/b` and not `a/b-x`.
+  const segCmp = (x, y) => {
+    const a = x.split('/'), b = y.split('/');
+    for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+    return a.length - b.length;
+  };
+  const dirs = [...allDirs].sort(segCmp);
   const top = d => d.split('/')[0];
   const under = d => [...tree].filter(([k]) => k === d || k.startsWith(d + '/')).flatMap(([, ps]) => ps);
   for (const area of [...new Set(dirs.map(top))]) {
@@ -251,6 +254,7 @@ for (const codeId of cat.codes) {
       'These rows concern a Lean model of a policy page, not a line of the documentation.', '',
       '| check | kind | subject | points at | status | proved by |', '|---|---|---|---|---|---|');
     for (const r of loose.sort(order)) {
+      shown.models++;
       out.push(`| [${r.code}](checks/${r.code}.md) | ${code(r.kind)} | ${code(r.subject)} | ${code(r.target)} | ${STATUS[r.status]} | ${theoremLink(f, r)} |`);
     }
     out.push('');
@@ -300,9 +304,14 @@ for (const codeId of cat.codes) {
 }
 
 // ---- Every row once per view.
-const onPages = [...pages.values()].reduce((a, rs) => a + rs.length, 0);
 const loose = all.filter(r => !r.page).length;
-if (onPages + loose !== rows.length || all.length !== summary.totalFaults) {
-  throw new Error(`findings: ${onPages} rows on pages + ${loose} without a file != ${rows.length} rows`);
-}
+const c = counts(all);
+const problems = [
+  shown.pages + shown.models !== rows.length && `${shown.pages} rows on pages + ${shown.models} on the models table != ${rows.length}`,
+  shown.checks !== rows.length && `${shown.checks} rows on check pages != ${rows.length}`,
+  rows.length !== summary.totalFaults && `${rows.length} rows != totalFaults ${summary.totalFaults}`,
+  (c.defect !== summary.defects || c.byDesign !== summary.byDesign || c.counterexample !== summary.counterexamples) &&
+    `status counts ${JSON.stringify(c)} differ from summary.json`,
+].filter(Boolean);
+if (problems.length) throw new Error('findings: ' + problems.join('; '));
 console.log(`findings: ${rows.length} rows; ${pages.size} pages, ${cat.codes.length} checks; ${loose} rows without a file`);

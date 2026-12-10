@@ -1,12 +1,14 @@
 // The check catalogue (spec/checks.json) joined with report/summary.json and the Lean sources
 // (MILESTONE.md M12). Used by the generators of README.md, FINDINGS.md, findings/ and docs/.
 // It fails when the two disagree: a kind of summary.json without an entry, an entry without a
-// kind, a kind without its `def` in CreatorDocs/Checks, or a lemma that no Lean file declares.
+// kind, a kind without exactly one `def` in CreatorDocs/Checks, a lemma that names no declaration
+// (or, by its short name, more than one), or a check without a mutant.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 function walk(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) walk(p, out); else if (e.name.endsWith('.lean')) out.push(p);
@@ -14,14 +16,27 @@ function walk(dir, out = []) {
   return out;
 }
 
-// First line (1-based) of `re` in each file, as { file (repo-relative, `/`), line }.
-function findDecl(root, files, re) {
+// Every `def`/`theorem`/`lemma`/`abbrev` of the given files: full name (with the enclosing
+// namespaces) → { file (repo-relative, `/`), line }. Attributes and modifiers before the keyword
+// are allowed; `section … end` and `namespace … end` are tracked on one stack.
+const DECL = /^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec)\s+)*(def|theorem|lemma|abbrev)\s+([^\s(:{[]+)/;
+function declarations(root, files) {
+  const at = new Map();
   for (const f of files) {
-    const lines = fs.readFileSync(f, 'utf8').split(/\r?\n/);
-    const i = lines.findIndex(l => re.test(l));
-    if (i >= 0) return { file: path.relative(root, f).split(path.sep).join('/'), line: i + 1 };
+    const rel = path.relative(root, f).split(path.sep).join('/');
+    const stack = [];
+    fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
+      let m;
+      if ((m = /^namespace\s+(\S+)/.exec(l))) stack.push({ ns: m[1] });
+      else if (/^(?:noncomputable\s+)?section\b/.test(l)) stack.push({ ns: null });
+      else if (/^end\b/.test(l)) stack.pop();
+      else if ((m = DECL.exec(l))) {
+        const name = [...stack.filter(s => s.ns).map(s => s.ns), m[2]].join('.');
+        if (!at.has(name)) at.set(name, { file: rel, line: i + 1, kind: m[1] });
+      }
+    });
   }
-  return null;
+  return at;
 }
 
 function load(root) {
@@ -39,29 +54,33 @@ function load(root) {
   const inSummary = new Set(summary.checks.map(s => s.kind));
   for (const [k, code] of Object.entries(kindOf)) if (!inSummary.has(k)) errors.push(`spec/checks.json ${code} ${k} is no kind of summary.json`);
 
-  // Lean declarations.
-  const checkFiles = walk(path.join(root, 'CreatorDocs', 'Checks'));
-  const leanFiles = [...walk(path.join(root, 'CreatorDocs')), ...walk(path.join(root, 'Results')).filter(f => f.endsWith('Corpus.lean'))];
-  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Lean declarations: the hand-written library, and the generated theorems.
+  const handDecls = declarations(root, walk(path.join(root, 'CreatorDocs')));
+  const resultDecls = declarations(root, walk(path.join(root, 'Results')));
+  const byShort = (decls, short, pred = () => true) =>
+    [...decls].filter(([name, d]) => name.split('.').pop() === short && pred(d));
   const defOf = {};
   for (const k of Object.keys(kindOf)) {
-    const d = findDecl(root, checkFiles, new RegExp(`^def ${esc(k)}\\b`));
-    if (d) defOf[k] = d; else errors.push(`no \`def ${k}\` in CreatorDocs/Checks`);
+    const hits = byShort(handDecls, k, d => d.kind === 'def' && d.file.startsWith('CreatorDocs/Checks/'));
+    if (hits.length === 1) defOf[k] = hits[0][1];
+    else errors.push(`${hits.length} \`def ${k}\` in CreatorDocs/Checks (need exactly one)`);
   }
   const lemmaOf = {};
   for (const [code, c] of Object.entries(spec)) for (const name of c.lemmas || []) {
-    const short = name.split('.').pop();
-    const pool = name.startsWith('Results.')
-      ? leanFiles.filter(f => f.includes(path.join('Results', name.split('.')[1]) + path.sep))
-      : leanFiles;
-    const d = findDecl(root, pool, new RegExp(`^(?:theorem|lemma) (?:[\\w.]*\\.)?${esc(short)}\\b`));
-    if (d) lemmaOf[name] = d; else errors.push(`${code}: lemma ${name} is declared in no Lean file`);
+    if (name.includes('.')) {
+      const d = resultDecls.get(name) || handDecls.get(name);
+      if (d) lemmaOf[name] = d; else errors.push(`${code}: lemma ${name} is declared nowhere`);
+    } else {
+      const hits = byShort(handDecls, name, d => d.kind === 'theorem' || d.kind === 'lemma');
+      if (hits.length === 1) lemmaOf[name] = hits[0][1];
+      else errors.push(`${code}: lemma ${name} names ${hits.length} declarations in CreatorDocs (need exactly one; qualify it)`);
+    }
   }
   for (const [code, c] of Object.entries(spec)) {
     if (c.model && !fs.existsSync(path.join(root, c.model))) errors.push(`${code}: model ${c.model} does not exist`);
   }
 
-  // Mutants, by the code prefix of their name (`a12-deprecated` → A12).
+  // Mutants, by the code prefix of their name (`a12-deprecated` → A12). Every check needs one.
   const dataMutants = Object.keys(require(path.join(root, 'scripts', 'mutants.js')));
   const sourceMutants = [...fs.readFileSync(path.join(root, 'scripts', 'mutate.sh'), 'utf8').matchAll(/^source_mutant ([\w-]+)/gm)].map(m => m[1]);
   const mutantsOf = {};
@@ -69,6 +88,7 @@ function load(root) {
     const code = m.split('-')[0].toUpperCase();
     if (spec[code]) (mutantsOf[code] ??= []).push(m);
   }
+  for (const code of Object.keys(spec)) if (!mutantsOf[code]?.length) errors.push(`${code} has no mutant in scripts/mutants.js or scripts/mutate.sh`);
 
   if (errors.length) throw new Error('spec/checks.json:\n  ' + errors.join('\n  '));
 
@@ -79,29 +99,28 @@ function load(root) {
   const codes = Object.keys(spec).sort((a, b) =>
     fams.indexOf(familyOf[a]) - fams.indexOf(familyOf[b]) || num(a) - num(b));
 
-  // Every theorem of Results/**.lean: full name (from the enclosing namespaces) → file and line.
-  let theoremAt = null;
-  const theorems = () => {
-    if (theoremAt) return theoremAt;
-    theoremAt = new Map();
-    for (const f of walk(path.join(root, 'Results'))) {
-      const rel = path.relative(root, f).split(path.sep).join('/');
-      const ns = [];
-      fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
-        let m;
-        if ((m = /^namespace (\S+)/.exec(l))) ns.push(m[1]);
-        else if (/^end\b/.test(l)) ns.pop();
-        else if ((m = /^theorem (\S+)/.exec(l))) theoremAt.set([...ns, m[1]].join('.'), { file: rel, line: i + 1 });
-      });
-    }
-    return theoremAt;
-  };
+  // The theorems of Results/: full name → file and line.
+  const theoremMap = new Map([...resultDecls].filter(([, d]) => d.kind === 'theorem'));
 
   return {
-    spec, summary, codes, theorems, familyOf, kindOf, defOf, lemmaOf, mutantsOf,
+    spec, summary, codes, familyOf, kindOf, defOf, lemmaOf, mutantsOf,
+    theorems: () => theoremMap,
     rule: kind => spec[kindOf[kind]].kinds[kind],
     kindsOf: code => summary.checks.filter(s => s.code === code),
   };
 }
 
-module.exports = { load };
+// Markdown helpers shared by the generators.
+// A table cell: `|` must be escaped, even inside a code span.
+const cell = s => String(s).replace(/\|/g, '\\|');
+// A code span that holds any text: a fence longer than any backtick run inside, padded when the
+// text starts or ends with a backtick. Backslashes stay as they are (code spans do not unescape).
+const code = s => {
+  s = String(s);
+  if (!s) return '';
+  const ticks = '`'.repeat(Math.max(0, ...(s.match(/`+/g) || []).map(t => t.length)) + 1);
+  const pad = /^`|`$/.test(s) ? ' ' : '';
+  return cell(`${ticks}${pad}${s}${pad}${ticks}`);
+};
+
+module.exports = { load, md: { cell, code } };

@@ -10,9 +10,14 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const root = path.resolve(process.argv[2] || '.');
-const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '*.md'], { cwd: root, encoding: 'utf8' })
-  .split('\n').filter(f => f && !/^(vendor|verify\/notes)\//.test(f) && !f.includes('node_modules/'))
-  .filter(f => fs.existsSync(path.join(root, f)));
+// Every file git would publish (tracked, or new and not ignored), with the exact case of its
+// path: GitHub paths are case-sensitive even where the local file system is not.
+const published = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' })
+  .split('\0').filter(f => f && fs.existsSync(path.join(root, f)));
+const exists = new Set(published);
+for (const f of published) { const s = f.split('/'); for (let i = 1; i < s.length; i++) exists.add(s.slice(0, i).join('/')); }
+// The submodule's own files are not listed; its path is.
+const files = published.filter(f => f.endsWith('.md') && !/^(vendor|verify\/notes)\//.test(f));
 
 // Text outside fenced code blocks and code spans, line by line (lengths kept).
 function prose(text) {
@@ -65,9 +70,14 @@ for (const f of files) {
       if (/^(https?:|mailto:)/.test(href)) continue;
       count++;
       const [p, frag] = href.split('#');
-      const target = p ? path.resolve(path.dirname(abs), decodeURIComponent(p)) : abs;
       const where = `${f}:${i + 1}: ${href}`;
-      if (!target.startsWith(root) || !fs.existsSync(target)) { bad.push(`${where} (no such file)`); continue; }
+      let decoded;
+      try { decoded = decodeURIComponent(p); } catch { bad.push(`${where} (malformed escape)`); continue; }
+      const target = p ? path.resolve(path.dirname(abs), decoded) : abs;
+      const relTarget = path.relative(root, target).split(path.sep).join('/');
+      if (relTarget.startsWith('..') || !(relTarget === '' || exists.has(relTarget) || /^vendor\//.test(relTarget) && fs.existsSync(target))) {
+        bad.push(`${where} (no such file, or wrong letter case)`); continue;
+      }
       if (frag === undefined || fs.statSync(target).isDirectory()) continue;
       if (target.endsWith('.md')) {
         if (!anchors(target).has(frag)) bad.push(`${where} (no anchor #${frag})`);

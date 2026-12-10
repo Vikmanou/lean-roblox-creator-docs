@@ -22,6 +22,7 @@ const FAMILY = {
 const faultKinds = s.checks.filter(c => !c.reading);
 // Check codes in report order of their family, then by number; questions from spec/checks.json.
 const cat = require('./lib/checks.js').load(root);
+const { cell } = require('./lib/checks.js').md;
 const codes = cat.codes;
 const num = c => +c.slice(1);
 const theorems = s.checks.reduce((a, c) => a + c.shards, 0);
@@ -60,7 +61,7 @@ const blocks = {
       const sum = k => ks.reduce((a, c) => a + (c.reading ? 0 : c[k]), 0);
       const reading = ks.filter(c => c.reading).reduce((a, c) => a + c.faults, 0);
       const faults = reading ? `${n(reading)} readings` : n(sum('faults'));
-      out.push(`| ${code} | ${cat.spec[code].question} | ${recs} | ${faults} | ${n(sum('defect'))} | ${n(sum('byDesign'))} | ${n(sum('counterexample'))} |`);
+      out.push(`| ${code} | ${cell(cat.spec[code].question)} | ${recs} | ${faults} | ${n(sum('defect'))} | ${n(sum('byDesign'))} | ${n(sum('counterexample'))} |`);
     }
     return out.join('\n');
   },
