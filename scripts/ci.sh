@@ -69,6 +69,8 @@ grep -q '"untriaged": 0,' report/summary.json || { echo "untriaged faults in sum
 node tools/independent/witness.js .
 node scripts/findings.js .
 unchanged FINDINGS.md findings
+node scripts/catalog.js .
+unchanged docs/checks.md
 node scripts/readme.js .
 unchanged README.md
 for f in api pages site cloud facts; do node "verify/$f.js" > /dev/null; done

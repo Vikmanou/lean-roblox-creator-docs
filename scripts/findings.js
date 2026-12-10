@@ -78,23 +78,8 @@ const pageOf = file => {
   return rel.endsWith('.md') ? rel : rel + '.md';
 };
 
-// ---- Theorems: full name → file and line, from the namespaces of Results/**.lean.
-const theoremAt = new Map();
-(function scan(dir) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) { scan(p); continue; }
-    if (!e.name.endsWith('.lean')) continue;
-    const rel = path.relative(root, p).split(path.sep).join('/');
-    const ns = [];
-    fs.readFileSync(p, 'utf8').split(/\r?\n/).forEach((l, i) => {
-      let m;
-      if ((m = /^namespace (\S+)/.exec(l))) ns.push(m[1]);
-      else if (/^end\b/.test(l)) ns.pop();
-      else if ((m = /^theorem (\S+)/.exec(l))) theoremAt.set([...ns, m[1]].join('.'), { file: rel, line: i + 1 });
-    });
-  }
-})(path.join(root, 'Results'));
+// ---- Theorems: full name → file and line.
+const theoremAt = cat.theorems();
 
 // ---- Rows, enriched.
 const all = rows.map((r, i) => {

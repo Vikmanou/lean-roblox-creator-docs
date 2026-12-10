@@ -79,8 +79,26 @@ function load(root) {
   const codes = Object.keys(spec).sort((a, b) =>
     fams.indexOf(familyOf[a]) - fams.indexOf(familyOf[b]) || num(a) - num(b));
 
+  // Every theorem of Results/**.lean: full name (from the enclosing namespaces) → file and line.
+  let theoremAt = null;
+  const theorems = () => {
+    if (theoremAt) return theoremAt;
+    theoremAt = new Map();
+    for (const f of walk(path.join(root, 'Results'))) {
+      const rel = path.relative(root, f).split(path.sep).join('/');
+      const ns = [];
+      fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
+        let m;
+        if ((m = /^namespace (\S+)/.exec(l))) ns.push(m[1]);
+        else if (/^end\b/.test(l)) ns.pop();
+        else if ((m = /^theorem (\S+)/.exec(l))) theoremAt.set([...ns, m[1]].join('.'), { file: rel, line: i + 1 });
+      });
+    }
+    return theoremAt;
+  };
+
   return {
-    spec, summary, codes, familyOf, kindOf, defOf, lemmaOf, mutantsOf,
+    spec, summary, codes, theorems, familyOf, kindOf, defOf, lemmaOf, mutantsOf,
     rule: kind => spec[kindOf[kind]].kinds[kind],
     kindsOf: code => summary.checks.filter(s => s.code === code),
   };
