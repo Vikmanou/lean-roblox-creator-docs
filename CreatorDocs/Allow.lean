@@ -60,6 +60,36 @@ def findLegacy : String :=
 def ownExample : String :=
   "The example of the deprecated `DataModel:IsGearTypeAllowed()`, in its own description, passes the deprecated `GearType` items it takes."
 
+/-! M6. S1, S5: routes the live site serves from pages that are not in the open-source repository.
+Each was fetched on 2026-12-09 and returned the named page (HTTP 200, not a redirect to another
+path); upstream's own link check (tools/checks/utils/links.ts) lists `index/index.md`,
+`resources/scripting-libraries.md`, `samples/index.md` and `release-notes/` as closed source. -/
+
+def closedHome : String :=
+  "The docs home page (`/`), closed source: upstream's link check lists `content/en-us/index/index.md` as a closed-source file."
+def closedSamples : String :=
+  "The code samples page (`/samples`, 'Code samples'), closed source: upstream's link check lists `content/en-us/samples/index.md`."
+def closedLibraries : String :=
+  "The scripting libraries page ('Scripting libraries'), closed source: upstream's link check lists `content/en-us/resources/scripting-libraries.md`."
+def closedReleaseNotes : String :=
+  "The engine release notes navigation, closed source: upstream's link check treats `content/en-us/release-notes/` as closed source."
+def closedMonetize : String :=
+  "A monetization landing page served by the live site but not in the repository ('Turn your creativity into income on Roblox', 'Monetize avatar assets', 'Monetize your games'; fetched 2026-12-09)."
+def servedOpenApi : String :=
+  "The download of the full OpenAPI document (`/docs/cloud/openapi.json`), served by the live site from content/en-us/reference/cloud/openapi.json (fetched 2026-12-09)."
+def servedCloudReference : String :=
+  "The Open Cloud reference index ('Cloud API reference'), served by the live site and generated from the OpenAPI documents (fetched 2026-12-09)."
+
+/-! S2, S3: placeholders in the education templates, which educators copy and fill in. -/
+
+def templatePlaceholder : String :=
+  "An education template (`education/edu-templates/`): the placeholder link or image is for the educator who copies the template to replace."
+
+/-! S8: repository READMEs, not site pages. -/
+
+def readme : String :=
+  "A README for contributors to the repository (it explains how the reference files are generated); it has no front matter and is not a page of the site."
+
 def entries : List Entry := [
   { kind := .deprecationRefDeprecated, subject := "class:BevelMesh", target := "class:CylinderMesh", justification := context },
   { kind := .deprecationRefDeprecated, subject := "class:CustomEventReceiver", target := "class:CustomEvent", justification := customEvent },
@@ -99,7 +129,30 @@ def entries : List Entry := [
   { kind := .pageRefDeprecated, subject := "content/en-us/ui/styling/compatibility.md:35", target := "class:GuiObject.BackgroundColor", justification := compatTable },
   { kind := .pageRefDeprecated, subject := "content/en-us/ui/styling/compatibility.md:95", target := "class:GuiObject.Transparency", justification := compatTable },
   { kind := .pageRefDeprecated, subject := "content/en-us/ui/temporary-limits.md:66", target := "class:Chat.FilterStringForPlayerAsync", justification := findLegacy },
-  { kind := .codeDeprecated, subject := "content/en-us/reference/engine/classes/DataModel.yaml:774", target := "enum:GearType.MeleeWeapons", justification := ownExample }
+  { kind := .codeDeprecated, subject := "content/en-us/reference/engine/classes/DataModel.yaml:774", target := "enum:GearType.MeleeWeapons", justification := ownExample },
+  { kind := .linkUnresolved, subject := "content/en-us/cloud/reference/openapi.md:14", target := "content/en-us/cloud/openapi.json", justification := servedOpenApi },
+  { kind := .linkUnresolved, subject := "content/en-us/reference/cloud/README.md:3", target := "content/en-us/cloud/reference", justification := servedCloudReference },
+  { kind := .linkUnresolved, subject := "content/en-us/platform.md:142", target := "content/en-us/monetize", justification := closedMonetize },
+  { kind := .linkUnresolved, subject := "content/en-us/studio/index.md:100", target := "content/en-us/studio/monetize", justification := closedMonetize },
+  { kind := .navFileMissing, subject := "content/common/navigation/engine/reference.yaml:6257", target := "content/common/navigation/engine/releaseNotes.yaml", justification := closedReleaseNotes },
+  { kind := .navPathMissing, subject := "content/common/navigation/avatar/guides.yaml:121", target := "content/en-us/monetize-avatar", justification := closedMonetize },
+  { kind := .navPathMissing, subject := "content/common/navigation/documentation.yaml:16", target := "content/en-us/samples", justification := closedSamples },
+  { kind := .navPathMissing, subject := "content/common/navigation/documentation.yaml:3", target := "content/en-us", justification := closedHome },
+  { kind := .navPathMissing, subject := "content/common/navigation/engine/resources.yaml:4", target := "content/en-us/samples", justification := closedSamples },
+  { kind := .navPathMissing, subject := "content/common/navigation/engine/resources.yaml:45", target := "content/en-us/resources/scripting-libraries", justification := closedLibraries },
+  { kind := .navPathMissing, subject := "content/common/navigation/get-started.yaml:36", target := "content/en-us/monetize", justification := closedMonetize },
+  { kind := .navPathMissing, subject := "content/common/navigation/monetize.yaml:4", target := "content/en-us/monetize-experiences", justification := closedMonetize },
+  { kind := .anchorUnresolved, subject := "content/en-us/education/edu-templates/classroom-collection.md:14", target := "content/en-us/education/edu-templates/classroom-collection.md#placeholder-link", justification := templatePlaceholder },
+  { kind := .anchorUnresolved, subject := "content/en-us/education/edu-templates/classroom-collection.md:23", target := "content/en-us/education/edu-templates/classroom-collection.md#placeholder-link", justification := templatePlaceholder },
+  { kind := .anchorUnresolved, subject := "content/en-us/education/edu-templates/classroom-collection.md:32", target := "content/en-us/education/edu-templates/classroom-collection.md#placeholder-link", justification := templatePlaceholder },
+  { kind := .anchorUnresolved, subject := "content/en-us/education/edu-templates/classroom-collection.md:41", target := "content/en-us/education/edu-templates/classroom-collection.md#placeholder-link", justification := templatePlaceholder },
+  { kind := .assetMissing, subject := "content/en-us/education/edu-templates/classroom-collection.md:6", target := "content/en-us/education/edu-templates/None", justification := templatePlaceholder },
+  { kind := .assetMissing, subject := "content/en-us/education/edu-templates/edu-lesson-plan-template.md:6", target := "content/en-us/assets/misc/Placeholder-1200-275.png", justification := templatePlaceholder },
+  { kind := .assetMissing, subject := "content/en-us/education/edu-templates/series-template.md:6", target := "content/en-us/assets/misc/Placeholder-1200-275.png", justification := templatePlaceholder },
+  { kind := .titleMissing, subject := "content/en-us/reference/cloud/README.md", target := "", justification := readme },
+  { kind := .titleMissing, subject := "content/en-us/reference/engine/README.md", target := "", justification := readme },
+  { kind := .descriptionMissing, subject := "content/en-us/reference/cloud/README.md", target := "", justification := readme },
+  { kind := .descriptionMissing, subject := "content/en-us/reference/engine/README.md", target := "", justification := readme }
 ]
 
 end CreatorDocs.Allow

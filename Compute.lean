@@ -1,6 +1,7 @@
 import Lean.Data.Json
 import CreatorDocs.Checks.Api
 import CreatorDocs.Checks.Pages
+import CreatorDocs.Checks.Site
 
 /-!
 # `lake exe compute` (MILESTONE.md §3 step 2)
@@ -16,13 +17,16 @@ import CreatorDocs.Checks.Pages
   shard theorems, and the meaning corollaries that hold.
 * `Results/Pages/<Shard>.lean` and `Results/Pages/Corpus.lean`: the same for the page and code
   checks P1–P7 over `Gen/Pages/**` (M5).
+* `Results/Site/Bitmaps.lean`, `Results/Site/Files/<Shard>.lean`, `Results/Nav/<Shard>.lean` and
+  `Results/Site/Corpus.lean`: the same for the site structure checks S1–S9 over `Gen/Site/**`
+  and `Gen/Nav/**` (M6).
 
 The kernel re-evaluates every check on the `Gen` data during `lake build`; a wrong list here is
 a failed build, never a wrong result.
 
 Usage: `lake exe compute [repoRoot=.]`
 -/
-open Lean CreatorDocs CreatorDocs.Api CreatorDocs.Pages
+open Lean CreatorDocs CreatorDocs.Api CreatorDocs.Pages CreatorDocs.Site
 
 namespace Compute
 
@@ -78,6 +82,35 @@ def pageRec (j : Json) : IO PageRec := do
       return ⟨← nats (← field b "owner"), ← (← arr (← field b "uses")).mapM fun u => do
         return ⟨← nat (← at! u 0), ← nat (← at! u 1), ← nats (← at! u 2)⟩⟩ }
 
+def linkRec (j : Json) : IO Link := return ⟨← nat (← at! j 0), ← nats (← at! j 1), ← nats (← at! j 2)⟩
+def links (j : Json) : IO (List Link) := do (← arr j).mapM linkRec
+
+def siteRec (j : Json) : IO SiteRec := do
+  let f := field j
+  return {
+    file := ← nat (← f "file"), kind := ← nat (← f "kind"), anchors := ← nats (← f "anchors"),
+    links := ← links (← f "links"), assets := ← links (← f "assets"), imports := ← links (← f "imports"),
+    rank := ← nat (← f "rank"),
+    fm := ← (← arr (← f "fm")).mapM fun e => do
+      return ⟨← nat (← at! e 0), ← nat (← at! e 1), ← nat (← at! e 2), ← nat (← at! e 3)⟩,
+    prev := ← links (← f "prev"), next := ← links (← f "next"), seqRank := ← nat (← f "seqRank") }
+
+def navRec (j : Json) : IO NavRec := do
+  let f := field j
+  return {
+    file := ← nat (← f "file"), paths := ← links (← f "paths"), sources := ← links (← f "sources"),
+    refs := ← links (← f "refs"),
+    sections := ← (← arr (← f "sections")).mapM fun s => do
+      (← arr s).mapM fun e => do return ⟨← nat (← at! e 0), ← nat (← at! e 1)⟩ }
+
+structure SiteShard where
+  name : String
+  records : List SiteRec
+
+structure NavShard where
+  name : String
+  records : List NavRec
+
 structure PageShard where
   name : String
   records : List PageRec
@@ -94,6 +127,7 @@ def refLit (r : Ref) : String := s!"⟨{natLit r.src}, {natLit r.tgt}⟩"
 def typeFaultLit (f : TypeFault) : String := s!"⟨{natLit f.src}, ⟨{f.tok.enumQual}, {natLit f.tok.name}⟩⟩"
 def valueFaultLit (f : ValueFault) : String := s!"⟨{natLit f.src}, ⟨{natLit f.val.node}, {natLit f.val.value}⟩⟩"
 def locLit (l : Loc) : String := s!"⟨{natLit l.page}, {natLit l.line}, {natLit l.key}⟩"
+def atLit (a : At) : String := s!"⟨{natLit a.file}, {natLit a.line}, {natLit a.target}⟩"
 
 /-- A list literal, one element per line. -/
 def listLit (xs : List String) : String :=
@@ -119,6 +153,16 @@ structure Env where
   tagService : Nat
   tagNotCreatable : Nat
   classes : List TypeRec
+  definedTarget : Nat := 0
+  sourceFile : Nat := 0
+  definedAnchor : Nat := 0
+  navTarget : Nat := 0
+  fmKnown : Nat := 0
+  fmAllowed : List Nat := []
+  titleKey : Nat := 0
+  descriptionKey : Nat := 0
+  typeString : Nat := 0
+  siteEnv : List SeqRec := []
 
 structure Check where
   /-- MILESTONE.md code. -/
@@ -195,6 +239,46 @@ def pageChecks : List PageCheck := [
     fun e d => (Checks.codeMemberUnresolved e.definedKey d).map locLit⟩,
   ⟨"P7", "codeDeprecated", s!"{B}definedKey {B}deprecatedKey",
     fun e d => (Checks.codeDeprecated e.definedKey e.deprecatedKey d).map locLit⟩
+]
+
+/-- A check over site shards or navigation files (M6). -/
+structure SiteCheck (α : Type) where
+  code : String
+  name : String
+  args : String
+  run : Env → List α → List String
+
+def SB := "Gen.Site.Bitmaps."
+def SC := "Gen.Site.Consts."
+
+def siteChecks : List (SiteCheck SiteRec) := [
+  ⟨"S1", "linkUnresolved", SB ++ "definedTarget", fun e d => (Checks.linkUnresolved e.definedTarget d).map atLit⟩,
+  ⟨"S2", "anchorUnresolved", s!"{SB}definedTarget {SB}sourceFile {SB}definedAnchor",
+    fun e d => (Checks.anchorUnresolved e.definedTarget e.sourceFile e.definedAnchor d).map atLit⟩,
+  ⟨"S3", "assetMissing", SB ++ "definedTarget", fun e d => (Checks.assetMissing e.definedTarget d).map atLit⟩,
+  ⟨"S4", "importMissing", SB ++ "definedTarget", fun e d => (Checks.importMissing e.definedTarget d).map atLit⟩,
+  ⟨"S4", "importCycle", s!"{SB}definedTarget Gen.Site.Env.env",
+    fun e d => (Checks.importCycle e.definedTarget e.siteEnv d).map atLit⟩,
+  ⟨"S6", "orphanPage", SB ++ "navTarget", fun e d => (Checks.orphanPage e.navTarget d).map natLit⟩,
+  ⟨"S7", "prevNextMissing", SB ++ "definedTarget", fun e d => (Checks.prevNextMissing e.definedTarget d).map atLit⟩,
+  ⟨"S7", "prevNextNotMutual", s!"{SB}definedTarget Gen.Site.Env.env",
+    fun e d => (Checks.prevNextNotMutual e.definedTarget e.siteEnv d).map atLit⟩,
+  ⟨"S7", "sequenceCycle", s!"{SB}definedTarget Gen.Site.Env.env",
+    fun e d => (Checks.sequenceCycle e.definedTarget e.siteEnv d).map atLit⟩,
+  ⟨"S8", "titleMissing", s!"{SC}titleKey {SC}typeString",
+    fun e d => (Checks.titleMissing e.titleKey e.typeString d).map natLit⟩,
+  ⟨"S8", "descriptionMissing", s!"{SC}descriptionKey {SC}typeString",
+    fun e d => (Checks.descriptionMissing e.descriptionKey e.typeString d).map natLit⟩,
+  ⟨"S8", "fmKeyUnknown", SB ++ "fmKnown", fun e d => (Checks.fmKeyUnknown e.fmKnown d).map atLit⟩,
+  ⟨"S8", "fmTypeInvalid", s!"{SB}fmKnown Gen.Site.Schema.allowed",
+    fun e d => (Checks.fmTypeInvalid e.fmKnown e.fmAllowed d).map atLit⟩
+]
+
+def navChecks : List (SiteCheck NavRec) := [
+  ⟨"S5", "navPathMissing", SB ++ "definedTarget", fun e d => (Checks.navPathMissing e.definedTarget d).map atLit⟩,
+  ⟨"S5", "navSourceMissing", SB ++ "definedTarget", fun e d => (Checks.navSourceMissing e.definedTarget d).map atLit⟩,
+  ⟨"S5", "navFileMissing", SB ++ "definedTarget", fun e d => (Checks.navFileMissing e.definedTarget d).map atLit⟩,
+  ⟨"S9", "navTitleDuplicate", "", fun _ d => (Checks.navTitleDuplicate d).map atLit⟩
 ]
 
 /-! ## Output -/
@@ -440,13 +524,158 @@ open CreatorDocs CreatorDocs.Pages
 " ++ "\n".intercalate pcorpus.toList ++ "\nend Results.Pages\n"
   modules := (modules ++ pmods).push "Results.Pages.Corpus"
 
+  -- Site structure (M6): bitmap ties, one file per site shard and per navigation file, corpus.
+  let site ← field facts "site"
+  let sshards ← (← arr (← field site "shards")).mapM fun s => do
+    return ({ name := ← str (← field s "name"), records := ← (← arr (← field s "records")).mapM siteRec } : SiteShard)
+  let nshards ← (← arr (← field (← field facts "nav") "shards")).mapM fun s => do
+    return ({ name := ← str (← field s "name"), records := ← (← arr (← field s "records")).mapM navRec } : NavShard)
+  let sconsts ← field site "consts"
+  let siteAll := sshards.flatMap (·.records)
+  let navAll := nshards.flatMap (·.records)
+  let definedTarget := Bitmap.ofList (← nats (← field site "targets"))
+  let senv : Env := { env with
+    definedTarget, sourceFile := Bitmap.ofList (siteAll.map (·.file)),
+    definedAnchor := Bitmap.ofList (siteAll.flatMap (·.anchors)),
+    navTarget := Bitmap.ofList (Checks.navTargets definedTarget navAll),
+    fmKnown := Bitmap.ofList (← nats (← field site "fmKnown")),
+    fmAllowed := ← (← arr (← field site "fmAllowed")).mapM fun a => do return Bitmap.ofList (← nats a),
+    titleKey := ← nat (← field sconsts "titleKey"), descriptionKey := ← nat (← field sconsts "descriptionKey"),
+    typeString := ← nat (← field sconsts "typeString"), siteEnv := siteAll.map SiteRec.seq }
+  write root "Results/Site/Bitmaps.lean" <| hdr ++ "\
+import Gen.Site.Bitmaps
+import Gen.Site.Schema
+import Gen.Site.Targets
+import Gen.Site.Env
+import Gen.Site
+import Gen.Nav
+import CreatorDocs.Checks.Site
+
+namespace Results.Site
+open CreatorDocs CreatorDocs.Site Gen.Site
+
+/-- The defined targets are exactly the files under content/ and the generated routes. -/
+theorem definedTarget_eq : Bitmaps.definedTarget = Bitmap.ofList Targets.targets := by
+  decide +kernel
+
+/-- The source files are exactly the files of the site records. -/
+theorem sourceFile_eq : Bitmaps.sourceFile = Bitmap.ofList (Gen.Site.all.map SiteRec.file) := by
+  decide +kernel
+
+/-- The defined anchors are exactly the anchors of the site records. -/
+theorem definedAnchor_eq : Bitmaps.definedAnchor = Bitmap.ofList (Gen.Site.all.flatMap SiteRec.anchors) := by
+  decide +kernel
+
+/-- The navigation targets are exactly what the navigation entries resolve to. -/
+theorem navTarget_eq :
+    Bitmaps.navTarget = Bitmap.ofList (Checks.navTargets Bitmaps.definedTarget Gen.Nav.all) := by
+  decide +kernel
+
+/-- The lookup environment of S4 and S7 is exactly what the records say about each file. -/
+theorem env_eq : Env.env = Gen.Site.all.map SiteRec.seq := by
+  decide +kernel
+
+/-- The known front-matter keys are exactly those of spec/site.json. -/
+theorem fmKnown_eq : Bitmaps.fmKnown = Bitmap.ofList Schema.known := by
+  decide +kernel
+
+end Results.Site
+"
+  modules := modules.push "Results.Site.Bitmaps"
+  -- Shard files: `dir` is `Site/Files` or `Nav`, `gen` the data module prefix.
+  let shardFile {α} (dir gen : String) (cs : List (SiteCheck α)) (name : String) (records : List α)
+      (totals : Array (List String)) : IO (Array (List String)) := do
+    let mut thms : Array String := #[]
+    let mut sdepth := 0
+    let mut totals := totals
+    for (c, i) in cs.zipIdx do
+      let faults := c.run senv records
+      totals := totals.modify i (· ++ faults)
+      sdepth := max sdepth faults.length
+      thms := thms.push s!"\
+/-- {c.code} `{c.name}` on `{dir}/{name}`: the exact fault list. -/
+theorem {c.name}_{name} :
+    Checks.{app c.name c.args} {gen}.{name}.records =
+  {listLit faults} := by
+  decide +kernel
+"
+    let ns := "Results." ++ dir.replace "/" "."
+    write root s!"Results/{dir}/{name}.lean" <| hdr ++ s!"\
+import Gen.Site.Bitmaps
+import Gen.Site.Consts
+import Gen.Site.Schema
+import Gen.Site.Env
+import {gen}.{name}
+import CreatorDocs.Checks.Site
+
+set_option maxRecDepth {recDepth sdepth}
+
+namespace {ns}
+open CreatorDocs CreatorDocs.Site
+
+" ++ "\n".intercalate thms.toList ++ s!"\nend {ns}\n"
+    return totals
+  let mut stotals : Array (List String) := siteChecks.toArray.map fun _ => []
+  let mut smods : Array String := #[]
+  for s in sshards do
+    stotals ← shardFile "Site/Files" "Gen.Site.Files" siteChecks s.name s.records stotals
+    smods := smods.push s!"Results.Site.Files.{s.name}"
+  let mut ntotals : Array (List String) := navChecks.toArray.map fun _ => []
+  for s in nshards do
+    ntotals ← shardFile "Nav" "Gen.Nav" navChecks s.name s.records ntotals
+    smods := smods.push s!"Results.Nav.{s.name}"
+  let corpusThm {α} (c : SiteCheck α) (total : List String) (data : String) (ns : String) (names : List String)
+      (n : Nat) : String := s!"\
+/-- {c.code} `{c.name}` over every {n} records. -/
+theorem {c.name}_all :
+    Checks.{app c.name c.args} {data} =
+  {listLit total} := by
+  simp only [{data}, Checks.{c.name}_append, {", ".intercalate (names.map fun s => s!"{ns}.{c.name}_{s}")},
+    List.append_assoc, List.nil_append, List.cons_append, List.append_nil] <;> rfl
+"
+  let mut scorpus : Array String := #[]
+  let mut sdepth := 0
+  for (c, i) in siteChecks.zipIdx do
+    sdepth := max sdepth stotals[i]!.length
+    scorpus := scorpus.push (corpusThm c stotals[i]! "Gen.Site.all" "Results.Site.Files" (sshards.map (·.name)) siteAll.length)
+  for (c, i) in navChecks.zipIdx do
+    sdepth := max sdepth ntotals[i]!.length
+    scorpus := scorpus.push (corpusThm c ntotals[i]! "Gen.Nav.all" "Results.Nav" (nshards.map (·.name)) navAll.length)
+  let sclean : List String := (siteChecks.zip stotals.toList).filterMap fun (c, t) => if t.isEmpty then some c.name else none
+  if sclean.contains "importCycle" then scorpus := scorpus.push "\
+/-- S4, meaning: no file imports itself, directly or through other files. -/
+theorem imports_acyclic :
+    ∀ r, ¬ Relation.TransGen (Checks.Imports Gen.Site.Bitmaps.definedTarget Gen.Site.Env.env) r r := by
+  rw [env_eq]; exact Checks.imports_acyclic (by rw [← env_eq]; exact importCycle_all)
+"
+  if sclean.contains "sequenceCycle" then scorpus := scorpus.push "\
+/-- S7, meaning: the reading order of `prev`/`next` has no cycle. -/
+theorem sequence_acyclic :
+    ∀ r, ¬ Relation.TransGen (Checks.Before Gen.Site.Bitmaps.definedTarget Gen.Site.Env.env) r r := by
+  rw [env_eq]; exact Checks.sequence_acyclic (by rw [← env_eq]; exact sequenceCycle_all)
+"
+  write root "Results/Site/Corpus.lean" <| hdr ++
+    "\n".intercalate ((smods.toList ++ ["Results.Site.Bitmaps", "Gen.Site", "Gen.Nav"]).map ("import " ++ ·)) ++ s!"
+
+set_option maxRecDepth {recDepth sdepth}
+-- Which of the generic simp lemmas fire depends on the data.
+set_option linter.unusedSimpArgs false
+
+namespace Results.Site
+open CreatorDocs CreatorDocs.Site
+
+" ++ "\n".intercalate scorpus.toList ++ "\nend Results.Site\n"
+  modules := (modules ++ smods).push "Results.Site.Corpus"
+
   -- Remove Results files that were not written this time (e.g. a shard that disappeared).
   let keep := modules.toList.map fun m => (m.replace "." "/") ++ ".lean"
   for f in before do
     unless keep.contains f do IO.FS.removeFile (root / f)
   write root "Results.lean" <| hdr ++ "\n".intercalate (modules.toList.map ("import " ++ ·)) ++ "\n"
   let summary := checks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={totals[i]!.length}") ++
-    pageChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}"
+    pageChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}") ++
+    siteChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={stotals[i]!.length}") ++
+    navChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ntotals[i]!.length}"
   IO.println s!"compute: {shards.length} shards, {modules.size} Results modules\n  {"\n  ".intercalate summary}"
 
 end Compute

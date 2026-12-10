@@ -15,6 +15,8 @@ const { shards, initialKey } = require('./lib/shard');
 const { parseEngine, classTables, KINDS } = require('./lib/engine');
 const { pageRefs, fences, isLua } = require('./lib/pages');
 const { usesIn } = require('./lib/lua');
+const { buildSite } = require('./lib/sitebuild');
+const { TYPES: FM_TYPES, NAV: SITE_NAV } = require('./lib/site');
 const L = require('./lib/lean');
 
 const root = path.resolve(process.argv[2] || '.');
@@ -22,6 +24,7 @@ const src = path.join(root, 'vendor', 'creator-docs');
 const genDir = path.join(root, 'Gen');
 const factsDir = path.join(root, 'build', 'facts');
 const specFile = path.join(root, 'spec', 'engine.json');
+const siteSpecFile = path.join(root, 'spec', 'site.json');
 
 if (!fs.existsSync(path.join(src, 'content'))) {
   console.error(`extract: ${src} has no content/. Run: git submodule update --init --depth 1 vendor/creator-docs`);
@@ -38,6 +41,7 @@ function extractorId() {
   const h = crypto.createHash('sha256');
   for (const f of files) h.update(f + '\0' + fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n') + '\0');
   h.update('spec/engine.json\0' + fs.readFileSync(specFile, 'utf8').replace(/\r\n/g, '\n'));
+  h.update('spec/site.json\0' + fs.readFileSync(siteSpecFile, 'utf8').replace(/\r\n/g, '\n'));
   return h.digest('hex').slice(0, 12);
 }
 
@@ -120,6 +124,12 @@ for (const t of types) {
   });
 }
 
+// Site structure (M6, D32): links, assets, imports, anchors, front matter, prev/next of every
+// page and engine reference file, and the navigation files.
+const siteSpec = JSON.parse(fs.readFileSync(siteSpecFile, 'utf8'));
+if (JSON.stringify(siteSpec.types) !== JSON.stringify(FM_TYPES)) throw new Error('spec/site.json types differ from lib/site.js');
+const site = buildSite(src, files, types, siteSpec);
+
 // ---------------------------------------------------------------- stage 2: intern
 const apiType = new Interner(), apiMember = new Interner(), apiKey = new Interner();
 const schemaNode = new Interner(), schemaValue = new Interner(), page = new Interner();
@@ -149,7 +159,22 @@ for (const s of sources) {
   s.refs.forEach(r => r.cands.forEach(k => apiKey.add(k)));
   for (const b of s.blocks) { b.owner.forEach(k => apiKey.add(k)); b.uses.forEach(u => u.cands.forEach(k => apiKey.add(k))); }
 }
-[apiType, apiMember, apiKey, schemaNode, schemaValue, page].forEach(i => i.freeze());
+const target = new Interner(), anchor = new Interner(), fmKey = new Interner(), navTitle = new Interner();
+files.forEach(f => target.add(f));
+site.routes.forEach(r => target.add(r));
+const siteLinks = r => [...r.links, ...r.assets, ...r.imports, ...r.prev, ...r.next];
+for (const r of site.recs) {
+  target.add(r.file);
+  r.anchors.forEach(a => anchor.add(a));
+  for (const l of siteLinks(r)) { l.cands.forEach(c => target.add(c)); l.anchors.forEach(a => anchor.add(a)); }
+}
+site.fmKeys.forEach(k => fmKey.add(k));
+for (const n of site.navs) {
+  target.add(n.file);
+  for (const l of [...n.paths, ...n.sources, ...n.refs]) l.cands.forEach(c => target.add(c));
+  n.sections.forEach(s => s.forEach(e => { if (e.title !== '') navTitle.add(e.title); }));
+}
+[apiType, apiMember, apiKey, schemaNode, schemaValue, page, target, anchor, fmKey, navTitle].forEach(i => i.freeze());
 
 // ---------------------------------------------------------------- stage 3: facts
 const T = n => apiType.id(n), K = k => apiKey.id(k), V = v => schemaValue.id(v);
@@ -191,12 +216,38 @@ for (const s of [...sources].sort((a, b) => page.id(a.path) - page.id(b.path))) 
 }
 const pageWeight = s => 1 + s.refs.length + s.blocks.reduce((a, b) => a + 1 + b.uses.length, 0);
 const pageShards = shards(pageGroups, pageWeight).map(sh => ({ name: sh.name, records: sh.records.map(pageRec) }));
+// Site records. Field order follows CreatorDocs.Site.SiteRec / Link / FmEntry / NavRec.
+const linkRec = l => [l.line, l.cands.map(c => target.id(c)), l.anchors.map(a => anchor.id(a))];
+const siteRec = r => ({
+  file: target.id(r.file), kind: r.kind, anchors: [...new Set(r.anchors.map(a => anchor.id(a)))].sort((a, b) => a - b),
+  links: r.links.map(linkRec), assets: r.assets.map(linkRec), imports: r.imports.map(linkRec), rank: r.rank,
+  fm: r.fm.map(e => [e.line, fmKey.id(e.key), FM_TYPES.indexOf(e.type), e.len]),
+  prev: r.prev.map(linkRec), next: r.next.map(linkRec), seqRank: r.seqRank,
+});
+const siteGroups = new Map();
+for (const r of [...site.recs].sort((a, b) => target.id(a.file) - target.id(b.file))) {
+  const g = r.kind === 2 ? 'EngineRef' : pageGroup(r.file);
+  if (!siteGroups.has(g)) siteGroups.set(g, []);
+  siteGroups.get(g).push(r);
+}
+const siteWeight = r => 1 + r.anchors.length + siteLinks(r).reduce((a, l) => a + 1 + l.cands.length + l.anchors.length, 0) + r.fm.length;
+const siteShards = shards(siteGroups, siteWeight).map(sh => ({ name: sh.name, records: sh.records.map(siteRec) }));
+const navName = f => f.slice(SITE_NAV.length + 1).replace(/.ya?ml$/, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+const navRec = n => ({
+  file: target.id(n.file), paths: n.paths.map(linkRec), sources: n.sources.map(linkRec), refs: n.refs.map(linkRec),
+  sections: n.sections.map(s => s.filter(e => e.title !== '').map(e => [e.line, navTitle.id(e.title)])).filter(s => s.length > 0),
+});
+const navShards = site.navs.map(n => ({ name: navName(n.file), records: [navRec(n)] })).sort((a, b) => (a.name < b.name ? -1 : 1));
 const ids = (pred, f) => [...new Set(types.filter(pred).map(f))].sort((a, b) => a - b);
 const isDep = tags => tags.includes(spec.tags.deprecated);
 const facts = {
   meta: { commit, extractor: extractorId() },
   manifest: { counts },
-  names: { apiType: apiType.table, apiMember: apiMember.table, apiKey: apiKey.table, schemaNode: schemaNode.table, schemaValue: schemaValue.table, page: page.table },
+  names: {
+    apiType: apiType.table, apiMember: apiMember.table, apiKey: apiKey.table, schemaNode: schemaNode.table,
+    schemaValue: schemaValue.table, page: page.table, target: target.table, anchor: anchor.table, fmKey: fmKey.table,
+    navTitle: navTitle.table,
+  },
   api: {
     consts: { rootClass: T(spec.rootClass.name), tagDeprecated: V(spec.tags.deprecated), tagService: V(spec.tags.service), tagNotCreatable: V(spec.tags.notCreatable) },
     defined: {
@@ -212,6 +263,17 @@ const facts = {
     shards: typeShards,
   },
   pages: { shards: pageShards },
+  site: {
+    // Every file under content/ and every generated route: the targets that exist.
+    targets: [...files, ...site.routes].map(f => target.id(f)).sort((a, b) => a - b),
+    consts: { titleKey: fmKey.id('title'), descriptionKey: fmKey.id('description'), typeString: FM_TYPES.indexOf('string') },
+    // Front-matter schema: the keys of spec/site.json and, per fmKey id, the allowed type codes
+    // (null is allowed for every key).
+    fmKnown: siteSpec.frontMatter.map(k => fmKey.id(k.key)).sort((a, b) => a - b),
+    fmAllowed: fmKey.table.map(k => { const e = siteSpec.frontMatter.find(x => x.key === k); return e ? [...e.types, 'null'].map(t => FM_TYPES.indexOf(t)).sort((a, b) => a - b) : []; }),
+    shards: siteShards,
+  },
+  nav: { shards: navShards },
 };
 // Mutation testing only (scripts/mutate.sh): apply one data mutant to the facts before Gen/ is
 // emitted, and record the theorem it must break. facts.json keeps the real facts.
@@ -252,6 +314,10 @@ const tableDocs = {
   schemaNode: 'schema nodes with a closed `enum` (`<schema file>#<JSON pointer>`)',
   schemaValue: 'enum and tag values',
   page: 'source files of pages and code blocks (paths in vendor/creator-docs)',
+  target: 'link targets: files under content/ (paths in vendor/creator-docs), generated routes `route:<path>`, candidate paths of links',
+  anchor: 'anchors `<target>#<fragment>`: those defined by sources and those links point to',
+  fmKey: 'front-matter keys',
+  navTitle: 'navigation entry titles',
 };
 for (const [tbl, doc] of Object.entries(tableDocs)) {
   const names = facts.names[tbl];
@@ -390,6 +456,128 @@ emitted.set('Gen/Pages.lean', [
   'end Gen.Pages', '',
 ].join('\n'));
 
+// Site structure (M6). Field order follows CreatorDocs.Site.SiteRec / Link / FmEntry / NavRec.
+const st = facts.site;
+const chunked = (dir, name, doc, xs) => {
+  const parts = [];
+  for (let i = 0; i === 0 || i < xs.length; i += 5000) parts.push(xs.slice(i, i + 5000));
+  const mods = parts.map((c, i) => {
+    const mod = `Gen.${dir.replace(/\//g, '.')}.P${i}`;
+    emitted.set(`Gen/${dir}/P${i}.lean`, [
+      hdr + `set_option maxRecDepth ${L.recDepth(c.length)}`, '', `namespace ${mod}`, '',
+      `noncomputable def part : List Nat := [`, c.map(n => '  ' + N(n)).join(',\n'), ']', '', `end ${mod}`, '',
+    ].join('\n'));
+    return mod;
+  });
+  return { mods, def: [`/-- ${doc} -/`, `noncomputable def ${name} : List Nat :=`, '  ' + mods.map(m => `${m}.part`).join(' ++\n  ')].join('\n') };
+};
+const tg = chunked('Site/Targets', 'targets', '`target` ids of every file under content/ and every generated route: the targets that exist.', st.targets);
+emitted.set('Gen/Site/Targets.lean', [
+  hdr + tg.mods.map(m => `import ${m}`).join('\n'), '', 'namespace Gen.Site.Targets', '', tg.def, '', 'end Gen.Site.Targets', '',
+].join('\n'));
+emitted.set('Gen/Site/Consts.lean', [
+  hdr + 'namespace Gen.Site.Consts', '',
+  '/-- `fmKey` ids of the keys every page must have (spec/site.json `required`). -/',
+  `noncomputable def titleKey : Nat := ${N(st.consts.titleKey)}`,
+  `noncomputable def descriptionKey : Nat := ${N(st.consts.descriptionKey)}`,
+  '/-- The type code of strings (spec/site.json `types`). -/',
+  `noncomputable def typeString : Nat := ${N(st.consts.typeString)}`, '',
+  'end Gen.Site.Consts', '',
+].join('\n'));
+emitted.set('Gen/Site/Schema.lean', [
+  hdr + 'namespace Gen.Site.Schema', '',
+  '/-- `fmKey` ids of the front-matter keys of spec/site.json. -/',
+  `noncomputable def known : List Nat := ${NL(st.fmKnown)}`, '',
+  '/-- Per `fmKey` id, the bitmap of the type codes spec/site.json allows for it (null always). -/',
+  'noncomputable def allowed : List Nat := [',
+  st.fmAllowed.map(a => `  nat_lit ${bitmap(a)}`).join(',\n'), ']', '', 'end Gen.Site.Schema', '',
+].join('\n'));
+const siteRecsAll = st.shards.flatMap(s => s.records);
+const resolveIn = (def, l) => l[1].find(c => def.has(c));
+const definedT = new Set(st.targets);
+emitted.set('Gen/Site/Bitmaps.lean', [
+  hdr + 'namespace Gen.Site.Bitmaps', '',
+  '/-! Id sets as bitmaps, each tied to the records by a theorem in `Results.Site.Bitmaps`. -/', '',
+  '/-- `target` ids that exist: the files under content/ and the generated routes. -/',
+  `noncomputable def definedTarget : Nat := nat_lit ${bitmap(st.targets)}`,
+  '/-- `target` ids of the source files (pages, includes, engine reference pages): their anchors are known. -/',
+  `noncomputable def sourceFile : Nat := nat_lit ${bitmap(siteRecsAll.map(r => r.file))}`,
+  '/-- `anchor` ids that the source files define. -/',
+  `noncomputable def definedAnchor : Nat := nat_lit ${bitmap(siteRecsAll.flatMap(r => r.anchors))}`,
+  '/-- `target` ids that navigation entries resolve to (`path:` and `source:`). -/',
+  `noncomputable def navTarget : Nat := nat_lit ${bitmap(facts.nav.shards.flatMap(s => s.records).flatMap(n => [...n.paths, ...n.sources]).map(l => resolveIn(definedT, l)).filter(x => x !== undefined))}`,
+  '/-- `fmKey` ids of the front-matter schema (spec/site.json). -/',
+  `noncomputable def fmKnown : Nat := nat_lit ${bitmap(st.fmKnown)}`, '',
+  'end Gen.Site.Bitmaps', '',
+].join('\n'));
+const linkLit = ([l, cs, as]) => `⟨${N(l)}, ${NL(cs)}, ${NL(as)}⟩`;
+const linksLit = ls => '[' + ls.map(linkLit).join(', ') + ']';
+const siteLit = r => [
+  `  ⟨${N(r.file)}, ${N(r.kind)}, ${NL(r.anchors)},`,
+  `   ${linksLit(r.links)},`,
+  `   ${linksLit(r.assets)}, ${linksLit(r.imports)}, ${N(r.rank)},`,
+  `   [${r.fm.map(([l, k, t, n]) => `⟨${N(l)}, ${N(k)}, ${N(t)}, ${N(n)}⟩`).join(', ')}], ${linksLit(r.prev)}, ${linksLit(r.next)}, ${N(r.seqRank)}⟩`,
+].join('\n');
+const linkElems = ls => ls.reduce((a, [, cs, as]) => a + 1 + cs.length + as.length, 0);
+const siteElems = r => 1 + r.anchors.length + linkElems(r.links) + linkElems(r.assets) + linkElems(r.imports) + r.fm.length + linkElems(r.prev) + linkElems(r.next);
+for (const s of st.shards) {
+  emitted.set(`Gen/Site/Files/${s.name}.lean`, [
+    hdr + 'import CreatorDocs.Site.Records', '',
+    `set_option maxRecDepth ${L.recDepth(s.records.reduce((a, r) => a + siteElems(r), 0))}`, '',
+    `namespace Gen.Site.Files.${s.name}`, 'open CreatorDocs.Site', '',
+    `/-- The source files of group \`${s.name}\`, ordered by \`target\` id. -/`,
+    'noncomputable def records : List SiteRec := [',
+    s.records.map(siteLit).join(',\n'),
+    ']', '', `end Gen.Site.Files.${s.name}`, '',
+  ].join('\n'));
+}
+emitted.set('Gen/Site.lean', [
+  hdr + st.shards.map(s => `import Gen.Site.Files.${s.name}`).join('\n'), '',
+  'namespace Gen.Site', 'open CreatorDocs.Site', '',
+  '/-- Every source file (pages, includes, engine reference pages), in shard order. -/',
+  'noncomputable def all : List SiteRec :=',
+  '  ' + st.shards.map(s => `Files.${s.name}.records`).join(' ++\n  '), '',
+  'end Gen.Site', '',
+].join('\n'));
+// The lookup environment of S4/S7: one SeqRec per site file (tied by Results.Site.env_eq).
+const envRecs = st.shards.flatMap(s => s.records);
+emitted.set('Gen/Site/Env.lean', [
+  hdr + 'import CreatorDocs.Site.Records', '',
+  `set_option maxRecDepth ${L.recDepth(envRecs.reduce((a, r) => a + 1 + linkElems(r.imports) + linkElems(r.prev) + linkElems(r.next), 0))}`, '',
+  'namespace Gen.Site.Env', 'open CreatorDocs.Site', '',
+  '/-- What S4 and S7 look up about every site file, in the order of `Gen.Site.all`. -/',
+  'noncomputable def env : List SeqRec := [',
+  envRecs.map(r => `  ⟨${N(r.file)}, ${linksLit(r.imports)}, ${N(r.rank)}, ${linksLit(r.prev)}, ${linksLit(r.next)}, ${N(r.seqRank)}⟩`).join(',\n'),
+  ']', '', 'end Gen.Site.Env', '',
+].join('\n'));
+const navLit = n => [
+  `  ⟨${N(n.file)},`,
+  `   ${linksLit(n.paths)},`,
+  `   ${linksLit(n.sources)},`,
+  `   ${linksLit(n.refs)},`,
+  `   [${n.sections.map(sec => '[' + sec.map(([l, t]) => `⟨${N(l)}, ${N(t)}⟩`).join(', ') + ']').join(',\n    ')}]⟩`,
+].join('\n');
+for (const s of facts.nav.shards) {
+  const n = s.records.reduce((a, r) => a + 1 + linkElems(r.paths) + linkElems(r.sources) + linkElems(r.refs) + r.sections.reduce((b, x) => b + 1 + x.length, 0), 0);
+  emitted.set(`Gen/Nav/${s.name}.lean`, [
+    hdr + 'import CreatorDocs.Site.Records', '',
+    `set_option maxRecDepth ${L.recDepth(n)}`, '',
+    `namespace Gen.Nav.${s.name}`, 'open CreatorDocs.Site', '',
+    `/-- The navigation file \`${facts.names.target[s.records[0].file]}\`. -/`,
+    'noncomputable def records : List NavRec := [',
+    s.records.map(navLit).join(',\n'),
+    ']', '', `end Gen.Nav.${s.name}`, '',
+  ].join('\n'));
+}
+emitted.set('Gen/Nav.lean', [
+  hdr + facts.nav.shards.map(s => `import Gen.Nav.${s.name}`).join('\n'), '',
+  'namespace Gen.Nav', 'open CreatorDocs.Site', '',
+  '/-- Every navigation file, in shard order. -/',
+  'noncomputable def all : List NavRec :=',
+  '  ' + facts.nav.shards.map(s => `${s.name}.records`).join(' ++\n  '), '',
+  'end Gen.Nav', '',
+].join('\n'));
+
 const modules = [...emitted.keys()].filter(p => p.startsWith('Gen/')).map(p => p.slice(0, -5).replace(/\//g, '.')).sort();
 emitted.set('Gen.lean', hdr + modules.map(m => `import ${m}`).join('\n') + '\n');
 
@@ -416,4 +604,5 @@ console.log(`extract: creator-docs@${commit.slice(0, 12)} extractor@${facts.meta
   `${facts.api.shards.length} shards; ${sources.length} sources, ${sources.reduce((a, s) => a + s.refs.length, 0)} page refs, ` +
   `${sources.reduce((a, s) => a + s.blocks.length, 0)} Luau blocks, ` +
   `${sources.reduce((a, s) => a + s.blocks.reduce((b, k) => b + k.uses.length, 0), 0)} code uses, ` +
-  `${facts.pages.shards.length} shards; ${emitted.size} files`);
+  `${facts.pages.shards.length} shards; ${site.recs.length} site files, ${site.recs.reduce((a, r) => a + r.links.length, 0)} links, ` +
+  `${site.recs.reduce((a, r) => a + r.assets.length, 0)} assets, ${site.navs.length} navigation files, ${facts.site.shards.length} shards; ${emitted.size} files`);

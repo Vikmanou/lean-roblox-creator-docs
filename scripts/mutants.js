@@ -42,7 +42,107 @@ function undefinedKey(f) {
 }
 const resolves = (f, cs) => { const key = new Set(f.api.defined.key); return cs.find(k => key.has(k)); };
 
+// Site structure (M6): the first (shard, record) satisfying pred, small shards first.
+const smallFirst = shards => [...shards].sort((a, b) => a.records.length - b.records.length || (a.name < b.name ? -1 : 1));
+function findSite(f, pred) {
+  for (const s of smallFirst(f.site.shards)) for (const r of s.records) if (pred(r)) return { s, r };
+  throw new Error('mutant: no target in the data');
+}
+function findNav(f, pred) {
+  for (const s of smallFirst(f.nav.shards)) for (const n of s.records) if (pred(n)) return { s, n };
+  throw new Error('mutant: no target in the data');
+}
+const defTargets = f => new Set(f.site.targets);
+const undefinedTarget = f => { const d = defTargets(f); for (let k = 0; k < f.names.target.length; k++) if (!d.has(k)) return k; throw new Error('mutant: every target exists'); };
+const resolvesTo = (f, l) => { const d = defTargets(f); return l[1].find(c => d.has(c)); };
+const siteRecs = f => f.site.shards.flatMap(s => s.records);
+// Make one link of a list resolve to nothing.
+const breakLink = (f, key, kind) => {
+  const { s, r } = findSite(f, r => (kind === undefined || r.kind === kind) && r[key].some(l => resolvesTo(f, l) !== undefined));
+  const l = r[key].find(l => resolvesTo(f, l) !== undefined);
+  l[1] = [undefinedTarget(f)]; l[2] = [];
+  return s;
+};
+const breakNav = (f, key, check) => {
+  const { s, n } = findNav(f, n => n[key].some(l => resolvesTo(f, l) !== undefined));
+  n[key].find(l => resolvesTo(f, l) !== undefined)[1] = [undefinedTarget(f)];
+  return pthm(check, s);
+};
+
 const mutants = {
+  's1-link': f => pthm('linkUnresolved', breakLink(f, 'links')),
+  's2-anchor': f => {
+    // A link to a defined anchor of a source file now names an undefined anchor.
+    const src = new Set(siteRecs(f).map(r => r.file)), anc = new Set(siteRecs(f).flatMap(r => r.anchors));
+    const good = l => { const i = l[1].findIndex(c => defTargets(f).has(c)); return i >= 0 && l[2].length > 0 && src.has(l[1][i]) && anc.has(l[2][i]); };
+    const lost = f.names.anchor.findIndex((_, k) => !anc.has(k));
+    const { s, r } = findSite(f, r => r.links.some(good));
+    const l = r.links.find(good);
+    l[2] = l[2].map(() => lost);
+    return pthm('anchorUnresolved', s);
+  },
+  's3-asset': f => pthm('assetMissing', breakLink(f, 'assets')),
+  's4-import': f => pthm('importMissing', breakLink(f, 'imports')),
+  's4-cycle': f => {
+    // An importer whose rank no longer exceeds that of the file it imports.
+    const src = new Set(siteRecs(f).map(r => r.file));
+    const { s, r } = findSite(f, r => r.imports.some(l => src.has(resolvesTo(f, l))));
+    r.rank = 0;
+    return pthm('importCycle', s);
+  },
+  's5-path': f => breakNav(f, 'paths', 'navPathMissing'),
+  's5-source': f => breakNav(f, 'sources', 'navSourceMissing'),
+  's5-file': f => breakNav(f, 'refs', 'navFileMissing'),
+  's6-orphan': f => {
+    // An orphan page counted as an include (which S6 skips): one counterexample fewer.
+    const nav = new Set(f.nav.shards.flatMap(s => s.records).flatMap(n => [...n.paths, ...n.sources]).map(l => resolvesTo(f, l)));
+    const { s, r } = findSite(f, r => r.kind === 0 && !nav.has(r.file));
+    r.kind = 1;
+    return pthm('orphanPage', s);
+  },
+  's7-missing': f => pthm('prevNextMissing', breakLink(f, 'next')),
+  's7-mutual': f => {
+    // A `next` that points to the page itself, whose `prev` is not itself.
+    const { s, r } = findSite(f, r => r.next.length > 0 && resolvesTo(f, r.next[0]) !== undefined);
+    r.next[0][1] = [r.file];
+    return pthm('prevNextNotMutual', s);
+  },
+  's7-cycle': f => {
+    const { s, r } = findSite(f, r => r.next.some(l => resolvesTo(f, l) !== undefined));
+    r.seqRank = 1000000;
+    return pthm('sequenceCycle', s);
+  },
+  's8-title': f => {
+    const k = f.site.consts.titleKey;
+    const { s, r } = findSite(f, r => r.kind === 0 && r.fm.some(e => e[1] === k && e[3] > 0));
+    r.fm.find(e => e[1] === k)[3] = 0;
+    return pthm('titleMissing', s);
+  },
+  's8-description': f => {
+    const k = f.site.consts.descriptionKey;
+    const { s, r } = findSite(f, r => r.kind === 0 && r.fm.some(e => e[1] === k && e[3] > 0));
+    r.fm.find(e => e[1] === k)[3] = 0;
+    return pthm('descriptionMissing', s);
+  },
+  's8-key': f => {
+    // Drop from the schema a key that some page uses.
+    const { s, r } = findSite(f, r => r.fm.length > 0);
+    f.site.fmKnown = f.site.fmKnown.filter(k => k !== r.fm[0][1]);
+    return pthm('fmKeyUnknown', s);
+  },
+  's8-type': f => {
+    // A known key with a value of a type its schema entry does not allow.
+    const { s, r } = findSite(f, r => r.fm.length > 0);
+    const e = r.fm[0];
+    e[2] = [...Array(8).keys()].find(t => !f.site.fmAllowed[e[1]].includes(t));
+    return pthm('fmTypeInvalid', s);
+  },
+  's9-title': f => {
+    const { s, n } = findNav(f, n => n.sections.some(sec => sec.length >= 2 && sec[0][1] !== sec[1][1]));
+    const sec = n.sections.find(sec => sec.length >= 2 && sec[0][1] !== sec[1][1]);
+    sec[1][1] = sec[0][1];
+    return pthm('navTitleDuplicate', s);
+  },
   'p1-unresolved': f => {
     const { s, r } = findRef(f, r => resolves(f, r[2]) !== undefined);
     r[2] = [undefinedKey(f)];

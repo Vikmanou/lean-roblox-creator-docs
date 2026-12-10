@@ -1,0 +1,33 @@
+{
+  "$comment": "Hand-written specification inputs for the site structure checks (MILESTONE.md M6, D32). Read by tools/extract and tools/independent, interned into Gen/, and decoded back by lake exe roundtrip. creator-docs documents no front-matter schema, so this is the observed schema: every key that pages use, with the value types that fit its meaning. An empty value (YAML null) means the key is unset and is allowed for every key; `required` keys must be present on every page as non-empty strings (S8).",
+  "types": ["string", "boolean", "number", "null", "list<string>", "list", "object", "date"],
+  "required": ["title", "description"],
+  "frontMatter": [
+    { "key": "title", "types": ["string"], "why": "page title (required)" },
+    { "key": "description", "types": ["string"], "why": "page summary for search and cards (required)" },
+    { "key": "prev", "types": ["string"], "why": "route of the previous page in a sequence (S7)" },
+    { "key": "next", "types": ["string"], "why": "route of the next page in a sequence (S7)" },
+    { "key": "hideInPageNavigation", "types": ["boolean"], "why": "flag: hide the on-page table of contents" },
+    { "key": "hideBreadcrumbs", "types": ["boolean"], "why": "flag: hide the breadcrumb trail" },
+    { "key": "fullWidth", "types": ["boolean"], "why": "flag: full-width layout" },
+    { "key": "noindex", "types": ["boolean"], "why": "flag: exclude from search indexing" },
+    { "key": "transcript", "types": ["boolean"], "why": "flag: the page is a video transcript (videos/)" },
+    { "key": "keywords", "types": ["list<string>"], "why": "search keywords" },
+    { "key": "tags", "types": ["list<string>"], "why": "topic tags" },
+    { "key": "related", "types": ["list<string>"], "why": "related pages, paths from content/en-us (S1)" },
+    { "key": "labels", "types": ["string"], "why": "comma-separated labels" },
+    { "key": "comments", "types": ["string"], "why": "editorial note, not rendered" },
+    { "key": "comment", "types": ["string"], "why": "editorial note, not rendered" },
+    { "key": "template", "types": ["string"], "why": "page template name (`editorial`)" },
+    { "key": "date", "types": ["string"], "why": "publication date of an article (quoted ISO date)" },
+    { "key": "duration", "types": ["string"], "why": "duration of an education lesson" },
+    { "key": "group", "types": ["string"], "why": "audience group of an education page" },
+    { "key": "summary", "types": ["string"], "why": "card summary of an education template" },
+    { "key": "thumbnail", "types": ["string"], "why": "card image, a path relative to the page (S3)" },
+    { "key": "cover", "types": ["object"], "why": "cover image of an article: `src` (a path relative to the page, S3), `alt`, `subtitle`" },
+    { "key": "lede", "types": ["string"], "why": "lead paragraph of an article" },
+    { "key": "contentsTitle", "types": ["string"], "why": "heading of an article's table of contents" },
+    { "key": "figureSize", "types": ["string"], "why": "figure size of an article (`compact`)" },
+    { "key": "id", "types": ["string"], "why": "page identifier" }
+  ]
+}

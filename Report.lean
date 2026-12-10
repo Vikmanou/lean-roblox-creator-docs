@@ -34,6 +34,10 @@ def apiKey := `Gen.Names.apiKey
 def schemaNode := `Gen.Names.schemaNode
 def schemaValue := `Gen.Names.schemaValue
 def page := `Gen.Names.page
+def target := `Gen.Names.target
+def anchor := `Gen.Names.anchor
+def fmKey := `Gen.Names.fmKey
+def navTitle := `Gen.Names.navTitle
 
 /-- `Ref ⟨src, tgt⟩`; `tgt` is decoded by `tgt`. -/
 def refEv (src : Name) (tgt : Names → Nat → IO String) (names : Names) (e : Expr) : IO Evidence := do
@@ -62,6 +66,12 @@ def locEv (names : Names) (e : Expr) : IO Evidence := do
   let a ← ctor `CreatorDocs.Pages.Loc.mk 3 e
   return { subject := s!"{← (← names page) (← nat a[0]!)}:{← nat a[1]!}",
            target := ← (← names apiKey) (← nat a[2]!) }
+
+/-- `At ⟨file, line, id⟩` (M6): subject `<file>:<line>`, target the id in table `t`. -/
+def atEv (t : Name) (names : Names) (e : Expr) : IO Evidence := do
+  let a ← ctor `CreatorDocs.Site.At.mk 3 e
+  return { subject := s!"{← (← names target) (← nat a[0]!)}:{← nat a[1]!}",
+           target := ← (← names t) (← nat a[2]!) }
 
 /-- How to turn one element of a check's result list into evidence. -/
 structure CheckInfo where
@@ -101,7 +111,24 @@ def checks : List (Name × CheckInfo) :=
     (c "instanceNewNotCreatable", ⟨.instanceNewNotCreatable, locEv⟩),
     (c "enumUnresolved", ⟨.enumUnresolved, locEv⟩),
     (c "codeMemberUnresolved", ⟨.codeMemberUnresolved, locEv⟩),
-    (c "codeDeprecated", ⟨.codeDeprecated, locEv⟩) ]
+    (c "codeDeprecated", ⟨.codeDeprecated, locEv⟩),
+    (c "linkUnresolved", ⟨.linkUnresolved, atEv target⟩),
+    (c "anchorUnresolved", ⟨.anchorUnresolved, atEv anchor⟩),
+    (c "assetMissing", ⟨.assetMissing, atEv target⟩),
+    (c "importMissing", ⟨.importMissing, atEv target⟩),
+    (c "importCycle", ⟨.importCycle, atEv target⟩),
+    (c "navPathMissing", ⟨.navPathMissing, atEv target⟩),
+    (c "navSourceMissing", ⟨.navSourceMissing, atEv target⟩),
+    (c "navFileMissing", ⟨.navFileMissing, atEv target⟩),
+    (c "orphanPage", ⟨.orphanPage, natEv target⟩),
+    (c "prevNextMissing", ⟨.prevNextMissing, atEv target⟩),
+    (c "prevNextNotMutual", ⟨.prevNextNotMutual, atEv target⟩),
+    (c "sequenceCycle", ⟨.sequenceCycle, atEv target⟩),
+    (c "titleMissing", ⟨.titleMissing, natEv target⟩),
+    (c "descriptionMissing", ⟨.descriptionMissing, natEv target⟩),
+    (c "fmKeyUnknown", ⟨.fmKeyUnknown, atEv fmKey⟩),
+    (c "fmTypeInvalid", ⟨.fmTypeInvalid, atEv fmKey⟩),
+    (c "navTitleDuplicate", ⟨.navTitleDuplicate, atEv navTitle⟩) ]
 
 /-! ## Output -/
 

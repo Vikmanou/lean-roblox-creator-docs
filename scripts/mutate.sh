@@ -99,6 +99,12 @@ source_mutant p1-logic CreatorDocs/Checks/Pages.lean \
 # Service bitmap: clear its highest set bit (serviceKey_eq must fail).
 source_mutant service-bitmap Gen/Api/Bitmaps.lean \
   's/serviceKey : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "serviceKey : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Api/Bitmaps
+# S1 check logic: report resolving links instead. Its meaning lemma fails first.
+source_mutant s1-logic CreatorDocs/Checks/Site.lean \
+  's/filter fun l => \(resolveLink defined l\)\.isNone/filter fun l => (resolveLink defined l).isSome/' CreatorDocs/Checks/
+# Defined-target bitmap: clear its highest set bit (definedTarget_eq must fail).
+source_mutant target-bitmap Gen/Site/Bitmaps.lean \
+  's/definedTarget : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "definedTarget : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Site/Bitmaps
 # Pin: generated data from another commit.
 source_mutant pin Gen/Manifest.lean 's/def commit : String := "(.)/"def commit : String := \"" . ($1 eq "0" ? "1" : "0")/e' CreatorDocs/Pin
 

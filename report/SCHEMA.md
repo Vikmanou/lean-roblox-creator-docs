@@ -17,7 +17,7 @@ same rows; the JSONL form has the same keys as the CSV header, and every value i
 | `code` | the check's id in MILESTONE.md §5 (e.g. `A4`) |
 | `family` | `api`, `pages`, `code`, `site`, `cloud`, `schema`, `facts`, `models` |
 | `kind` | the `FaultKind` constructor, which is also the name of the `CreatorDocs.Checks` function |
-| `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Types/Class/P`, `Pages/Tutorials`) |
+| `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Types/Class/P`, `Pages/Tutorials`, `Site/Files/Studio`, `Nav/EngineReference`) |
 | `subject` | the entity at fault (see below) |
 | `target` | what it points at, or empty when the fault concerns the subject alone |
 | `status` | `defect`, `byDesign` (justified in `CreatorDocs/Allow.lean`), or `counterexample` (to a conjecture, D22) |
@@ -27,6 +27,9 @@ Subjects and targets are names from the `Gen.Names` tables:
 - **type names** (`apiType`), e.g. `Part`;
 - **API keys** (`apiKey`): `<kind>:<File>` for a type and `<kind>:<File>.<member>` for a member, e.g. `class:Part.Size` or `enum:Material.Plastic`. `<File>` is the YAML file's base name.
 - **locations** (`page` table plus a line): `<path>:<line>`, where `<path>` is the source file in vendor/creator-docs (a page `content/en-us/**/*.md`, or an engine YAML file for code in its descriptions) and `<line>` is 1-based in that file.
+- **site locations** (M6, `target` table plus a line): `<path>:<line>` for a page, an engine reference file or a navigation file (`content/common/navigation/**`).
+- **targets** (`target`): a path in vendor/creator-docs, or a generated route `route:<site path>`. For an unresolved link, the target is its first candidate: the path as written, resolved against the file (or the site root).
+- **anchors** (`anchor`): `<target>#<fragment>`.
 
 | kind | subject | target |
 |---|---|---|
@@ -51,14 +54,24 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `enumUnresolved` | location of `Enum.A` / `Enum.A.B` | the key as written (P5) |
 | `codeMemberUnresolved` | location of the member use | the key as written on the receiver's type (P6) |
 | `codeDeprecated` | location of the use | the deprecated key it resolves to (P7) |
+| `linkUnresolved` | location of the link | its first candidate target (S1) |
+| `anchorUnresolved` | location of the link | the anchor on the resolved target (S2) |
+| `assetMissing` | location of the image or media reference | the file (S3) |
+| `importMissing`, `importCycle` | location of the import | the file imported (S4) |
+| `navPathMissing`, `navSourceMissing`, `navFileMissing` | location in the navigation file | the route's first candidate / the source file / the navigation file (S5) |
+| `orphanPage` | the page or engine reference file | (S6) |
+| `prevNextMissing`, `prevNextNotMutual`, `sequenceCycle` | location of `prev:`/`next:` | the target page (S7) |
+| `titleMissing`, `descriptionMissing` | the page | (S8) |
+| `fmKeyUnknown`, `fmTypeInvalid` | location of the front-matter key | the key (S8) |
+| `navTitleDuplicate` | location of the repeated title | the title (S9) |
 
 ## `summary.json`
 
 | key | meaning |
 |---|---|
 | `creatorDocsCommit` | the pinned Roblox/creator-docs commit the data was extracted from |
-| `extractor` | hash of the `tools/extract` sources and `spec/engine.json` that produced `Gen/` |
-| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks), `faults`, and the number of faults per status |
+| `extractor` | hash of the `tools/extract` sources, `spec/engine.json` and `spec/site.json` that produced `Gen/` |
+| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks, site files or navigation files for S-checks), `faults`, and the number of faults per status |
 | `totalFaults` | number of rows in `faults.csv` |
 | `defects`, `byDesign`, `counterexamples`, `untriaged` | rows per status |
 

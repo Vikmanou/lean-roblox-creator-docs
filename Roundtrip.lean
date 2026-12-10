@@ -11,8 +11,9 @@ parser path. A zero diff means the data the kernel reasons about is the data in 
 
 Canonical JSON (mirrored byte for byte by `tools/independent/index.js`): no whitespace,
 object keys in the order written here, strings escaped as in `jsonStr`, types ordered by
-(kind, `apiType` id), ties by serialisation. The A2 rank witness is not part of it: the kernel
-checks it.
+(kind, `apiType` id), ties by serialisation; pages, site files and navigation files by path; the
+links of a file by (line, serialisation), navigation sections by their first line. The rank
+witnesses (A2, S4, S7) are not part of it: the kernel checks them.
 -/
 open Lean CreatorDocs.Tooling
 
@@ -142,12 +143,64 @@ def run (root : System.FilePath) : IO Unit := do
         return jsonObj [("owner", ← arrOf K b[0]!), ("uses", uses)]) a[2]!
       pages := pages.push (path, jsonObj [("page", jsonStr path), ("refs", refs), ("blocks", blocks)])
   let pagesSorted := pages.qsort (·.1 < ·.1)
+  -- Site structure (M6), ordered by path; links by (line, serialisation).
+  let tg ← table env `Gen.Names.target
+  let an ← table env `Gen.Names.anchor
+  let fk ← table env `Gen.Names.fmKey
+  let nt ← table env `Gen.Names.navTitle
+  let TG (e : Expr) : IO String := do return jsonStr (← lookup tg "target" (← nat e))
+  let AN (e : Expr) : IO String := do return jsonStr (← lookup an "anchor" (← nat e))
+  let sortedArr (xs : List (Nat × String)) : String :=
+    jsonArr ((xs.toArray.qsort fun a b => a.1 < b.1 || (a.1 == b.1 && a.2 < b.2)).toList.map (·.2))
+  let linksOf (e : Expr) : IO String := do
+    let ls ← (← list e).mapM fun l => do
+      let x ← ctor `CreatorDocs.Site.Link.mk 3 l
+      let line ← nat x[0]!
+      return (line, jsonArr [toString line, ← arrOf TG x[1]!, ← arrOf AN x[2]!])
+    return sortedArr ls
+  let mut site : Array (String × String) := #[]
+  for shard in ← appended (← value env `Gen.Site.all) do
+    for r in ← list (← value env shard) do
+      let a ← ctor `CreatorDocs.Site.SiteRec.mk 11 r
+      let path ← lookup tg "target" (← nat a[0]!)
+      let fm ← (← list a[7]!).mapM fun e => do
+        let x ← ctor `CreatorDocs.Site.FmEntry.mk 4 e
+        let line ← nat x[0]!
+        return (line, jsonArr [toString line, jsonStr (← lookup fk "fmKey" (← nat x[1]!)), toString (← nat x[2]!),
+          toString (← nat x[3]!)])
+      site := site.push (path, jsonObj [("file", jsonStr path), ("kind", toString (← nat a[1]!)),
+        ("anchors", ← arrOf AN a[2]!), ("links", ← linksOf a[3]!), ("assets", ← linksOf a[4]!),
+        ("imports", ← linksOf a[5]!), ("fm", sortedArr fm), ("prev", ← linksOf a[8]!), ("next", ← linksOf a[9]!)])
+  let mut navs : Array (String × String) := #[]
+  for shard in ← appended (← value env `Gen.Nav.all) do
+    for r in ← list (← value env shard) do
+      let a ← ctor `CreatorDocs.Site.NavRec.mk 5 r
+      let path ← lookup tg "target" (← nat a[0]!)
+      let sections ← (← list a[4]!).mapM fun sec => do
+        let ts ← (← list sec).mapM fun e => do
+          let x ← ctor `CreatorDocs.Site.NavTitle.mk 2 e
+          return (← nat x[0]!, jsonArr [toString (← nat x[0]!), jsonStr (← lookup nt "navTitle" (← nat x[1]!))])
+        return ((ts.headD (0, "")).1, jsonArr (ts.map (·.2)))
+      navs := navs.push (path, jsonObj [("file", jsonStr path), ("paths", ← linksOf a[1]!),
+        ("sources", ← linksOf a[2]!), ("refs", ← linksOf a[3]!), ("sections", sortedArr sections)])
+  let sb := `Gen.Site.Bitmaps
+  let siteConsts := jsonObj [
+    ("titleKey", jsonStr (← lookup fk "fmKey" (← nat (← value env `Gen.Site.Consts.titleKey)))),
+    ("descriptionKey", jsonStr (← lookup fk "fmKey" (← nat (← value env `Gen.Site.Consts.descriptionKey)))),
+    ("typeString", toString (← nat (← value env `Gen.Site.Consts.typeString)))]
+  let fmAllowed ← (← list (← value env `Gen.Site.Schema.allowed)).zipIdx.mapM fun (e, i) => do
+    return jsonArr [jsonStr (← lookup fk "fmKey" i), jsonArr ((← bits (← nat e) 32).map toString)]
+  if fmAllowed.length != fk.size then fail "Site.Schema.allowed and fmKey differ in length"
+  let mut targets : Array String := #[]
+  for p in ← appended (zeta (← value env `Gen.Site.Targets.targets)) do
+    for x in ← list (← value env p) do targets := targets.push (← TG x)
   let names (tbl : Array String) := jsonArr (tbl.toList.map jsonStr)
   IO.println <| jsonObj [
     ("commit", jsonStr commit),
     ("counts", jsonArr counts),
     ("names", jsonObj [("apiType", names ty), ("apiMember", names mem), ("apiKey", names key),
-      ("schemaNode", names node), ("schemaValue", names val), ("page", names pg)]),
+      ("schemaNode", names node), ("schemaValue", names val), ("page", names pg), ("target", names tg),
+      ("anchor", names an), ("fmKey", names fk), ("navTitle", names nt)]),
     ("consts", jsonObj consts),
     ("sets", jsonObj [("definedClass", ← set (bm ++ `definedClass) ty),
       ("definedDatatype", ← set (bm ++ `definedDatatype) ty), ("definedEnum", ← set (bm ++ `definedEnum) ty),
@@ -156,7 +209,15 @@ def run (root : System.FilePath) : IO Unit := do
       ("notCreatableKey", ← set (bm ++ `notCreatableKey) key)]),
     ("allowed", jsonArr allowed),
     ("types", jsonArr (sorted.toList.map (·.2.2))),
-    ("pages", jsonArr (pagesSorted.toList.map (·.2)))]
+    ("pages", jsonArr (pagesSorted.toList.map (·.2))),
+    ("siteConsts", siteConsts),
+    ("siteSets", jsonObj [("definedTarget", ← set (sb ++ `definedTarget) tg), ("sourceFile", ← set (sb ++ `sourceFile) tg),
+      ("definedAnchor", ← set (sb ++ `definedAnchor) an), ("navTarget", ← set (sb ++ `navTarget) tg),
+      ("fmKnown", ← set (sb ++ `fmKnown) fk)]),
+    ("fmAllowed", jsonArr fmAllowed),
+    ("targets", jsonArr targets.toList),
+    ("site", jsonArr ((site.qsort (·.1 < ·.1)).toList.map (·.2))),
+    ("nav", jsonArr ((navs.qsort (·.1 < ·.1)).toList.map (·.2)))]
 
 end Roundtrip
 

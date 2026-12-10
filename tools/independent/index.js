@@ -561,9 +561,25 @@ for (const t of types) {
   });
 }
 
+// ------------------------------------------------------------------ site structure (M6)
+const siteSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'site.json'), 'utf8'));
+const { site: siteFacts, TYPES: S_TYPES } = require('./site');
+const S = siteFacts({ paths: contentPaths, readBlobs, types, siteSpec });
+const linksOfRec = r => [...r.links, ...r.assets, ...r.imports, ...r.prev, ...r.next];
+
 // ------------------------------------------------------------------ name tables
 const sortCU = xs => [...new Set(xs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [] };
+const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [], target: [], anchor: [], fmKey: [], navTitle: [] };
+tbl.target.push(...contentPaths, ...S.routes);
+for (const r of S.recs) {
+  tbl.target.push(r.file, ...linksOfRec(r).flatMap(l => l.cands));
+  tbl.anchor.push(...r.anchors, ...linksOfRec(r).flatMap(l => l.anchors));
+}
+tbl.fmKey.push(...S.fmKeys);
+for (const n of S.navs) {
+  tbl.target.push(n.file, ...[...n.paths, ...n.sources, ...n.refs].flatMap(l => l.cands));
+  tbl.navTitle.push(...n.sections.flatMap(sec => sec.map(x => x.title)));
+}
 tbl.apiType.push(spec.rootClass.name, ...spec.primitiveTypes.map(p => p.name));
 tbl.schemaValue.push(spec.tags.deprecated, spec.tags.service, spec.tags.notCreatable);
 for (const [n, vs] of allowedByNode) { tbl.schemaNode.push(n); tbl.schemaValue.push(...vs); }
@@ -608,6 +624,22 @@ const typeOrder = types.map(t => [t.kind, rank.apiType.get(t.name), typeJ(t)])
   .sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
 const inIdOrder = (names, table) => strs(sortCU(names).sort((a, b) => rank[table].get(a) - rank[table].get(b)));
 const dep = tags => tags.includes(spec.tags.deprecated);
+const byPath = (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0);
+const sortedBy = xs => arr(xs.sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map(x => x[1]));
+const linksJ = ls => sortedBy(ls.map(l => [l.line, arr([String(l.line), strs(l.cands), strs(l.anchors)])]));
+const siteJ = r => obj([['file', str(r.file)], ['kind', String(r.kind)], ['anchors', strs(r.anchors)],
+  ['links', linksJ(r.links)], ['assets', linksJ(r.assets)], ['imports', linksJ(r.imports)],
+  ['fm', sortedBy(r.fm.map(e => [e.line, arr([String(e.line), str(e.key), String(S_TYPES.indexOf(e.type)), String(e.len)])]))],
+  ['prev', linksJ(r.prev)], ['next', linksJ(r.next)]]);
+const navJ = n => obj([['file', str(n.file)], ['paths', linksJ(n.paths)], ['sources', linksJ(n.sources)], ['refs', linksJ(n.refs)],
+  ['sections', sortedBy(n.sections.map(sec => [sec[0].line, arr(sec.map(x => arr([String(x.line), str(x.title)])))]))]]);
+const navTargets = S.navs.flatMap(n => [...n.paths, ...n.sources]).map(S.target).filter(Boolean);
+const siteTargets = [...contentPaths, ...S.routes];
+const fmAllowedJ = k => {
+  const e = siteSpec.frontMatter.find(x => x.key === k);
+  const codes = e ? [...new Set([...e.types, 'null'])].map(t => S_TYPES.indexOf(t)).sort((a, b) => a - b) : [];
+  return arr([str(k), arr(codes.map(String))]);
+};
 process.stdout.write(obj([
   ['commit', str(commit)],
   ['counts', arr(categories.map(([k, test]) => arr([str(k), String(contentPaths.filter(test).length)])))],
@@ -632,4 +664,16 @@ process.stdout.write(obj([
     ['blocks', arr(so.blocks.map(bl => obj([['owner', strs(bl.owner)],
       ['uses', arr(bl.uses.map(u => arr([String(u.line), String(u.kind), strs(u.cands)])))]])))],
   ])))],
+  ['siteConsts', obj([['titleKey', str('title')], ['descriptionKey', str('description')], ['typeString', String(S_TYPES.indexOf('string'))]])],
+  ['siteSets', obj([
+    ['definedTarget', inIdOrder(siteTargets, 'target')],
+    ['sourceFile', inIdOrder(S.recs.map(r => r.file), 'target')],
+    ['definedAnchor', inIdOrder(S.recs.flatMap(r => r.anchors), 'anchor')],
+    ['navTarget', inIdOrder(navTargets, 'target')],
+    ['fmKnown', inIdOrder(siteSpec.frontMatter.map(k => k.key), 'fmKey')],
+  ])],
+  ['fmAllowed', arr(tbl.fmKey.map(fmAllowedJ))],
+  ['targets', inIdOrder(siteTargets, 'target')],
+  ['site', arr([...S.recs].sort(byPath).map(siteJ))],
+  ['nav', arr([...S.navs].sort(byPath).map(navJ))],
 ]) + '\n');

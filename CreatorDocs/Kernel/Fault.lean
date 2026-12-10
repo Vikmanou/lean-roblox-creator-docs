@@ -46,12 +46,33 @@ inductive FaultKind where
   | enumUnresolved           -- P5: `Enum.A` / `Enum.A.B` in code that resolves to nothing
   | codeMemberUnresolved     -- P6: a member of a receiver of known type that resolves to nothing
   | codeDeprecated           -- P7: code that uses a deprecated API
+  | linkUnresolved           -- S1: a link that resolves to no file and no route
+  | anchorUnresolved         -- S2: a link to an anchor its target page does not define
+  | assetMissing             -- S3: an image or media file that does not exist
+  | importMissing            -- S4: an MDX import of a file that does not exist
+  | importCycle              -- S4: an import edge that could close a cycle
+  | navPathMissing           -- S5: a navigation route that resolves to nothing
+  | navSourceMissing         -- S5: a navigation `source:` file that does not exist
+  | navFileMissing           -- S5: a reference to a navigation file that does not exist
+  | orphanPage               -- S6 conjecture: a page that no navigation entry reaches
+  | prevNextMissing          -- S7: a `prev`/`next` route that resolves to nothing
+  | prevNextNotMutual        -- S7 conjecture: `A.next = B` without `B.prev = A` (or the converse)
+  | sequenceCycle            -- S7: a reading-order edge that could close a cycle
+  | titleMissing             -- S8: a page without a title
+  | descriptionMissing       -- S8: a page without a description
+  | fmKeyUnknown             -- S8: a front-matter key outside the schema
+  | fmTypeInvalid            -- S8: a front-matter value of a type its key does not allow
+  | navTitleDuplicate        -- S9 conjecture: a navigation title repeated among siblings
   deriving DecidableEq, Repr
 
 def FaultKind.family : FaultKind → Family
   | .pageRefUnresolved | .pageRefDeprecated => .pages
   | .getServiceNotService | .instanceNewNotCreatable | .enumUnresolved | .codeMemberUnresolved
   | .codeDeprecated => .code
+  | .linkUnresolved | .anchorUnresolved | .assetMissing | .importMissing | .importCycle
+  | .navPathMissing | .navSourceMissing | .navFileMissing | .orphanPage | .prevNextMissing
+  | .prevNextNotMutual | .sequenceCycle | .titleMissing | .descriptionMissing | .fmKeyUnknown
+  | .fmTypeInvalid | .navTitleDuplicate => .site
   | _ => .api
 
 def FaultKind.code : FaultKind → String
@@ -72,10 +93,17 @@ def FaultKind.code : FaultKind → String
   | .pageRefUnresolved => "P1" | .pageRefDeprecated => "P2" | .getServiceNotService => "P3"
   | .instanceNewNotCreatable => "P4" | .enumUnresolved => "P5" | .codeMemberUnresolved => "P6"
   | .codeDeprecated => "P7"
+  | .linkUnresolved => "S1" | .anchorUnresolved => "S2" | .assetMissing => "S3"
+  | .importMissing | .importCycle => "S4"
+  | .navPathMissing | .navSourceMissing | .navFileMissing => "S5" | .orphanPage => "S6"
+  | .prevNextMissing | .prevNextNotMutual | .sequenceCycle => "S7"
+  | .titleMissing | .descriptionMissing | .fmKeyUnknown | .fmTypeInvalid => "S8"
+  | .navTitleDuplicate => "S9"
 
 /-- Conjectures (D22): their faults are counterexamples, not defects. -/
 def FaultKind.conjecture : FaultKind → Bool
   | .memberOverride | .serviceCreatable | .serviceSubclassed | .deprecatedTypeLiveMember => true
+  | .orphanPage | .prevNextNotMutual | .navTitleDuplicate => true
   | _ => false
 
 def FaultKind.label : FaultKind → String
@@ -96,6 +124,14 @@ def FaultKind.label : FaultKind → String
   | .getServiceNotService => "getServiceNotService" | .instanceNewNotCreatable => "instanceNewNotCreatable"
   | .enumUnresolved => "enumUnresolved" | .codeMemberUnresolved => "codeMemberUnresolved"
   | .codeDeprecated => "codeDeprecated"
+  | .linkUnresolved => "linkUnresolved" | .anchorUnresolved => "anchorUnresolved"
+  | .assetMissing => "assetMissing" | .importMissing => "importMissing" | .importCycle => "importCycle"
+  | .navPathMissing => "navPathMissing" | .navSourceMissing => "navSourceMissing"
+  | .navFileMissing => "navFileMissing" | .orphanPage => "orphanPage"
+  | .prevNextMissing => "prevNextMissing" | .prevNextNotMutual => "prevNextNotMutual"
+  | .sequenceCycle => "sequenceCycle" | .titleMissing => "titleMissing"
+  | .descriptionMissing => "descriptionMissing" | .fmKeyUnknown => "fmKeyUnknown"
+  | .fmTypeInvalid => "fmTypeInvalid" | .navTitleDuplicate => "navTitleDuplicate"
 
 inductive Status where
   | untriaged
