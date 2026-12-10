@@ -9,7 +9,7 @@
 #   4. The Gen data, read back from the Lean environment, equals an independent extraction
 #      (git objects + a different YAML parser), byte for byte.
 #   5. report/ is exactly the report decoded from the proved theorem types; every fault row has a
-#      witness in the raw source file it names; FINDINGS.md is exactly the defects of report/;
+#      witness in the raw source file it names; FINDINGS.md and findings/ are exactly the rows of report/;
 #      every number in README.md is generated from report/summary.json;
 #      an independent verifier (verify/: its own parsers and checks, written without access to
 #      tools/ or the Lean checks) reproduces every fault list exactly (M10, D23).
@@ -68,7 +68,7 @@ total="$(grep -oE '"totalFaults": [0-9]+' report/summary.json | grep -oE '[0-9]+
 grep -q '"untriaged": 0,' report/summary.json || { echo "untriaged faults in summary.json"; exit 1; }
 node tools/independent/witness.js .
 node scripts/findings.js .
-unchanged FINDINGS.md
+unchanged FINDINGS.md findings
 node scripts/readme.js .
 unchanged README.md
 for f in api pages site cloud facts; do node "verify/$f.js" > /dev/null; done
