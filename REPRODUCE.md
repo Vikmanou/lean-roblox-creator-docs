@@ -23,7 +23,7 @@ the same bytes.
 ## One command
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules <this repository> lean-roblox-creator-docs
+GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules https://github.com/Vikmanou/lean-roblox-creator-docs lean-roblox-creator-docs
 cd lean-roblox-creator-docs
 bash scripts/ci.sh
 ```

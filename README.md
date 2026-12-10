@@ -161,7 +161,7 @@ You need git, [elan](https://github.com/leanprover/elan) (it installs the Lean v
 `lean-toolchain`), Node.js and bash (Git Bash on Windows).
 
 ```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules <this repository>
+GIT_LFS_SKIP_SMUDGE=1 git clone --recurse-submodules https://github.com/Vikmanou/lean-roblox-creator-docs
 cd lean-roblox-creator-docs
 bash scripts/ci.sh
 ```
@@ -206,7 +206,8 @@ code samples under the MIT License. It is included as an unmodified git submodul
 commit. `Gen/`, `report/` and `FINDINGS.md` contain names, paths, numbers and short quotes taken
 from it; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
-This project's own code and documents are released under the [MIT License](LICENSE).
+This project's own code and documents are released under the [MIT License](LICENSE). That license
+does not cover `vendor/creator-docs` or the material derived from it, which keep their own terms.
 
 Roblox is a trademark of Roblox Corporation. This project is not affiliated with, endorsed by or
 sponsored by Roblox Corporation.
