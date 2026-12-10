@@ -151,7 +151,9 @@ Extraction runs in Node and judgement runs in Lean:
    (`scripts/mutate.sh`) that must break the build. A clean build must stay within the build
    budget (MILESTONE decision D25).
 
-`scripts/ci.sh` runs all of this. The GitHub workflow only installs the toolchains and calls it.
+`scripts/ci.sh` runs all of this. On GitHub, `ci.yml` runs it without the last two steps;
+`mutants.yml` runs the mutants, split over four machines, whenever the Lean code, the data or
+the extractor change; the build budget is measured on the development machine.
 Both the generated Lean (`Gen/`, `Results/`) and `report/` are committed, and CI regenerates them
 and fails on any difference.
 

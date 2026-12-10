@@ -30,7 +30,10 @@ bash scripts/ci.sh
 
 `scripts/ci.sh` ends with `CI: all steps passed`. Every generated file it rewrites (`Gen/`,
 `Results/`, `report/`, `FINDINGS.md`, `README.md`) must equal the committed copy, so `git status`
-shows a clean tree afterwards. `.github/workflows/ci.yml` runs the same script on Ubuntu.
+shows a clean tree afterwards. On GitHub (Ubuntu, four cores), `.github/workflows/ci.yml` runs
+steps 0–6 with a cached `.lake` (`CI_MUTANTS=0 CI_BUDGET=0`), and `mutants.yml` runs step 7
+split over four machines (`MUTANT_SHARD=k/4`) when Lean, data, extractor or mutant files change.
+The build budget (step 8) is a budget for the development machine; run it locally.
 
 ## Step by step
 

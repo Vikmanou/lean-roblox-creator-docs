@@ -10,6 +10,8 @@
 #
 # Everything is restored afterwards (also on interrupt). Requires a completed, green build.
 # ONLY=<regex> runs just the data mutants whose name matches (no source mutants), for development.
+# MUTANT_SHARD=k/n runs only the mutants whose index i (0-based, in order) has i mod n = k, so n
+# machines together run every mutant exactly once (.github/workflows/mutants.yml).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.elan/bin:$PATH"
@@ -22,6 +24,12 @@ restore() {
 trap 'restore; rm -rf "$bak"' EXIT
 
 failures=0
+index=-1
+# Whether the next mutant belongs to this shard (always, without MUTANT_SHARD).
+mine() {
+  index=$((index + 1))
+  [ -z "${MUTANT_SHARD:-}" ] || [ $((index % ${MUTANT_SHARD#*/})) -eq "${MUTANT_SHARD%/*}" ]
+}
 
 # The theorems whose proofs failed, from `error: <file>:<line>:…` lines of a build log.
 failed_theorems() {
@@ -33,6 +41,7 @@ failed_theorems() {
 # data_mutant <name>
 data_mutant() {
   local name="$1"
+  mine || return 0
   CREATOR_DOCS_MUTANT="$name" node tools/extract/index.js . >/dev/null
   local expect; expect="$(tr -d '\r\n' < build/mutant-expect.txt)"
   if lake build >"$bak/log" 2>&1; then
@@ -53,6 +62,7 @@ data_mutant() {
 # source_mutant <name> <file> <perl substitution, applied once> <module prefix that must fail>
 source_mutant() {
   local name="$1" file="$2" expr="$3" expect="$4"
+  mine || return 0
   cp "$file" "$bak/file"; current="$file"
   perl -0pi -e "$expr" "$file"
   if cmp -s "$file" "$bak/file"; then

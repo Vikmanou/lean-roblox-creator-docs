@@ -5,6 +5,14 @@ The current numbers are in `report/summary.json` and the README. Numbers quoted 
 each version's `report/summary.json` held; `CORRECTIONS.md` lists the ones that turned out to be
 wrong.
 
+## Unreleased
+
+- GitHub CI fits the free runner. The full run took more than its hour, almost all of it
+  the mutants. `ci.yml` now runs steps 0–6 with a cached `.lake`. `mutants.yml` runs the mutants
+  split over four machines, and only when Lean, data, extractor or mutant files change.
+  The build budget is checked by the local `scripts/ci.sh` only (D44). Locally, `bash scripts/ci.sh`
+  still runs every step.
+
 ## 1.0.0: 2026-12-10
 
 First release (milestone M11).

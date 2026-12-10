@@ -1,0 +1,72 @@
+# scripts/ci.sh step 7 (D14, D44): every mutant must break the build. The mutants test the checks,
+# the data and the theorems, so they run when one of those changes (or by hand), split over four
+# machines; each machine runs every fourth mutant (MUTANT_SHARD in scripts/mutate.sh).
+name: mutants
+on:
+  push:
+    paths:
+      - "CreatorDocs/**"
+      - "Gen/**"
+      - "Results/**"
+      - "*.lean"
+      - "tools/extract/**"
+      - "spec/**"
+      - "scripts/mutate.sh"
+      - "scripts/mutants.js"
+      - "lakefile.toml"
+      - "lake-manifest.json"
+      - "lean-toolchain"
+      - ".gitmodules"
+      - "vendor/**"
+      - ".github/workflows/mutants.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: mutants-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          lfs: false
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Lean (elan, toolchain from lean-toolchain)
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+
+      - name: Restore .lake (saved by ci.yml)
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
+          restore-keys: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+
+      - name: Extract and build (mutate.sh needs a green build)
+        run: |
+          npm ci --prefix tools/extract --silent
+          node tools/extract/index.js .
+          git diff --exit-code -- Gen Gen.lean
+          lake build
+
+      - name: Mutants, shard ${{ matrix.shard }} of 4
+        run: MUTANT_SHARD=${{ matrix.shard }}/4 bash scripts/mutate.sh

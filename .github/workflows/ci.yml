@@ -1,9 +1,16 @@
-# Installs the toolchains and runs scripts/ci.sh, which holds every step and states what a green
-# run proves (D19: run locally with `bash scripts/ci.sh` until release).
+# Installs the toolchains and runs scripts/ci.sh steps 0-6, which hold every check and state what a
+# green run proves. The mutants (step 7) run in mutants.yml, only when the files they test change;
+# the D25 build budget (step 8) is measured on the development machine (D44). Locally,
+# `bash scripts/ci.sh` runs all eight steps.
 name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -11,6 +18,8 @@ jobs:
     timeout-minutes: 60
     env:
       GIT_LFS_SKIP_SMUDGE: "1"   # media is never needed; only LFS pointer files are checked
+      CI_MUTANTS: "0"
+      CI_BUDGET: "0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,5 +39,14 @@ jobs:
           test: false
           lint: false
 
-      - name: Pipeline (scripts/ci.sh)
+      # Lake rebuilds only the modules whose inputs changed, so a cached .lake makes the kernel
+      # build incremental. The cache only saves time: every theorem is still checked on build.
+      - name: Cache .lake
+        uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
+          restore-keys: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
+
+      - name: Pipeline (scripts/ci.sh steps 0-6)
         run: bash scripts/ci.sh

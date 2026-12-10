@@ -17,6 +17,10 @@
 #   7. Every mutant in scripts/mutate.sh breaks the build (the checks have teeth).
 #   8. A clean build meets the D25 budget.
 # It does NOT prove that the checks encode Roblox's intent; see MILESTONE.md §0 for the limits.
+#
+# CI_MUTANTS=0 skips step 7 and CI_BUDGET=0 skips step 8 (D44). GitHub's ci.yml sets both: the
+# mutants run in .github/workflows/mutants.yml, whenever Lean, data, extractor or mutant files
+# change; the D25 budget is a budget for the development machine, not for a 4-core runner.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export GIT_LFS_SKIP_SMUDGE=1
@@ -74,9 +78,13 @@ step "6. Audit"
 bash scripts/audit.sh
 
 step "7. Mutants"
-bash scripts/mutate.sh
+if [ "${CI_MUTANTS:-1}" = 1 ]; then bash scripts/mutate.sh; else echo "skipped (CI_MUTANTS=0)"; fi
 
 step "8. Build budget (clean build)"
-bash scripts/build-budget.sh
+if [ "${CI_BUDGET:-1}" = 1 ]; then bash scripts/build-budget.sh; else echo "skipped (CI_BUDGET=0)"; fi
 
-printf '\nCI: all steps passed\n'
+if [ "${CI_MUTANTS:-1}" = 1 ] && [ "${CI_BUDGET:-1}" = 1 ]; then
+  printf '\nCI: all steps passed\n'
+else
+  printf '\nCI: steps 0-6 passed (mutants %s, budget %s; 0 = skipped)\n' "${CI_MUTANTS:-1}" "${CI_BUDGET:-1}"
+fi
