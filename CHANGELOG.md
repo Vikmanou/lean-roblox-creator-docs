@@ -5,7 +5,7 @@ The current numbers are in `report/summary.json` and the README. Numbers quoted 
 each version's `report/summary.json` held; `docs/CORRECTIONS.md` lists the ones that turned out to be
 wrong.
 
-## Unreleased
+## 1.1.0: 2026-12-10
 
 - The [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) (M13) searches and filters every fault
   by page, API, check and status. It has a folder tree of the documentation, a view per check, and
