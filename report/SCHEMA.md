@@ -27,9 +27,11 @@ Subjects and targets are names from the `Gen.Names` tables:
 - **type names** (`apiType`), e.g. `Part`;
 - **API keys** (`apiKey`): `<kind>:<File>` for a type and `<kind>:<File>.<member>` for a member, e.g. `class:Part.Size` or `enum:Material.Plastic`. `<File>` is the YAML file's base name.
 - **locations** (`page` table plus a line): `<path>:<line>`, where `<path>` is the source file in vendor/creator-docs (a page `content/en-us/**/*.md`, or an engine YAML file for code in its descriptions) and `<line>` is 1-based in that file.
-- **site locations** (M6, `target` table plus a line): `<path>:<line>` for a page, an engine reference file or a navigation file (`content/common/navigation/**`).
+- **site locations** (M6, `target` table plus a line): `<path>:<line>` for a page, an engine reference file, a navigation file (`content/common/navigation/**`) or an OpenAPI document (M7, `content/en-us/reference/cloud/**/*.json`; the line of the JSON value).
 - **targets** (`target`): a path in vendor/creator-docs, or a generated route `route:<site path>`. For an unresolved link, the target is its first candidate: the path as written, resolved against the file (or the site root).
 - **anchors** (`anchor`): `<target>#<fragment>`.
+- **Open Cloud names** (M7, `cloudName`): operation ids, parameter, scheme, scope and tag names, response codes, OpenAPI versions.
+- **Open Cloud keys** (M7, `cloudKey`): a `$ref` target or example location `<document>#<JSON pointer>`, or an operation `<METHOD> <path>`.
 
 | kind | subject | target |
 |---|---|---|
@@ -64,14 +66,26 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `titleMissing`, `descriptionMissing` | the page | (S8) |
 | `fmKeyUnknown`, `fmTypeInvalid` | location of the front-matter key | the key (S8) |
 | `navTitleDuplicate` | location of the repeated title | the title (S9) |
+| `opAnchorUnresolved` | location of the link | the anchor on the Open Cloud page or document (O7) |
+| `specVersionUnsupported` | location of `openapi` | the version (O0) |
+| `specRefUnresolved`, `specRefKindMismatch` | location of the `$ref` | its target key (O1) |
+| `operationIdDuplicate`, `operationIdConflict` | location of the operation | the `operationId` (O2) |
+| `tagOrderingMismatch` | location of the tag | the anchor name listed but not on the tag, or on the tag but not listed (O2) |
+| `pathParamUndeclared` | location of the operation | the template parameter (O3) |
+| `pathParamUnused` | location of the parameter | its name (O3) |
+| `securitySchemeUndefined` | location of the requirement | the scheme name (O4) |
+| `securityScopeInvalid`, `securityScopeUndeclared` | location of the requirement | the scope (O4) |
+| `responseCodeInvalid` | location of the response | the code (O5) |
+| `successResponseMissing` | location of the operation | the operation key (O5) |
+| `exampleInvalid` | location of the value | its key `<document>#<pointer>` (O6) |
 
 ## `summary.json`
 
 | key | meaning |
 |---|---|
 | `creatorDocsCommit` | the pinned Roblox/creator-docs commit the data was extracted from |
-| `extractor` | hash of the `tools/extract` sources, `spec/engine.json` and `spec/site.json` that produced `Gen/` |
-| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks, site files or navigation files for S-checks), `faults`, and the number of faults per status |
+| `extractor` | hash of the `tools/extract` sources, `spec/engine.json`, `spec/site.json` and `spec/cloud.json` that produced `Gen/` |
+| `checks[]` | per kind: `code`, `family`, `kind`, `conjecture`, `shards` (theorems), `subjects` (records checked: types for A-checks, sources for P-checks, site files or navigation files for S-checks and O7, OpenAPI documents for O0–O6), `faults`, and the number of faults per status |
 | `totalFaults` | number of rows in `faults.csv` |
 | `defects`, `byDesign`, `counterexamples`, `untriaged` | rows per status |
 

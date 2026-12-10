@@ -7,7 +7,8 @@ among them) and every engine reference file (`content/en-us/reference/engine/**/
 id (`Gen.Names.*`), a line number or a small code. The extraction rules are MILESTONE.md D32.
 
 Codes:
-* `SiteRec.kind`: 0 a page, 1 an include (`content/en-us/includes/`), 2 an engine reference page.
+* `SiteRec.kind`: 0 a page, 1 an include (`content/en-us/includes/`), 2 an engine reference page,
+  3 an OpenAPI document (M7: the links of its rendered text; its anchors are O7's).
 * `FmEntry.type`: the index of the value's type in `spec/site.json` `types` (0 string,
   1 boolean, 2 number, 3 null, 4 list of strings, 5 other list, 6 object, 7 date).
 -/

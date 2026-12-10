@@ -38,6 +38,8 @@ def target := `Gen.Names.target
 def anchor := `Gen.Names.anchor
 def fmKey := `Gen.Names.fmKey
 def navTitle := `Gen.Names.navTitle
+def cloudName := `Gen.Names.cloudName
+def cloudKey := `Gen.Names.cloudKey
 
 /-- `Ref ⟨src, tgt⟩`; `tgt` is decoded by `tgt`. -/
 def refEv (src : Name) (tgt : Names → Nat → IO String) (names : Names) (e : Expr) : IO Evidence := do
@@ -128,7 +130,22 @@ def checks : List (Name × CheckInfo) :=
     (c "descriptionMissing", ⟨.descriptionMissing, natEv target⟩),
     (c "fmKeyUnknown", ⟨.fmKeyUnknown, atEv fmKey⟩),
     (c "fmTypeInvalid", ⟨.fmTypeInvalid, atEv fmKey⟩),
-    (c "navTitleDuplicate", ⟨.navTitleDuplicate, atEv navTitle⟩) ]
+    (c "navTitleDuplicate", ⟨.navTitleDuplicate, atEv navTitle⟩),
+    (c "opAnchorUnresolved", ⟨.opAnchorUnresolved, atEv anchor⟩),
+    (c "specVersionUnsupported", ⟨.specVersionUnsupported, atEv cloudName⟩),
+    (c "specRefUnresolved", ⟨.specRefUnresolved, atEv cloudKey⟩),
+    (c "specRefKindMismatch", ⟨.specRefKindMismatch, atEv cloudKey⟩),
+    (c "operationIdDuplicate", ⟨.operationIdDuplicate, atEv cloudName⟩),
+    (c "operationIdConflict", ⟨.operationIdConflict, atEv cloudName⟩),
+    (c "tagOrderingMismatch", ⟨.tagOrderingMismatch, atEv cloudName⟩),
+    (c "pathParamUndeclared", ⟨.pathParamUndeclared, atEv cloudName⟩),
+    (c "pathParamUnused", ⟨.pathParamUnused, atEv cloudName⟩),
+    (c "securitySchemeUndefined", ⟨.securitySchemeUndefined, atEv cloudName⟩),
+    (c "securityScopeInvalid", ⟨.securityScopeInvalid, atEv cloudName⟩),
+    (c "securityScopeUndeclared", ⟨.securityScopeUndeclared, atEv cloudName⟩),
+    (c "responseCodeInvalid", ⟨.responseCodeInvalid, atEv cloudName⟩),
+    (c "successResponseMissing", ⟨.successResponseMissing, atEv cloudKey⟩),
+    (c "exampleInvalid", ⟨.exampleInvalid, atEv cloudKey⟩) ]
 
 /-! ## Output -/
 

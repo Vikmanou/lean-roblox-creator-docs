@@ -564,12 +564,30 @@ for (const t of types) {
 // ------------------------------------------------------------------ site structure (M6)
 const siteSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'site.json'), 'utf8'));
 const { site: siteFacts, TYPES: S_TYPES } = require('./site');
-const S = siteFacts({ paths: contentPaths, readBlobs, types, siteSpec });
+const { cloud: cloudFacts } = require('./cloud');
+const CL = cloudFacts({ paths: contentPaths, readBlobs });
+const S = siteFacts({ paths: contentPaths, readBlobs, types, siteSpec, specs: CL });
+const cloudSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'cloud.json'), 'utf8'));
 const linksOfRec = r => [...r.links, ...r.assets, ...r.imports, ...r.prev, ...r.next];
 
 // ------------------------------------------------------------------ name tables
 const sortCU = xs => [...new Set(xs)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [], target: [], anchor: [], fmKey: [], navTitle: [] };
+const tbl = { apiType: [], apiMember: [], apiKey: [], schemaNode: [], schemaValue: [], page: [], target: [], anchor: [], fmKey: [], navTitle: [], cloudName: [], cloudKey: [] };
+const valueNames = v => (v[0] === 'str' ? [v[1]] : v[0] === 'arr' ? v[1].flatMap(valueNames) : v[0] === 'obj' ? v[1].flatMap(([k, x]) => [k, ...valueNames(x)]) : []);
+tbl.cloudName.push(...cloudSpec.versions.values, ...cloudSpec.responseCodes.values, ...cloudSpec.successCodes.values);
+for (const sp of CL) {
+  tbl.target.push(sp.file, ...sp.pages);
+  tbl.cloudName.push(sp.version[1], ...sp.schemes.flatMap(x => [x.name, ...x.scopes]), ...sp.tags.flatMap(t => [t.name, ...t.ordering]));
+  tbl.cloudKey.push(...sp.refs.map(r => r.key), ...sp.components.map(c => c.key), ...sp.examples.map(x => x.ptr));
+  for (const o of sp.ops) {
+    tbl.cloudKey.push(o.key);
+    tbl.cloudName.push(...(o.opId === null ? [] : [o.opId]), ...(o.name === null ? [] : [o.name]), ...o.segs, ...o.tmpl, ...o.tags,
+      ...o.decl.map(d => d.name), ...o.security.flatMap(r => [r.scheme, ...r.scopes]), ...o.responses.map(r => r.code));
+    tbl.anchor.push(...o.anchors);
+  }
+  for (const n of sp.nodes) tbl.cloudName.push(...n.enum.flatMap(valueNames), ...n.props.map(p => p[0]), ...n.required);
+  for (const x of sp.examples) tbl.cloudName.push(...valueNames(x.value));
+}
 tbl.target.push(...contentPaths, ...S.routes);
 for (const r of S.recs) {
   tbl.target.push(r.file, ...linksOfRec(r).flatMap(l => l.cands));
@@ -633,6 +651,31 @@ const siteJ = r => obj([['file', str(r.file)], ['kind', String(r.kind)], ['ancho
   ['prev', linksJ(r.prev)], ['next', linksJ(r.next)]]);
 const navJ = n => obj([['file', str(n.file)], ['paths', linksJ(n.paths)], ['sources', linksJ(n.sources)], ['refs', linksJ(n.refs)],
   ['sections', sortedBy(n.sections.map(sec => [sec[0].line, arr(sec.map(x => arr([String(x.line), str(x.title)])))]))]]);
+// Open Cloud documents (M7). Gen orders them by shard name (PascalCase of the path).
+const shardName = f => f.replace(/^content\/en-us\/reference\/cloud\//, '').replace(/\.json$/, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+const specsInShardOrder = [...CL].sort((a, b) => (shardName(a.file) < shardName(b.file) ? -1 : 1));
+const valJ = v => (v[0] === 'arr' ? arr([str('arr'), arr(v[1].map(valJ))]) : v[0] === 'obj' ? arr([str('obj'), arr(v[1].map(([k, x]) => arr([str(k), valJ(x)])))])
+  : v[0] === 'num' ? arr([str('num'), str(v[1]), str(v[2])]) : v[0] === 'str' ? arr([str('str'), str(v[1])]) : v[0] === 'bool' ? arr([str('bool'), String(v[1])]) : arr([str('null')]));
+const optJ = (v, f) => (v === null ? 'null' : f(v));
+const decJ = d => arr([str(d[0]), str(d[1])]);
+const nodeJ = n => obj([['types', arr(n.types.map(String))], ['nullable', String(n.nullable)], ['hasEnum', String(n.hasEnum)],
+  ['enum', arr(n.enum.map(valJ))], ['props', arr(n.props.map(([k, i]) => arr([str(k), String(i)])))], ['required', strs(n.required)],
+  ['closed', String(n.closed)], ['addl', optJ(n.addl, String)], ['items', optJ(n.items, String)], ['minimum', optJ(n.minimum, decJ)],
+  ['maximum', optJ(n.maximum, decJ)], ['allOf', arr(n.allOf.map(String))], ['anyOf', arr(n.anyOf.map(String))], ['oneOf', arr(n.oneOf.map(String))]]);
+const opJ = o => obj([['line', String(o.line)], ['key', str(o.key)], ['opId', o.opId === null ? 'null' : str(o.opId)], ['method', String(o.method)],
+  ['segs', strs(o.segs)], ['tmpl', strs(o.tmpl)], ['decl', arr(o.decl.map(d => arr([String(d.line), str(d.name)])))],
+  ['security', arr(o.security.map(r => arr([String(r.line), str(r.scheme), strs(r.scopes)])))],
+  ['responses', arr(o.responses.map(r => arr([String(r.line), str(r.code)])))], ['tags', strs(o.tags)],
+  ['name', o.name === null ? 'null' : str(o.name)], ['anchors', inIdOrder(o.anchors, 'anchor')]]);
+const specJ = sp => obj([['file', str(sp.file)], ['pages', inIdOrder(sp.pages, 'target')],
+  ['version', arr([String(sp.version[0]), str(sp.version[1])])],
+  ['refs', sortedBy(sp.refs.map(r => [r.line, arr([String(r.line), str(r.key), String(r.want), String(r.got)])]))],
+  ['components', inIdOrder(sp.components.map(c => c.key), 'cloudKey')],
+  ['ops', sortedBy(sp.ops.map(o => [o.line, opJ(o)]))],
+  ['schemes', arr(sp.schemes.map(x => arr([str(x.name), String(x.oauth2), strs(x.scopes)])))],
+  ['tags', arr(sp.tags.map(t => arr([String(t.line), str(t.name), strs(t.ordering)])))],
+  ['examples', arr(sp.examples.map(x => arr([String(x.line), str(x.ptr), String(x.node), valJ(x.value)])))],
+  ['nodes', arr(sp.nodes.map(nodeJ))]]);
 const navTargets = S.navs.flatMap(n => [...n.paths, ...n.sources]).map(S.target).filter(Boolean);
 const siteTargets = [...contentPaths, ...S.routes];
 const fmAllowedJ = k => {
@@ -667,7 +710,7 @@ process.stdout.write(obj([
   ['siteConsts', obj([['titleKey', str('title')], ['descriptionKey', str('description')], ['typeString', String(S_TYPES.indexOf('string'))]])],
   ['siteSets', obj([
     ['definedTarget', inIdOrder(siteTargets, 'target')],
-    ['sourceFile', inIdOrder(S.recs.map(r => r.file), 'target')],
+    ['sourceFile', inIdOrder(S.recs.filter(r => r.kind !== 3).map(r => r.file), 'target')],
     ['definedAnchor', inIdOrder(S.recs.flatMap(r => r.anchors), 'anchor')],
     ['navTarget', inIdOrder(navTargets, 'target')],
     ['fmKnown', inIdOrder(siteSpec.frontMatter.map(k => k.key), 'fmKey')],
@@ -676,4 +719,15 @@ process.stdout.write(obj([
   ['targets', inIdOrder(siteTargets, 'target')],
   ['site', arr([...S.recs].sort(byPath).map(siteJ))],
   ['nav', arr([...S.navs].sort(byPath).map(navJ))],
+  ['cloudSets', obj([
+    ['supportedVersion', inIdOrder(cloudSpec.versions.values, 'cloudName')],
+    ['validCode', inIdOrder(cloudSpec.responseCodes.values, 'cloudName')],
+    ['successCode', inIdOrder(cloudSpec.successCodes.values, 'cloudName')],
+    ['definedComponent', inIdOrder(CL.flatMap(sp => sp.components.map(c => c.key)), 'cloudKey')],
+    ['opTarget', inIdOrder(CL.flatMap(sp => [sp.file, ...sp.pages]), 'target')],
+    ['opAnchor', inIdOrder(CL.flatMap(sp => sp.ops.flatMap(o => o.anchors)), 'anchor')],
+  ])],
+  ['cloudOps', arr(specsInShardOrder.flatMap(sp => sp.ops.filter(o => o.opId !== null)
+    .map(o => arr([str(sp.file), str(o.opId), str(o.key), String(o.method), strs(o.segs)]))))],
+  ['cloud', arr([...CL].sort(byPath).map(specJ))],
 ]) + '\n');

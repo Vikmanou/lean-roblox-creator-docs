@@ -55,8 +55,8 @@ function scopeNames(spec) {
   return [...out];
 }
 
-// -> { routes: Set, recs: [...], navs: [...] } with names (strings).
-function buildSite(src, files, types, spec) {
+// -> { routes: Set, recs: [...], navs: [...] } with names (strings). `cloud`: buildCloud().
+function buildSite(src, files, types, spec, cloud) {
   const fileSet = new Set(files);
   const routes = generatedRoutes(src, files);
   const exists = c => fileSet.has(c) || routes.has(c);
@@ -140,6 +140,24 @@ function buildSite(src, files, types, spec) {
       imports: some(refs.imports.map(r => exact(f, r))), fm: [], prev: [], next: [],
     });
   }
+  // OpenAPI documents (M7, D33): the links and images of their rendered text (`description`,
+  // `summary`) and their URLs (`externalDocs.url`, `documentationUrl`). A fragment-only link
+  // points into the page the text renders on (`home`; none: not checked); other relative URLs
+  // resolve against the file, as everywhere.
+  for (const [f, texts] of cloud.texts) {
+    const links = [], assets = [];
+    for (const t of texts) {
+      const refs = t.url !== undefined ? { links: [{ line: 1, url: t.url, js: false }], assets: [] } : S.references(S.proseLines(t.text, false));
+      for (const r of refs.links) {
+        const u = S.parseUrl(r.url);
+        if (u === null) continue;
+        if (u.path === '') { if (t.home !== null) links.push({ line: t.line, cands: [t.home], frag: u.frag }); }
+        else { const l = route(f, { line: t.line, url: r.url, js: false }); if (l) links.push(l); }
+      }
+      for (const r of refs.assets) { const a = exact(f, { line: t.line, url: r.url, js: false }); if (a) assets.push(a); }
+    }
+    recs.push({ file: f, kind: 3, own: [], links, assets, imports: [], fm: [], prev: [], next: [] });
+  }
   const recOf = new Map(recs.map(r => [r.file, r]));
   const resolved = l => l.cands.find(exists);
 
@@ -186,9 +204,10 @@ function buildSite(src, files, types, spec) {
   };
   for (const r of recs) r.anchors = anchorsOf(r.file).map(a => `${r.file}#${a}`);
   // A fragment-only link in an imported file renders on each importing page: one link per page.
+  // (An OpenAPI document imported as data renders nothing there: its links stay its own.)
   for (const r of recs) {
     const imp = importers.get(r.file);
-    if (!imp) continue;
+    if (!imp || r.kind === 3) continue;
     r.links = r.links.flatMap(l => (l.cands.length === 1 && l.cands[0] === r.file && l.frag !== undefined)
       ? [...new Set(imp)].sort().map(p => ({ line: l.line, cands: [p], frag: l.frag })) : [l]);
   }

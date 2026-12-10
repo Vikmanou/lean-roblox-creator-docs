@@ -11,9 +11,11 @@ parser path. A zero diff means the data the kernel reasons about is the data in 
 
 Canonical JSON (mirrored byte for byte by `tools/independent/index.js`): no whitespace,
 object keys in the order written here, strings escaped as in `jsonStr`, types ordered by
-(kind, `apiType` id), ties by serialisation; pages, site files and navigation files by path; the
-links of a file by (line, serialisation), navigation sections by their first line. The rank
-witnesses (A2, S4, S7) are not part of it: the kernel checks them.
+(kind, `apiType` id), ties by serialisation; pages, site files, navigation files and OpenAPI
+documents by path; the links of a file by (line, serialisation), navigation sections by their
+first line; in a document, `$ref`s by (line, serialisation), operations by line, id lists that are
+sets (components, anchors, pages) by id. The rank witnesses (A2, S4, S7) are not part of it: the
+kernel checks them.
 -/
 open Lean CreatorDocs.Tooling
 
@@ -48,6 +50,19 @@ def table (env : Environment) (t : Name) : IO (Array String) := do
 def lookup (tbl : Array String) (what : String) (i : Nat) : IO String := do
   let some n := tbl[i]? | fail s!"{what} id {i} has no name"
   return n
+
+/-- A list that may be an append of constants (the chunked fields of `Gen.Cloud.Specs.*`). -/
+partial def elems (env : Environment) (e : Expr) : IO (List Expr) := do
+  let e := zeta e.consumeMData
+  if e.isAppOfArity ``HAppend.hAppend 6 then return (← elems env (e.getArg! 4)) ++ (← elems env (e.getArg! 5))
+  if let .const n _ := e then return ← elems env (← value env n)
+  list e
+
+def int (e : Expr) : IO Int := do
+  let e := e.consumeMData
+  if e.isAppOfArity ``Int.ofNat 1 then return Int.ofNat (← nat (e.getArg! 0))
+  if e.isAppOfArity ``Int.negSucc 1 then return Int.negSucc (← nat (e.getArg! 0))
+  fail s!"not an Int literal: {e}"
 
 def bool (e : Expr) : IO Bool := match e.consumeMData with
   | .const ``Bool.true _ => pure true
@@ -194,13 +209,100 @@ def run (root : System.FilePath) : IO Unit := do
   let mut targets : Array String := #[]
   for p in ← appended (zeta (← value env `Gen.Site.Targets.targets)) do
     for x in ← list (← value env p) do targets := targets.push (← TG x)
+  -- Open Cloud (M7), documents by path.
+  let cn ← table env `Gen.Names.cloudName
+  let ck ← table env `Gen.Names.cloudKey
+  let CN (e : Expr) : IO String := do return jsonStr (← lookup cn "cloudName" (← nat e))
+  let CK (e : Expr) : IO String := do return jsonStr (← lookup ck "cloudKey" (← nat e))
+  let NS (e : Expr) : IO String := do return toString (← nat e)
+  let optJ (f : Expr → IO String) (e : Expr) : IO String := do
+    let e := e.consumeMData
+    if e.isAppOfArity ``Option.none 1 then return "null"
+    if e.isAppOfArity ``Option.some 2 then return ← f (e.getArg! 1)
+    fail s!"not an Option literal: {e}"
+  let byId (tblN : Array String) (what : String) (e : Expr) : IO String := do
+    let ids ← (← elems env e).mapM nat
+    return jsonArr ((ids.toArray.qsort (· < ·)).toList.map fun i => jsonStr (tblN.getD i s!"?{what}"))
+  let decJ (e : Expr) : IO String := do
+    let d ← ctor `CreatorDocs.Cloud.Dec.mk 2 e
+    return jsonArr [jsonStr (toString (← int d[0]!)), jsonStr (toString (← int d[1]!))]
+  let scalarJ (e : Expr) : IO String := do
+    let e := e.consumeMData
+    if e.isConstOf `CreatorDocs.Cloud.Scalar.null then return jsonArr [jsonStr "null"]
+    if e.isAppOfArity `CreatorDocs.Cloud.Scalar.bool 1 then return jsonArr [jsonStr "bool", toString (← bool (e.getArg! 0))]
+    if e.isAppOfArity `CreatorDocs.Cloud.Scalar.num 1 then
+      let d ← ctor `CreatorDocs.Cloud.Dec.mk 2 (e.getArg! 0)
+      return jsonArr [jsonStr "num", jsonStr (toString (← int d[0]!)), jsonStr (toString (← int d[1]!))]
+    if e.isAppOfArity `CreatorDocs.Cloud.Scalar.str 1 then return jsonArr [jsonStr "str", ← CN (e.getArg! 0)]
+    fail s!"not a Scalar: {e}"
+  let rec jvalJ (fuel : Nat) (e : Expr) : IO String := do
+    match fuel with
+    | 0 => fail "JVal nested too deep"
+    | fuel + 1 =>
+      let e := e.consumeMData
+      if e.isAppOfArity `CreatorDocs.Cloud.JVal.scalar 1 then return ← scalarJ (e.getArg! 0)
+      if e.isAppOfArity `CreatorDocs.Cloud.JVal.arr 1 then
+        return jsonArr [jsonStr "arr", jsonArr (← (← list (e.getArg! 0)).mapM (jvalJ fuel))]
+      if e.isAppOfArity `CreatorDocs.Cloud.JVal.obj 1 then
+        let kvs ← (← list (e.getArg! 0)).mapM fun kv => do
+          let p ← ctor ``Prod.mk 4 kv
+          return jsonArr [← CN p[2]!, ← jvalJ fuel p[3]!]
+        return jsonArr [jsonStr "obj", jsonArr kvs]
+      fail s!"not a JVal: {e}"
+  let namedJ (e : Expr) : IO String := do
+    let x ← ctor `CreatorDocs.Cloud.Named.mk 2 e
+    return jsonArr [toString (← nat x[0]!), ← CN x[1]!]
+  let mut specs : Array (String × String) := #[]
+  for shard in ← appended (← value env `Gen.Cloud.all) do
+    for r in ← list (← value env shard) do
+      let a ← ctor `CreatorDocs.Cloud.SpecRec.mk 10 r
+      let path ← lookup tg "target" (← nat a[0]!)
+      let refs ← (← elems env a[3]!).mapM fun e => do
+        let x ← ctor `CreatorDocs.Cloud.SpecRef.mk 4 e
+        let line ← nat x[0]!
+        return (line, jsonArr [toString line, ← CK x[1]!, ← NS x[2]!, ← NS x[3]!])
+      let ops ← (← elems env a[5]!).mapM fun e => do
+        let o ← ctor `CreatorDocs.Cloud.OpRec.mk 12 e
+        let line ← nat o[0]!
+        let sec ← arrOf (fun e => do
+          let x ← ctor `CreatorDocs.Cloud.SecReq.mk 3 e
+          return jsonArr [toString (← nat x[0]!), ← CN x[1]!, ← arrOf CN x[2]!]) o[7]!
+        return (line, jsonObj [("line", toString line), ("key", ← CK o[1]!), ("opId", ← optJ CN o[2]!),
+          ("method", ← NS o[3]!), ("segs", ← arrOf CN o[4]!), ("tmpl", ← arrOf CN o[5]!), ("decl", ← arrOf namedJ o[6]!),
+          ("security", sec), ("responses", ← arrOf namedJ o[8]!), ("tags", ← arrOf CN o[9]!),
+          ("name", ← optJ CN o[10]!), ("anchors", ← byId an "anchor" o[11]!)])
+      let schemes ← (← elems env a[6]!).mapM fun e => do
+        let x ← ctor `CreatorDocs.Cloud.SchemeRec.mk 3 e
+        return jsonArr [← CN x[0]!, toString (← bool x[1]!), ← arrOf CN x[2]!]
+      let tags ← (← elems env a[7]!).mapM fun e => do
+        let x ← ctor `CreatorDocs.Cloud.TagRec.mk 3 e
+        return jsonArr [toString (← nat x[0]!), ← CN x[1]!, ← arrOf CN x[2]!]
+      let examples ← (← elems env a[8]!).mapM fun e => do
+        let x ← ctor `CreatorDocs.Cloud.Example.mk 4 e
+        return jsonArr [toString (← nat x[0]!), ← CK x[1]!, ← NS x[2]!, ← jvalJ 100 x[3]!]
+      let nodes ← (← elems env a[9]!).mapM fun e => do
+        let x ← ctor `CreatorDocs.Cloud.Schema.mk 14 e
+        let props ← (← list x[4]!).mapM fun kv => do
+          let p ← ctor ``Prod.mk 4 kv
+          return jsonArr [← CN p[2]!, ← NS p[3]!]
+        return jsonObj [("types", ← arrOf NS x[0]!), ("nullable", toString (← bool x[1]!)),
+          ("hasEnum", toString (← bool x[2]!)), ("enum", ← arrOf scalarJ x[3]!), ("props", jsonArr props),
+          ("required", ← arrOf CN x[5]!), ("closed", toString (← bool x[6]!)), ("addl", ← optJ NS x[7]!),
+          ("items", ← optJ NS x[8]!), ("minimum", ← optJ decJ x[9]!), ("maximum", ← optJ decJ x[10]!),
+          ("allOf", ← arrOf NS x[11]!), ("anyOf", ← arrOf NS x[12]!), ("oneOf", ← arrOf NS x[13]!)]
+      specs := specs.push (path, jsonObj [("file", jsonStr path), ("pages", ← byId tg "target" a[1]!),
+        ("version", ← namedJ a[2]!), ("refs", sortedArr refs), ("components", ← byId ck "cloudKey" a[4]!),
+        ("ops", sortedArr ops), ("schemes", jsonArr schemes), ("tags", jsonArr tags),
+        ("examples", jsonArr examples), ("nodes", jsonArr nodes)])
+  let cb := `Gen.Cloud.Bitmaps
   let names (tbl : Array String) := jsonArr (tbl.toList.map jsonStr)
   IO.println <| jsonObj [
     ("commit", jsonStr commit),
     ("counts", jsonArr counts),
     ("names", jsonObj [("apiType", names ty), ("apiMember", names mem), ("apiKey", names key),
       ("schemaNode", names node), ("schemaValue", names val), ("page", names pg), ("target", names tg),
-      ("anchor", names an), ("fmKey", names fk), ("navTitle", names nt)]),
+      ("anchor", names an), ("fmKey", names fk), ("navTitle", names nt), ("cloudName", names cn),
+      ("cloudKey", names ck)]),
     ("consts", jsonObj consts),
     ("sets", jsonObj [("definedClass", ← set (bm ++ `definedClass) ty),
       ("definedDatatype", ← set (bm ++ `definedDatatype) ty), ("definedEnum", ← set (bm ++ `definedEnum) ty),
@@ -217,7 +319,14 @@ def run (root : System.FilePath) : IO Unit := do
     ("fmAllowed", jsonArr fmAllowed),
     ("targets", jsonArr targets.toList),
     ("site", jsonArr ((site.qsort (·.1 < ·.1)).toList.map (·.2))),
-    ("nav", jsonArr ((navs.qsort (·.1 < ·.1)).toList.map (·.2)))]
+    ("nav", jsonArr ((navs.qsort (·.1 < ·.1)).toList.map (·.2))),
+    ("cloudSets", jsonObj [("supportedVersion", ← set (cb ++ `supportedVersion) cn), ("validCode", ← set (cb ++ `validCode) cn),
+      ("successCode", ← set (cb ++ `successCode) cn), ("definedComponent", ← set (cb ++ `definedComponent) ck),
+      ("opTarget", ← set (cb ++ `opTarget) tg), ("opAnchor", ← set (cb ++ `opAnchor) an)]),
+    ("cloudOps", jsonArr (← (← list (zeta (← value env `Gen.Cloud.Env.ops))).mapM fun e => do
+      let x ← ctor `CreatorDocs.Cloud.OpKey.mk 5 e
+      return jsonArr [← TG x[0]!, ← CN x[1]!, ← CK x[2]!, ← NS x[3]!, ← arrOf CN x[4]!])),
+    ("cloud", jsonArr ((specs.qsort (·.1 < ·.1)).toList.map (·.2)))]
 
 end Roundtrip
 

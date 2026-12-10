@@ -103,7 +103,7 @@ def navTargets (defined : Nat) (navs : List NavRec) : List Nat :=
 
 /-- S6 (conjecture, D22): pages and engine reference pages that no navigation entry reaches. -/
 def orphanPageOf (navTarget : Nat) (r : SiteRec) : List Nat :=
-  if r.kind != 1 && !Bitmap.mem navTarget r.file then [r.file] else []
+  if (r.kind == 0 || r.kind == 2) && !Bitmap.mem navTarget r.file then [r.file] else []
 def orphanPage (navTarget : Nat) := scan (orphanPageOf navTarget)
 theorem orphanPage_append (n as bs) : orphanPage n (as ++ bs) = orphanPage n as ++ orphanPage n bs :=
   scan_append ..

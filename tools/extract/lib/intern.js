@@ -4,10 +4,11 @@
 'use strict';
 
 class Interner {
-  constructor() { this.names = new Set(); this.ids = null; }
+  // `allowEmpty`: '' is a name too (strings of example values, M7).
+  constructor({ allowEmpty = false } = {}) { this.names = new Set(); this.ids = null; this.allowEmpty = allowEmpty; }
   add(name) {
     if (this.ids) throw new Error('interner is frozen');
-    if (typeof name !== 'string' || name === '') throw new Error(`bad name: ${JSON.stringify(name)}`);
+    if (typeof name !== 'string' || (name === '' && !this.allowEmpty)) throw new Error(`bad name: ${JSON.stringify(name)}`);
     this.names.add(name);
   }
   freeze() {

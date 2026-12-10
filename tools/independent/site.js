@@ -183,7 +183,7 @@ function fileCands(p, abs, dir) {
 }
 
 // ------------------------------------------------------------------ build
-function site({ paths, readBlobs, types, siteSpec }) {
+function site({ paths, readBlobs, types, siteSpec, specs }) {
   const pathSet = new Set(paths);
   const navPaths = paths.filter(p => p.startsWith(NAV + '/') && /\.ya?ml$/.test(p));
   const navText = readBlobs(navPaths);
@@ -303,6 +303,23 @@ function site({ paths, readBlobs, types, siteSpec }) {
       links: present(refs.links.map(r => linkOf(t.path, r))), assets: present(refs.assets.map(r => fileOf(t.path, r))),
       imports: present(refs.imports.map(r => fileOf(t.path, r))), fm: [], prev: [], next: [] });
   }
+  // OpenAPI documents (M7): links and images of their rendered text and URLs; a fragment-only
+  // link points into the page its text renders on (none: skipped).
+  for (const sp of specs) {
+    const links = [], assets = [];
+    for (const t of sp.texts) {
+      const found = t.url !== undefined ? { links: [{ line: 1, url: t.url, js: false }], assets: [] } : refsOf(splitSource(t.text, false));
+      for (const r of found.links) {
+        const u = urlParts(r.url);
+        if (!u) continue;
+        if (u.path === '') { if (t.home !== null) links.push({ line: t.line, cands: [t.home], frag: u.frag }); continue; }
+        const l = linkOf(sp.file, { line: t.line, url: r.url, js: false });
+        if (l) links.push(l);
+      }
+      for (const r of found.assets) { const a = fileOf(sp.file, { line: t.line, url: r.url, js: false }); if (a) assets.push(a); }
+    }
+    recs.push({ file: sp.file, kind: 3, own: [], links, assets, imports: [], fm: [], prev: [], next: [] });
+  }
   const byFile = new Map(recs.map(r => [r.file, r]));
   const target = l => l.cands.find(exists);
 
@@ -324,7 +341,7 @@ function site({ paths, readBlobs, types, siteSpec }) {
   const cu = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
   for (const r of recs) {
     r.anchors = [...anchorsOf(r.file)].map(a => `${r.file}#${a}`).sort(cu);
-    const imp = importers.get(r.file);
+    const imp = r.kind === 3 ? undefined : importers.get(r.file);
     let links = r.links;
     if (imp) links = links.flatMap(l => (l.cands.length === 1 && l.cands[0] === r.file && l.frag !== undefined
       ? [...imp].sort(cu).map(q => ({ line: l.line, cands: [q], frag: l.frag })) : [l]));

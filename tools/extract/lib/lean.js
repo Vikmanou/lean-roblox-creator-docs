@@ -1,14 +1,16 @@
 // Lean source emitters shared by the extractor stages. Output is deterministic.
 'use strict';
 
-// Lean string literal. Escapes backslash, quote and every control or non-ASCII char.
+// Lean string literal. Escapes backslash, quote and control characters (`\uHHHH`); every other
+// character is written as UTF-8. A lone surrogate is no Unicode scalar value: refused.
 function lstr(s) {
   let out = '"';
   for (const ch of s) {
     const c = ch.codePointAt(0);
+    if (c >= 0xd800 && c <= 0xdfff) throw new Error(`lone surrogate in ${JSON.stringify(s)}`);
     if (ch === '\\') out += '\\\\';
     else if (ch === '"') out += '\\"';
-    else if (c < 0x20 || c > 0x7e) out += `\\u{${c.toString(16)}}`;
+    else if (c < 0x20 || c === 0x7f) out += '\\u' + c.toString(16).padStart(4, '0');
     else out += ch;
   }
   return out + '"';

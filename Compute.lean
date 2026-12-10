@@ -2,6 +2,7 @@ import Lean.Data.Json
 import CreatorDocs.Checks.Api
 import CreatorDocs.Checks.Pages
 import CreatorDocs.Checks.Site
+import CreatorDocs.Checks.Cloud
 
 /-!
 # `lake exe compute` (MILESTONE.md §3 step 2)
@@ -19,14 +20,16 @@ import CreatorDocs.Checks.Site
   checks P1–P7 over `Gen/Pages/**` (M5).
 * `Results/Site/Bitmaps.lean`, `Results/Site/Files/<Shard>.lean`, `Results/Nav/<Shard>.lean` and
   `Results/Site/Corpus.lean`: the same for the site structure checks S1–S9 over `Gen/Site/**`
-  and `Gen/Nav/**` (M6).
+  and `Gen/Nav/**` (M6), and O7 over the site files (M7).
+* `Results/Cloud/Bitmaps.lean`, `Results/Cloud/<Spec>.lean` and `Results/Cloud/Corpus.lean`: the
+  same for the Open Cloud checks O0–O6 over `Gen/Cloud/**` (M7).
 
 The kernel re-evaluates every check on the `Gen` data during `lake build`; a wrong list here is
 a failed build, never a wrong result.
 
 Usage: `lake exe compute [repoRoot=.]`
 -/
-open Lean CreatorDocs CreatorDocs.Api CreatorDocs.Pages CreatorDocs.Site
+open Lean CreatorDocs CreatorDocs.Api CreatorDocs.Pages CreatorDocs.Site CreatorDocs.Cloud
 
 namespace Compute
 
@@ -103,9 +106,71 @@ def navRec (j : Json) : IO NavRec := do
     sections := ← (← arr (← f "sections")).mapM fun s => do
       (← arr s).mapM fun e => do return ⟨← nat (← at! e 0), ← nat (← at! e 1)⟩ }
 
+/-! ### Open Cloud (M7) -/
+
+def int (j : Json) : IO Int := do
+  let s ← str j
+  let some i := s.toInt? | fail s!"not an integer: {s}"
+  return i
+
+def dec (j : Json) : IO Dec := return ⟨← int (← at! j 0), ← int (← at! j 1)⟩
+def optDec (j : Json) : IO (Option Dec) := if j.isNull then pure none else some <$> dec j
+
+def scalar (j : Json) : IO Scalar := do
+  match ← str (← at! j 0) with
+  | "null" => return .null
+  | "bool" => return .bool (← bool (← at! j 1))
+  | "num" => return .num ⟨← int (← at! j 1), ← int (← at! j 2)⟩
+  | "str" => return .str (← nat (← at! j 1))
+  | t => fail s!"unknown scalar {t}"
+
+partial def jval (j : Json) : IO JVal := do
+  match ← str (← at! j 0) with
+  | "arr" => return .arr (← (← arr (← at! j 1)).mapM jval)
+  | "obj" => return .obj (← (← arr (← at! j 1)).mapM fun kv => do return (← nat (← at! kv 0), ← jval (← at! kv 1)))
+  | _ => return .scalar (← scalar j)
+
+def named (j : Json) : IO Named := return ⟨← nat (← at! j 0), ← nat (← at! j 1)⟩
+
+def specRec (j : Json) : IO SpecRec := do
+  let f := field j
+  return {
+    file := ← nat (← f "file"), pages := ← nats (← f "pages"), version := ← named (← f "version"),
+    refs := ← (← arr (← f "refs")).mapM fun r => do
+      return ⟨← nat (← at! r 0), ← nat (← at! r 1), ← nat (← at! r 2), ← nat (← at! r 3)⟩,
+    components := ← nats (← f "components"),
+    ops := ← (← arr (← f "ops")).mapM fun o => do
+      let g := field o
+      return {
+        line := ← nat (← g "line"), key := ← nat (← g "key"), opId := ← optNat (← g "opId"),
+        method := ← nat (← g "method"), segs := ← nats (← g "segs"), tmpl := ← nats (← g "tmpl"),
+        decl := ← (← arr (← g "decl")).mapM named,
+        security := ← (← arr (← g "security")).mapM fun r => do
+          return ⟨← nat (← at! r 0), ← nat (← at! r 1), ← nats (← at! r 2)⟩,
+        responses := ← (← arr (← g "responses")).mapM named, tags := ← nats (← g "tags"),
+        name := ← optNat (← g "name"), anchors := ← nats (← g "anchors") },
+    schemes := ← (← arr (← f "schemes")).mapM fun x => do return ⟨← nat (← at! x 0), ← bool (← at! x 1), ← nats (← at! x 2)⟩,
+    tags := ← (← arr (← f "tags")).mapM fun x => do return ⟨← nat (← at! x 0), ← nat (← at! x 1), ← nats (← at! x 2)⟩,
+    examples := ← (← arr (← f "examples")).mapM fun x => do
+      return ⟨← nat (← at! x 0), ← nat (← at! x 1), ← nat (← at! x 2), ← jval (← at! x 3)⟩,
+    nodes := ← (← arr (← f "nodes")).mapM fun n => do
+      let g := field n
+      return {
+        types := ← nats (← g "types"), nullable := ← bool (← g "nullable"), hasEnum := ← bool (← g "hasEnum"),
+        enum := ← (← arr (← g "enum")).mapM scalar,
+        props := ← (← arr (← g "props")).mapM fun p => do return (← nat (← at! p 0), ← nat (← at! p 1)),
+        required := ← nats (← g "required"), closed := ← bool (← g "closed"),
+        addl := ← optNat (← g "addl"), items := ← optNat (← g "items"),
+        minimum := ← optDec (← g "minimum"), maximum := ← optDec (← g "maximum"),
+        allOf := ← nats (← g "allOf"), anyOf := ← nats (← g "anyOf"), oneOf := ← nats (← g "oneOf") } }
+
 structure SiteShard where
   name : String
   records : List SiteRec
+
+structure CloudShard where
+  name : String
+  records : List SpecRec
 
 structure NavShard where
   name : String
@@ -163,6 +228,13 @@ structure Env where
   descriptionKey : Nat := 0
   typeString : Nat := 0
   siteEnv : List SeqRec := []
+  supportedVersion : Nat := 0
+  validCode : Nat := 0
+  successCode : Nat := 0
+  definedComponent : Nat := 0
+  opTarget : Nat := 0
+  opAnchor : Nat := 0
+  opIndex : List OpKey := []
 
 structure Check where
   /-- MILESTONE.md code. -/
@@ -271,7 +343,30 @@ def siteChecks : List (SiteCheck SiteRec) := [
     fun e d => (Checks.descriptionMissing e.descriptionKey e.typeString d).map natLit⟩,
   ⟨"S8", "fmKeyUnknown", SB ++ "fmKnown", fun e d => (Checks.fmKeyUnknown e.fmKnown d).map atLit⟩,
   ⟨"S8", "fmTypeInvalid", s!"{SB}fmKnown Gen.Site.Schema.allowed",
-    fun e d => (Checks.fmTypeInvalid e.fmKnown e.fmAllowed d).map atLit⟩
+    fun e d => (Checks.fmTypeInvalid e.fmKnown e.fmAllowed d).map atLit⟩,
+  ⟨"O7", "opAnchorUnresolved", s!"{SB}definedTarget Gen.Cloud.Bitmaps.opTarget Gen.Cloud.Bitmaps.opAnchor",
+    fun e d => (Checks.opAnchorUnresolved e.definedTarget e.opTarget e.opAnchor d).map atLit⟩
+]
+
+def CB := "Gen.Cloud.Bitmaps."
+
+def cloudChecks : List (SiteCheck SpecRec) := [
+  ⟨"O0", "specVersionUnsupported", CB ++ "supportedVersion",
+    fun e d => (Checks.specVersionUnsupported e.supportedVersion d).map atLit⟩,
+  ⟨"O1", "specRefUnresolved", CB ++ "definedComponent", fun e d => (Checks.specRefUnresolved e.definedComponent d).map atLit⟩,
+  ⟨"O1", "specRefKindMismatch", "", fun _ d => (Checks.specRefKindMismatch d).map atLit⟩,
+  ⟨"O2", "operationIdDuplicate", "", fun _ d => (Checks.operationIdDuplicate d).map atLit⟩,
+  ⟨"O2", "operationIdConflict", "Gen.Cloud.Env.ops", fun e d => (Checks.operationIdConflict e.opIndex d).map atLit⟩,
+  ⟨"O2", "tagOrderingMismatch", "", fun _ d => (Checks.tagOrderingMismatch d).map atLit⟩,
+  ⟨"O3", "pathParamUndeclared", "", fun _ d => (Checks.pathParamUndeclared d).map atLit⟩,
+  ⟨"O3", "pathParamUnused", "", fun _ d => (Checks.pathParamUnused d).map atLit⟩,
+  ⟨"O4", "securitySchemeUndefined", "", fun _ d => (Checks.securitySchemeUndefined d).map atLit⟩,
+  ⟨"O4", "securityScopeInvalid", "", fun _ d => (Checks.securityScopeInvalid d).map atLit⟩,
+  ⟨"O4", "securityScopeUndeclared", "", fun _ d => (Checks.securityScopeUndeclared d).map atLit⟩,
+  ⟨"O5", "responseCodeInvalid", CB ++ "validCode", fun e d => (Checks.responseCodeInvalid e.validCode d).map atLit⟩,
+  ⟨"O5", "successResponseMissing", CB ++ "successCode",
+    fun e d => (Checks.successResponseMissing e.successCode d).map atLit⟩,
+  ⟨"O6", "exampleInvalid", "", fun _ d => (Checks.exampleInvalid d).map atLit⟩
 ]
 
 def navChecks : List (SiteCheck NavRec) := [
@@ -524,6 +619,19 @@ open CreatorDocs CreatorDocs.Pages
 " ++ "\n".intercalate pcorpus.toList ++ "\nend Results.Pages\n"
   modules := (modules ++ pmods).push "Results.Pages.Corpus"
 
+  -- Open Cloud facts (M7), needed by O7 in the site files too.
+  let cloud ← field facts "cloud"
+  let cshards ← (← arr (← field cloud "shards")).mapM fun s => do
+    return ({ name := ← str (← field s "name"), records := ← (← arr (← field s "records")).mapM specRec } : CloudShard)
+  let cloudAll := cshards.flatMap (·.records)
+  let cbm (k : String) : IO Nat := do return Bitmap.ofList (← nats (← field cloud k))
+  let env : Env := { env with
+    supportedVersion := ← cbm "supportedVersion", validCode := ← cbm "validCode", successCode := ← cbm "successCode",
+    definedComponent := Bitmap.ofList (cloudAll.flatMap (·.components)),
+    opTarget := Bitmap.ofList (cloudAll.flatMap fun s => s.file :: s.pages),
+    opAnchor := Bitmap.ofList (cloudAll.flatMap fun s => s.ops.flatMap (·.anchors)),
+    opIndex := cloudAll.flatMap SpecRec.opKeys }
+
   -- Site structure (M6): bitmap ties, one file per site shard and per navigation file, corpus.
   let site ← field facts "site"
   let sshards ← (← arr (← field site "shards")).mapM fun s => do
@@ -535,7 +643,7 @@ open CreatorDocs CreatorDocs.Pages
   let navAll := nshards.flatMap (·.records)
   let definedTarget := Bitmap.ofList (← nats (← field site "targets"))
   let senv : Env := { env with
-    definedTarget, sourceFile := Bitmap.ofList (siteAll.map (·.file)),
+    definedTarget, sourceFile := Bitmap.ofList ((siteAll.filter (·.kind != 3)).map (·.file)),
     definedAnchor := Bitmap.ofList (siteAll.flatMap (·.anchors)),
     navTarget := Bitmap.ofList (Checks.navTargets definedTarget navAll),
     fmKnown := Bitmap.ofList (← nats (← field site "fmKnown")),
@@ -558,8 +666,8 @@ open CreatorDocs CreatorDocs.Site Gen.Site
 theorem definedTarget_eq : Bitmaps.definedTarget = Bitmap.ofList Targets.targets := by
   decide +kernel
 
-/-- The source files are exactly the files of the site records. -/
-theorem sourceFile_eq : Bitmaps.sourceFile = Bitmap.ofList (Gen.Site.all.map SiteRec.file) := by
+/-- The source files are exactly the files of the site records other than OpenAPI documents. -/
+theorem sourceFile_eq : Bitmaps.sourceFile = Bitmap.ofList ((Gen.Site.all.filter (·.kind != 3)).map SiteRec.file) := by
   decide +kernel
 
 /-- The defined anchors are exactly the anchors of the site records. -/
@@ -605,13 +713,16 @@ import Gen.Site.Bitmaps
 import Gen.Site.Consts
 import Gen.Site.Schema
 import Gen.Site.Env
+import Gen.Cloud.Bitmaps
+import Gen.Cloud.Env
 import {gen}.{name}
 import CreatorDocs.Checks.Site
+import CreatorDocs.Checks.Cloud
 
 set_option maxRecDepth {recDepth sdepth}
 
 namespace {ns}
-open CreatorDocs CreatorDocs.Site
+open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
 
 " ++ "\n".intercalate thms.toList ++ s!"\nend {ns}\n"
     return totals
@@ -667,6 +778,95 @@ open CreatorDocs CreatorDocs.Site
 " ++ "\n".intercalate scorpus.toList ++ "\nend Results.Site\n"
   modules := (modules ++ smods).push "Results.Site.Corpus"
 
+  -- Open Cloud (M7): bitmap ties, one file per OpenAPI document, corpus.
+  write root "Results/Cloud/Bitmaps.lean" <| hdr ++ "\
+import Gen.Cloud.Bitmaps
+import Gen.Cloud.Env
+import Gen.Cloud
+import CreatorDocs.Checks.Cloud
+
+namespace Results.Cloud
+open CreatorDocs CreatorDocs.Cloud Gen.Cloud
+
+/-- The defined components are exactly those of the document records. -/
+theorem definedComponent_eq : Bitmaps.definedComponent = Bitmap.ofList (Gen.Cloud.all.flatMap SpecRec.components) := by
+  decide +kernel
+
+/-- The Open Cloud pages are exactly the documents and the pages generated from them. -/
+theorem opTarget_eq : Bitmaps.opTarget = Bitmap.ofList (Gen.Cloud.all.flatMap fun s => s.file :: s.pages) := by
+  decide +kernel
+
+/-- The operation anchors are exactly those of the operation records. -/
+theorem opAnchor_eq : Bitmaps.opAnchor = Bitmap.ofList (Gen.Cloud.all.flatMap fun s => s.ops.flatMap OpRec.anchors) := by
+  decide +kernel
+
+/-- The O2 index is exactly the operations with an `operationId` of the records. -/
+theorem ops_eq : Env.ops = Gen.Cloud.all.flatMap SpecRec.opKeys := by
+  decide +kernel
+
+end Results.Cloud
+"
+  modules := modules.push "Results.Cloud.Bitmaps"
+  let mut ctotals : Array (List String) := cloudChecks.toArray.map fun _ => []
+  let mut cmods : Array String := #[]
+  for s in cshards do
+    let mut thms : Array String := #[]
+    let mut cdepth := 0
+    for (c, i) in cloudChecks.zipIdx do
+      let faults := c.run env s.records
+      ctotals := ctotals.modify i (· ++ faults)
+      cdepth := max cdepth faults.length
+      thms := thms.push s!"\
+/-- {c.code} `{c.name}` on `Cloud/{s.name}`: the exact fault list. -/
+theorem {c.name}_{s.name} :
+    Checks.{app c.name c.args} Gen.Cloud.Specs.{s.name}.records =
+  {listLit faults} := by
+  decide +kernel
+"
+    write root s!"Results/Cloud/{s.name}.lean" <| hdr ++ s!"\
+import Gen.Cloud.Bitmaps
+import Gen.Cloud.Env
+import Gen.Cloud.Specs.{s.name}
+import CreatorDocs.Checks.Cloud
+
+set_option maxRecDepth {recDepth cdepth}
+
+namespace Results.Cloud
+open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
+
+" ++ "\n".intercalate thms.toList ++ "\nend Results.Cloud\n"
+    cmods := cmods.push s!"Results.Cloud.{s.name}"
+  let mut ccorpus : Array String := #[]
+  let mut cdepth := 0
+  for (c, i) in cloudChecks.zipIdx do
+    cdepth := max cdepth ctotals[i]!.length
+    ccorpus := ccorpus.push (corpusThm c ctotals[i]! "Gen.Cloud.all" "Results.Cloud" (cshards.map (·.name)) cloudAll.length)
+  let cclean : List String := (cloudChecks.zip ctotals.toList).filterMap fun (c, t) => if t.isEmpty then some c.name else none
+  if cclean.contains "specRefUnresolved" then ccorpus := ccorpus.push "\
+/-- O1, meaning: every `$ref` of every OpenAPI document names a component it defines. -/
+theorem refs_resolve :
+    ∀ s ∈ Gen.Cloud.all, ∀ r ∈ s.refs, Bitmap.mem (Bitmap.ofList (Gen.Cloud.all.flatMap SpecRec.components)) r.key = true := by
+  rw [← definedComponent_eq]; exact Checks.specRefUnresolved_nil specRefUnresolved_all
+"
+  if cclean.contains "pathParamUndeclared" && cclean.contains "pathParamUnused" then ccorpus := ccorpus.push "\
+/-- O3, meaning: every path's template parameters are exactly its declared path parameters. -/
+theorem path_params_match :
+    ∀ s ∈ Gen.Cloud.all, ∀ o ∈ s.ops, ∀ x, x ∈ o.tmpl ↔ x ∈ o.decl.map (·.name) :=
+  Checks.pathParams_match pathParamUndeclared_all pathParamUnused_all
+"
+  write root "Results/Cloud/Corpus.lean" <| hdr ++
+    "\n".intercalate ((cmods.toList ++ ["Results.Cloud.Bitmaps", "Gen.Cloud"]).map ("import " ++ ·)) ++ s!"
+
+set_option maxRecDepth {recDepth cdepth}
+-- Which of the generic simp lemmas fire depends on the data.
+set_option linter.unusedSimpArgs false
+
+namespace Results.Cloud
+open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
+
+" ++ "\n".intercalate ccorpus.toList ++ "\nend Results.Cloud\n"
+  modules := (modules ++ cmods).push "Results.Cloud.Corpus"
+
   -- Remove Results files that were not written this time (e.g. a shard that disappeared).
   let keep := modules.toList.map fun m => (m.replace "." "/") ++ ".lean"
   for f in before do
@@ -675,7 +875,8 @@ open CreatorDocs CreatorDocs.Site
   let summary := checks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={totals[i]!.length}") ++
     pageChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}") ++
     siteChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={stotals[i]!.length}") ++
-    navChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ntotals[i]!.length}"
+    navChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ntotals[i]!.length}") ++
+    cloudChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ctotals[i]!.length}"
   IO.println s!"compute: {shards.length} shards, {modules.size} Results modules\n  {"\n  ".intercalate summary}"
 
 end Compute

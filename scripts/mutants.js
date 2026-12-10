@@ -69,7 +69,112 @@ const breakNav = (f, key, check) => {
   return pthm(check, s);
 };
 
+// Open Cloud (M7): documents in shard order, small first; `spec` finds the first matching one.
+const cloudShards = f => smallFirst(f.cloud.shards);
+function findSpec(f, pred) {
+  for (const s of cloudShards(f)) { const sp = s.records[0]; if (pred(sp)) return { s, sp }; }
+  throw new Error('mutant: no OpenAPI document matches');
+}
+// A `cloudName` id that is none of `taken`.
+const freeName = (f, taken) => { const t = new Set(taken); const k = f.names.cloudName.findIndex((_, i) => !t.has(i)); if (k < 0) throw new Error('mutant: no free cloudName'); return k; };
+const schemeOf = (sp, n) => sp.schemes.find(x => x[0] === n);
+
 const mutants = {
+  'o0-version': f => {
+    const { s, sp } = findSpec(f, () => true);
+    sp.version[1] = freeName(f, f.cloud.supportedVersion);
+    return pthm('specVersionUnsupported', s);
+  },
+  'o1-ref': f => {
+    const { s, sp } = findSpec(f, sp => sp.refs.length > 0 && sp.ops.length > 0);
+    sp.refs[0][1] = sp.ops[0].key; // an operation key is no component
+    return pthm('specRefUnresolved', s);
+  },
+  'o1-kind': f => {
+    const { s, sp } = findSpec(f, sp => sp.refs.some(r => r[2] !== 9));
+    const r = sp.refs.find(r => r[2] !== 9);
+    r[3] = (r[2] + 1) % 9;
+    return pthm('specRefKindMismatch', s);
+  },
+  'o2-duplicate': f => {
+    const { s, sp } = findSpec(f, sp => sp.ops.filter(o => o.opId !== null).length >= 2);
+    const [a, b] = sp.ops.filter(o => o.opId !== null);
+    b.opId = a.opId;
+    return pthm('operationIdDuplicate', s);
+  },
+  'o2-conflict': f => {
+    // An operation that another document shares by operationId changes its method.
+    const all = f.cloud.shards.map(s => s.records[0]);
+    const shared = (sp, o) => o.opId !== null && all.some(q => q !== sp && q.ops.some(p => p.opId === o.opId));
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => shared(sp, o)));
+    const o = sp.ops.find(o => shared(sp, o));
+    o.method = (o.method + 1) % 8;
+    return pthm('operationIdConflict', s);
+  },
+  'o2-ordering': f => {
+    const { s, sp } = findSpec(f, sp => sp.tags.length > 0);
+    sp.tags[0][2] = [...sp.tags[0][2], freeName(f, sp.ops.map(o => o.name).filter(x => x !== null))];
+    return pthm('tagOrderingMismatch', s);
+  },
+  'o3-undeclared': f => {
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => o.decl.length > 0));
+    sp.ops.find(o => o.decl.length > 0).decl.shift();
+    return pthm('pathParamUndeclared', s);
+  },
+  'o3-unused': f => {
+    const { s, sp } = findSpec(f, sp => sp.ops.length > 0);
+    const o = sp.ops[0];
+    o.decl.push([o.line, freeName(f, o.tmpl)]);
+    return pthm('pathParamUnused', s);
+  },
+  'o4-scheme': f => {
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => o.security.length > 0));
+    sp.ops.find(o => o.security.length > 0).security[0][1] = freeName(f, sp.schemes.map(x => x[0]));
+    return pthm('securitySchemeUndefined', s);
+  },
+  'o4-scope-invalid': f => {
+    const ok = (sp, r) => { const sc = schemeOf(sp, r[1]); return sc && !sc[1] && r[2].length === 0; };
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => o.security.some(r => ok(sp, r))));
+    sp.ops.flatMap(o => o.security).find(r => ok(sp, r))[2].push(0);
+    return pthm('securityScopeInvalid', s);
+  },
+  'o4-scope-undeclared': f => {
+    const ok = (sp, r) => { const sc = schemeOf(sp, r[1]); return sc && sc[1] && r[2].every(x => sc[2].includes(x)); };
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => o.security.some(r => ok(sp, r))));
+    const r = sp.ops.flatMap(o => o.security).find(r => ok(sp, r));
+    r[2].push(freeName(f, schemeOf(sp, r[1])[2]));
+    return pthm('securityScopeUndeclared', s);
+  },
+  'o5-code': f => {
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => o.responses.length > 0));
+    sp.ops.find(o => o.responses.length > 0).responses[0][1] = freeName(f, f.cloud.validCode);
+    return pthm('responseCodeInvalid', s);
+  },
+  'o5-success': f => {
+    const ok = new Set(f.cloud.successCode);
+    const { s, sp } = findSpec(f, sp => sp.ops.some(o => o.responses.some(r => ok.has(r[1]))));
+    const o = sp.ops.find(o => o.responses.some(r => ok.has(r[1])));
+    o.responses = o.responses.filter(r => !ok.has(r[1]));
+    return pthm('successResponseMissing', s);
+  },
+  'o6-example': f => {
+    // A string where a plain string schema is expected becomes a number.
+    const plain = n => n.types.length === 1 && n.types[0] === 0 && !n.hasEnum && n.allOf.length + n.anyOf.length + n.oneOf.length === 0;
+    const { s, sp } = findSpec(f, sp => sp.examples.some(x => x[3][0] === 'str' && plain(sp.nodes[x[2]])));
+    sp.examples.find(x => x[3][0] === 'str' && plain(sp.nodes[x[2]]))[3] = ['num', '1', '0'];
+    return pthm('exampleInvalid', s);
+  },
+  'o7-anchor': f => {
+    // A link to an existing operation anchor now names an anchor no operation has.
+    const opT = new Set(f.cloud.opTarget);
+    const opA = new Set(f.cloud.shards.flatMap(s => s.records[0].ops.flatMap(o => o.anchors)));
+    const good = l => { const i = l[1].findIndex(c => defTargets(f).has(c)); return i >= 0 && l[2].length > 0 && opT.has(l[1][i]) && opA.has(l[2][i]); };
+    const lost = f.names.anchor.findIndex((_, k) => !opA.has(k));
+    const { s, r } = findSite(f, r => r.links.some(good));
+    const l = r.links.find(good);
+    l[2] = l[2].map(() => lost);
+    return pthm('opAnchorUnresolved', s);
+  },
   's1-link': f => pthm('linkUnresolved', breakLink(f, 'links')),
   's2-anchor': f => {
     // A link to a defined anchor of a source file now names an undefined anchor.

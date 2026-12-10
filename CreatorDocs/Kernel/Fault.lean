@@ -63,6 +63,21 @@ inductive FaultKind where
   | fmKeyUnknown             -- S8: a front-matter key outside the schema
   | fmTypeInvalid            -- S8: a front-matter value of a type its key does not allow
   | navTitleDuplicate        -- S9 conjecture: a navigation title repeated among siblings
+  | specVersionUnsupported   -- O0: an OpenAPI document of an unsupported version
+  | specRefUnresolved        -- O1: a `$ref` to no defined component
+  | specRefKindMismatch      -- O1: a `$ref` to a component of the wrong type for its position
+  | operationIdDuplicate     -- O2: an `operationId` repeated in one document
+  | operationIdConflict      -- O2: an `operationId` another document gives to a different operation
+  | tagOrderingMismatch      -- O2: a tag ordering that lists a foreign operation or misses one
+  | pathParamUndeclared      -- O3: a path template parameter with no declared path parameter
+  | pathParamUnused          -- O3: a declared path parameter absent from the path template
+  | securitySchemeUndefined  -- O4: a security requirement naming an undefined scheme
+  | securityScopeInvalid     -- O4: scopes required of a scheme that is not OAuth 2
+  | securityScopeUndeclared  -- O4 conjecture: an OAuth 2 scope its scheme's flows do not declare
+  | responseCodeInvalid      -- O5: a response code that is no HTTP status, range or `default`
+  | successResponseMissing   -- O5 conjecture: an operation with no 2xx response
+  | exampleInvalid           -- O6: an example or default that does not conform to its schema
+  | opAnchorUnresolved       -- O7: a link to an operation anchor that does not exist
   deriving DecidableEq, Repr
 
 def FaultKind.family : FaultKind → Family
@@ -73,6 +88,10 @@ def FaultKind.family : FaultKind → Family
   | .navPathMissing | .navSourceMissing | .navFileMissing | .orphanPage | .prevNextMissing
   | .prevNextNotMutual | .sequenceCycle | .titleMissing | .descriptionMissing | .fmKeyUnknown
   | .fmTypeInvalid | .navTitleDuplicate => .site
+  | .specVersionUnsupported | .specRefUnresolved | .specRefKindMismatch | .operationIdDuplicate
+  | .operationIdConflict | .tagOrderingMismatch | .pathParamUndeclared | .pathParamUnused
+  | .securitySchemeUndefined | .securityScopeInvalid | .securityScopeUndeclared
+  | .responseCodeInvalid | .successResponseMissing | .exampleInvalid | .opAnchorUnresolved => .cloud
   | _ => .api
 
 def FaultKind.code : FaultKind → String
@@ -99,11 +118,18 @@ def FaultKind.code : FaultKind → String
   | .prevNextMissing | .prevNextNotMutual | .sequenceCycle => "S7"
   | .titleMissing | .descriptionMissing | .fmKeyUnknown | .fmTypeInvalid => "S8"
   | .navTitleDuplicate => "S9"
+  | .specVersionUnsupported => "O0" | .specRefUnresolved | .specRefKindMismatch => "O1"
+  | .operationIdDuplicate | .operationIdConflict | .tagOrderingMismatch => "O2"
+  | .pathParamUndeclared | .pathParamUnused => "O3"
+  | .securitySchemeUndefined | .securityScopeInvalid | .securityScopeUndeclared => "O4"
+  | .responseCodeInvalid | .successResponseMissing => "O5" | .exampleInvalid => "O6"
+  | .opAnchorUnresolved => "O7"
 
 /-- Conjectures (D22): their faults are counterexamples, not defects. -/
 def FaultKind.conjecture : FaultKind → Bool
   | .memberOverride | .serviceCreatable | .serviceSubclassed | .deprecatedTypeLiveMember => true
   | .orphanPage | .prevNextNotMutual | .navTitleDuplicate => true
+  | .securityScopeUndeclared | .successResponseMissing => true
   | _ => false
 
 def FaultKind.label : FaultKind → String
@@ -132,6 +158,14 @@ def FaultKind.label : FaultKind → String
   | .sequenceCycle => "sequenceCycle" | .titleMissing => "titleMissing"
   | .descriptionMissing => "descriptionMissing" | .fmKeyUnknown => "fmKeyUnknown"
   | .fmTypeInvalid => "fmTypeInvalid" | .navTitleDuplicate => "navTitleDuplicate"
+  | .specVersionUnsupported => "specVersionUnsupported" | .specRefUnresolved => "specRefUnresolved"
+  | .specRefKindMismatch => "specRefKindMismatch" | .operationIdDuplicate => "operationIdDuplicate"
+  | .operationIdConflict => "operationIdConflict" | .tagOrderingMismatch => "tagOrderingMismatch"
+  | .pathParamUndeclared => "pathParamUndeclared" | .pathParamUnused => "pathParamUnused"
+  | .securitySchemeUndefined => "securitySchemeUndefined" | .securityScopeInvalid => "securityScopeInvalid"
+  | .securityScopeUndeclared => "securityScopeUndeclared" | .responseCodeInvalid => "responseCodeInvalid"
+  | .successResponseMissing => "successResponseMissing" | .exampleInvalid => "exampleInvalid"
+  | .opAnchorUnresolved => "opAnchorUnresolved"
 
 inductive Status where
   | untriaged

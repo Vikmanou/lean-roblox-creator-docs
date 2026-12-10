@@ -105,6 +105,12 @@ source_mutant s1-logic CreatorDocs/Checks/Site.lean \
 # Defined-target bitmap: clear its highest set bit (definedTarget_eq must fail).
 source_mutant target-bitmap Gen/Site/Bitmaps.lean \
   's/definedTarget : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "definedTarget : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Site/Bitmaps
+# O1 check logic: report resolving `$ref`s instead. Its meaning lemma fails first.
+source_mutant o1-logic CreatorDocs/Checks/Cloud.lean   's/filter fun r => !Bitmap\.mem defined r\.key/filter fun r => Bitmap.mem defined r.key/' CreatorDocs/Checks/
+# O6 conformance: integral numbers no longer count as `integer`.
+source_mutant o6-logic CreatorDocs/Checks/Cloud.lean   's/if 0 ≤ d\.e then \[1, 2\] else \[1\]/if 0 ≤ d.e then [1] else [1]/' Results/Cloud/
+# Operation-anchor bitmap: clear its highest set bit (opAnchor_eq must fail).
+source_mutant anchor-bitmap Gen/Cloud/Bitmaps.lean   's/opAnchor : Nat := nat_lit 0x([0-9a-f])/my $d = hex($1); my $t = 1; $t <<= 1 while ($t << 1) <= $d; "opAnchor : Nat := nat_lit 0x" . sprintf("%x", $d - $t)/e' Results/Cloud/Bitmaps
 # Pin: generated data from another commit.
 source_mutant pin Gen/Manifest.lean 's/def commit : String := "(.)/"def commit : String := \"" . ($1 eq "0" ? "1" : "0")/e' CreatorDocs/Pin
 
