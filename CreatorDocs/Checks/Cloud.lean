@@ -241,14 +241,8 @@ theorem pathParams_match {ss : List SpecRec} (h₁ : pathParamUndeclared ss = []
   have b := scan_eq_nil h₂ s hs
   simp only [pathParamUndeclaredOf, pathParamUnusedOf, List.flatMap_eq_nil_iff, List.map_eq_nil_iff,
     List.filter_eq_nil_iff] at a b
-  constructor
-  · intro hx
-    have := a o ho x hx
-    simp only [Bool.not_eq_eq_eq_not, Bool.not_true, Bool.not_eq_false, List.any_eq_true, beq_iff_eq] at this
-    obtain ⟨d, hd, rfl⟩ := this
-    exact List.mem_map.2 ⟨d, hd, rfl⟩
-  · intro hx
-    obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hx
-    simpa using b o ho d hd
+  refine ⟨fun hx => by simpa using a o ho x hx, fun hx => ?_⟩
+  obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hx
+  simpa using b o ho d hd
 
 end CreatorDocs.Checks

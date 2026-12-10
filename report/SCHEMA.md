@@ -130,6 +130,10 @@ The log of the last clean build, with timings and peak memory, is `build/build-l
   `scripts/findings.js`: one row per `defect`, with the file and line (for an engine API entity,
   the line of its `name:` in the pinned YAML), subject, target and proving theorem. CI regenerates
   it and fails on any difference.
+- `README.md` is hand-written prose with blocks that `scripts/readme.js` generates from
+  `summary.json` (the headline, the per-family and the per-check tables). The script fails on a
+  number of two or more digits in the prose outside those blocks, so no result is typed by hand.
+  CI regenerates it and fails on any difference.
 - `tools/independent/witness.js` re-reads the raw source file behind every row of `faults.jsonl`
   and confirms what the row asserts; CI fails on a row without a witness.
 - `verify/` is the independent verifier (M10, D23): its own parsers and checks, written from the

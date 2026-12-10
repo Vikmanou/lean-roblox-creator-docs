@@ -25,14 +25,7 @@ theorem mem_ofList (ids : List Nat) (i : Nat) : mem (ofList ids) i = true ↔ i 
   | cons j js ih =>
     simp only [mem, ofList, Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true,
       decide_eq_true_eq, List.mem_cons] at *
-    rw [ih]
-    constructor
-    · rintro (h | h)
-      · exact Or.inr h
-      · exact Or.inl h.symm
-    · rintro (h | h)
-      · exact Or.inr h.symm
-      · exact Or.inl h
+    rw [ih, eq_comm, Or.comm]
 
 theorem mem_ofList_false (ids : List Nat) (i : Nat) : mem (ofList ids) i = false ↔ i ∉ ids := by
   rw [← mem_ofList]; simp

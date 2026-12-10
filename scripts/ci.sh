@@ -10,6 +10,7 @@
 #      (git objects + a different YAML parser), byte for byte.
 #   5. report/ is exactly the report decoded from the proved theorem types; every fault row has a
 #      witness in the raw source file it names; FINDINGS.md is exactly the defects of report/;
+#      every number in README.md is generated from report/summary.json;
 #      an independent verifier (verify/: its own parsers and checks, written without access to
 #      tools/ or the Lean checks) reproduces every fault list exactly (M10, D23).
 #   6. No forbidden construct; every theorem uses only propext / Quot.sound / Classical.choice.
@@ -64,6 +65,8 @@ grep -q '"untriaged": 0,' report/summary.json || { echo "untriaged faults in sum
 node tools/independent/witness.js .
 node scripts/findings.js .
 unchanged FINDINGS.md
+node scripts/readme.js .
+unchanged README.md
 for f in api pages site cloud facts; do node "verify/$f.js" > /dev/null; done
 node verify/compare.js . --show 10
 
