@@ -7,6 +7,9 @@ wrong.
 
 ## Unreleased
 
+- The [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) (M13) searches and filters every fault
+  by page, API, check and status. It has a folder tree of the documentation, a view per check, and
+  links to the source line and the theorem. GitHub Pages builds it from `report/` on every push.
 - Reader-facing structure (M12). `findings/` has one page per documentation file with faults
   and one per check; every row links to its source line at the pinned commit and to its theorem.
   `FINDINGS.md` is now a short overview, and the full tables moved into `findings/`.

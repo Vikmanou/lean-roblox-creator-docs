@@ -12,6 +12,8 @@ Every fault that the Lean kernel proves in [Roblox/creator-docs](https://github.
 - **status**: A *defect* breaks a rule the documentation states or its format requires. *By design* rows are real exceptions, each justified in `CreatorDocs/Allow.lean`. A *counterexample* refutes a conjecture, a property the documentation does not promise; it is not a defect.
 - **proved by** links to the Lean theorem. It states the exact list of faults its check returns on one shard of the data, and the kernel checked it (`decide +kernel`). The row is one element of that list.
 
+To search every row by page, API, check and status, use the [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/).
+
 To find your page: its findings live at `findings/pages/<path>`, where `<path>` is its path under `content/en-us/` (an engine reference file such as `reference/engine/classes/Part.yaml` becomes `reference/engine/classes/Part.yaml.md`). A page without a file here has no faults. On GitHub, press `t` and type part of the path.
 
 ## By check

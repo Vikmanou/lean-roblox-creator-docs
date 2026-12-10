@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>creator-docs findings</title>
+<meta name="description" content="Search the faults that the Lean kernel proves in Roblox's open-source creator documentation, by page, by check and by status.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Cpath d=%22M8 1 15 8 8 15 1 8z%22 fill=%22%234F46B8%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+  // Apply a saved theme before the first paint (no flash). Storage may be unavailable.
+  try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the findings</a>
+
+<header class="masthead">
+  <div class="masthead-text">
+    <h1>Roblox creator-docs, checked by Lean</h1>
+    <p class="lede" id="lede">Loading the findings…</p>
+  </div>
+  <button type="button" class="theme" id="theme" aria-label="Switch between light and dark theme">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+  </button>
+</header>
+
+<section class="finder" aria-label="Search">
+  <label for="q" class="finder-label">Find a page, an API or a link</label>
+  <div class="finder-row">
+    <input id="q" type="search" autocomplete="off" spellcheck="false"
+           placeholder="Sound.yaml, Players.Kick, ContentId, tutorials/…">
+  </div>
+  <fieldset class="statuses" id="statuses">
+    <legend>Show</legend>
+  </fieldset>
+</section>
+
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button role="tab" id="tab-pages" aria-controls="main" data-view="pages">Pages</button>
+  <button role="tab" id="tab-checks" aria-controls="main" data-view="checks">Checks</button>
+  <button role="tab" id="tab-rows" aria-controls="main" data-view="rows">All rows</button>
+</nav>
+
+<main id="main" tabindex="-1" aria-live="polite"></main>
+
+<section class="overview" aria-labelledby="overview-h">
+  <h2 id="overview-h">Faults by family</h2>
+  <div id="chart"></div>
+  <details class="reading">
+    <summary>How to read this page</summary>
+    <ul>
+      <li>Every row is an element of a list that a Lean theorem states exactly, for one check over one part of the documentation. The kernel checked each theorem. The <em>theorem</em> link opens it.</li>
+      <li>A <strong>defect</strong> breaks a rule the documentation states or its format requires. It points at the documentation, not necessarily at a bug in Roblox.</li>
+      <li><strong>By design</strong> rows are real exceptions, each with a written justification in the repository.</li>
+      <li>A <strong>counterexample</strong> refutes a conjecture: a property that seemed likely but that the documentation does not promise. It is not a defect.</li>
+      <li>The <em>line</em> links to the pinned source on GitHub. For an engine API entity it is the line of its <code>name:</code>.</li>
+    </ul>
+  </details>
+</section>
+
+<footer class="foot">
+  <p id="foot-links"></p>
+  <p>Not affiliated with, endorsed by or sponsored by Roblox Corporation. The documentation is © Roblox Corporation, licensed CC-BY-4.0 (docs) and MIT (code samples).</p>
+</footer>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

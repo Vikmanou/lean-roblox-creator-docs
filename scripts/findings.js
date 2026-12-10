@@ -19,7 +19,6 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(process.argv[2] || '.');
-const src = path.join(root, 'vendor', 'creator-docs');
 const cat = require('./lib/checks.js').load(root);
 const { summary } = cat;
 const rows = fs.readFileSync(path.join(root, 'report', 'faults.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
@@ -31,56 +30,12 @@ const plural = (k, one, many = one + 's') => `${n(k)} ${k === 1 ? one : many}`;
 const { cell, code } = require('./lib/checks.js').md;
 const anchor = s => s.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
 const STATUS = { defect: 'defect', byDesign: 'by design', counterexample: 'counterexample' };
+// The explorer (M13), deployed by .github/workflows/pages.yml.
+const EXPLORER = 'https://vikmanou.github.io/lean-roblox-creator-docs/';
 const STATUS_ORDER = { defect: 0, byDesign: 1, counterexample: 2 };
 
-// ---- Where a row is: file and line in the pinned source.
-const dirOf = { class: 'classes', enum: 'enums', datatype: 'datatypes', global: 'globals', library: 'libraries' };
-const yamlLines = new Map();
-const engineFile = (dir, name) => `content/en-us/reference/engine/${dir}/${name}.yaml`;
-function nameLine(file, names) {
-  if (!yamlLines.has(file)) {
-    const p = path.join(src, file);
-    yamlLines.set(file, fs.existsSync(p) ? fs.readFileSync(p, 'utf8').split(/\r?\n/) : null);
-  }
-  const ls = yamlLines.get(file);
-  if (!ls) return { ok: false, line: null };
-  if (!names) { const i = ls.findIndex(l => l.startsWith('name:')); return { ok: true, line: i < 0 ? null : i + 1 }; }
-  const i = ls.findIndex(l => { const t = /^\s*- name: (.*)$/.exec(l); return t && names.includes(t[1].replace(/^['"]|['"]$/g, '')); });
-  return { ok: true, line: i < 0 ? null : i + 1 };
-}
-function where(r) {
-  let m = /^(content\/.*):(\d+)$/.exec(r.subject);
-  if (m) return { file: m[1], line: Number(m[2]) || null };
-  if (/^content\//.test(r.subject)) return { file: r.subject, line: null };
-  m = /^([a-z]+):([^.]+)(?:\.(.*))?$/.exec(r.subject);
-  if (m && dirOf[m[1]]) {
-    const file = engineFile(dirOf[m[1]], m[2]);
-    const names = m[3] === undefined ? null : [`${m[2]}.${m[3]}`, `${m[2]}:${m[3]}`, m[3]];
-    return { file, line: nameLine(file, names).line, entity: r.subject };
-  }
-  // A10: the declared name of a globals file, which is named after the target.
-  if (r.kind === 'fileNameMismatch') { const file = engineFile('globals', r.target); return { file, line: nameLine(file).line, entity: r.subject }; }
-  // A14 services: a class name.
-  if (/^service/.test(r.kind)) { const file = engineFile('classes', r.subject); return { file, line: nameLine(file).line, entity: `class:${r.subject}` }; }
-  return { file: null, line: null, entity: r.subject };
-}
-const sourceUrl = (file, line) => `https://github.com/Roblox/creator-docs/blob/${commit}/${file}${line ? (file.endsWith('.md') ? '?plain=1' : '') + '#L' + line : ''}`;
-// findings/pages/<page>.md for a source file.
-const pageOf = file => {
-  const rel = file.replace(/^content\/en-us\//, '').replace(/^content\//, '');
-  return rel.endsWith('.md') ? rel : rel + '.md';
-};
-
-// ---- Theorems: full name → file and line.
-const theoremAt = cat.theorems();
-
-// ---- Rows, enriched.
-const all = rows.map((r, i) => {
-  const w = where(r);
-  const thm = theoremAt.get(r.theorem);
-  if (!thm) throw new Error(`findings: theorem ${r.theorem} not found in Results/`);
-  return { ...r, i, ...w, thm, page: w.file ? pageOf(w.file) : null };
-});
+// ---- Rows, each placed in the pinned source and tied to its theorem (scripts/lib/rows.js).
+const { all, sourceUrl } = require('./lib/rows.js').rows(root, cat);
 const byStatus = (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
 const order = (a, b) => cat.codes.indexOf(a.code) - cat.codes.indexOf(b.code) || byStatus(a, b) || a.i - b.i;
 
@@ -202,6 +157,7 @@ for (const codeId of cat.codes) {
     '- **proved by** links to the Lean theorem. It states the exact list of faults its check returns on one shard of ' +
     'the data, and the kernel checked it (`decide +kernel`). The row is one element of that list.',
     '',
+    `To search every row by page, API, check and status, use the [explorer](${EXPLORER}).`, '',
     'To find your page: its findings live at `findings/pages/<path>`, where `<path>` is its path under ' +
     '`content/en-us/` (an engine reference file such as `reference/engine/classes/Part.yaml` becomes ' +
     '`reference/engine/classes/Part.yaml.md`). A page without a file here has no faults. On GitHub, press `t` and ' +
@@ -271,6 +227,7 @@ for (const codeId of cat.codes) {
     `\`${commit.slice(0, 12)}\`: **${plural(c.defect, 'defect')}**, ${n(c.byDesign)} faults by design and ` +
     `${plural(c.counterexample, 'counterexample')} to conjectures, with ${n(summary.untriaged)} untriaged. ` +
     `${n(summary.readings)} readings are listed apart in [\`report/readings.csv\`](report/readings.csv).`, '',
+    `- **Search everything:** the [explorer](${EXPLORER}) filters every row by page, API, check and status.`,
     '- **Find your page:** [findings by page](findings/README.md#by-page). Each file with faults has its own page, ' +
     'with every row linked to its source line and to the theorem that proves it.',
     '- **Browse by check:** the table below, or [what each check asks and how it is written in Lean](docs/checks.md).',

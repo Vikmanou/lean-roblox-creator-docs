@@ -72,6 +72,7 @@ unchanged FINDINGS.md findings
 node scripts/catalog.js .
 unchanged docs/checks.md
 node scripts/links.js .
+node scripts/explorer.js . "$tmp/site"
 node scripts/readme.js .
 unchanged README.md
 for f in api pages site cloud facts; do node "verify/$f.js" > /dev/null; done

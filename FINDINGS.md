@@ -4,6 +4,7 @@
 
 What the Lean kernel proves about [Roblox/creator-docs](https://github.com/Roblox/creator-docs) at commit `a98a0b134b52`: **1,348 defects**, 64 faults by design and 606 counterexamples to conjectures, with 0 untriaged. 1,854 readings are listed apart in [`report/readings.csv`](report/readings.csv).
 
+- **Search everything:** the [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) filters every row by page, API, check and status.
 - **Find your page:** [findings by page](findings/README.md#by-page). Each file with faults has its own page, with every row linked to its source line and to the theorem that proves it.
 - **Browse by check:** the table below, or [what each check asks and how it is written in Lean](docs/checks.md).
 - **All rows as data:** [`report/faults.csv`](report/faults.csv) (columns in [`report/SCHEMA.md`](report/SCHEMA.md)).

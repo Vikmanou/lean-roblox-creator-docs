@@ -1,6 +1,6 @@
 # lean-roblox-creator-docs
 
-**[Findings](FINDINGS.md) · [Find your page](findings/README.md#by-page) · [The checks](docs/checks.md) · [How it works](docs/how-it-works.md) · [Reproduce](docs/REPRODUCE.md)**
+**[Explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) · [Findings](FINDINGS.md) · [Find your page](findings/README.md#by-page) · [The checks](docs/checks.md) · [How it works](docs/how-it-works.md) · [Reproduce](docs/REPRODUCE.md)**
 
 Machine-checked validation of [Roblox/creator-docs](https://github.com/Roblox/creator-docs), the
 open-source documentation of the Roblox Creator Hub, in Lean 4. Every result is a theorem that
@@ -17,7 +17,7 @@ kernel has checked every one of them.
 At the pinned creator-docs commit `a98a0b134b52`, 48 checks (77 fault kinds) are proved in 2,558 shard theorems. They list **2,018 faults**: 1,348 defects, 64 by design and 606 counterexamples to conjectures, with 0 untriaged. A further 1,854 numeric mentions that no rule classifies are listed as readings.
 <!-- /gen:headline -->
 
-- **Writing Roblox docs?** Look up your page under [findings by page](findings/README.md#by-page).
+- **Writing Roblox docs?** Search for your page in the [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/), or look it up under [findings by page](findings/README.md#by-page).
   Each row links to the line in the source and says which rule it breaks.
 - **Reading Lean?** [The checks](docs/checks.md) gives each rule in words next to its Lean
   definition and lemmas, and [how it works](docs/how-it-works.md) follows one fault from a page
@@ -139,6 +139,7 @@ Records are what a check runs over: engine types or classes, pages and engine fi
 | path | what | |
 |---|---|---|
 | [`FINDINGS.md`](FINDINGS.md), [`findings/`](findings/README.md) | the findings, by check and by page | generated |
+| [`explorer/`](explorer/) | the [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) page; `scripts/explorer.js` adds the data and `pages.yml` deploys it | hand-written |
 | [`report/`](report/) | every fault and reading as CSV and JSON Lines, and `summary.json` | generated |
 | [`docs/`](docs/) | [the checks](docs/checks.md) (generated), [how it works](docs/how-it-works.md), [reproduce](docs/REPRODUCE.md), [verification](docs/VERIFICATION.md), [corrections](docs/CORRECTIONS.md) | hand-written |
 | [`CreatorDocs/`](CreatorDocs/) | the Lean kernel, the checks, the rule models and the by-design allowlist | hand-written |
