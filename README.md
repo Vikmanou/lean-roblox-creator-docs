@@ -1,22 +1,31 @@
 # lean-roblox-creator-docs
 
+**[Findings](FINDINGS.md) · [Find your page](findings/README.md#by-page) · [The checks](docs/checks.md) · [How it works](docs/how-it-works.md) · [Reproduce](docs/REPRODUCE.md)**
+
 Machine-checked validation of [Roblox/creator-docs](https://github.com/Roblox/creator-docs), the
-open-source Roblox Creator Hub documentation, in Lean 4. It covers the engine API reference, the
-documentation pages, the API references and code snippets in them, the site's links and navigation,
-the Open Cloud OpenAPI specs, and the numbers and rules the policy pages state.
+open-source documentation of the Roblox Creator Hub, in Lean 4. Every result is a theorem that
+states the exact list of faults one check finds in one part of the documentation, and the Lean
+kernel has checked every one of them.
 
-Every result is a theorem the Lean kernel checked. Each theorem states the **exact list of
-faults** one check finds in one shard of the data: an empty list is a proved invariant, and a
-non-empty list is a certified finding. Every number below is generated from
-[`report/summary.json`](report/summary.json), which is itself decoded from the proved theorems.
+> [!NOTE]
+> This project is not affiliated with, endorsed by or sponsored by Roblox Corporation. A fault
+> here points at the documentation, not necessarily at a bug in Roblox.
 
-This project is not affiliated with, endorsed by or sponsored by Roblox Corporation.
-
-## Results
+## In one minute
 
 <!-- gen:headline -->
 At the pinned creator-docs commit `a98a0b134b52`, 48 checks (77 fault kinds) are proved in 2,558 shard theorems. They list **2,018 faults**: 1,348 defects, 64 by design and 606 counterexamples to conjectures, with 0 untriaged. A further 1,854 numeric mentions that no rule classifies are listed as readings.
 <!-- /gen:headline -->
+
+- **Writing Roblox docs?** Look up your page under [findings by page](findings/README.md#by-page).
+  Each row links to the line in the source and says which rule it breaks.
+- **Reading Lean?** [The checks](docs/checks.md) gives each rule in words next to its Lean
+  definition and lemmas, and [how it works](docs/how-it-works.md) follows one fault from a page
+  line to its theorem.
+- **Want the data?** [`report/faults.csv`](report/faults.csv) has every row;
+  [`report/SCHEMA.md`](report/SCHEMA.md) explains the columns.
+
+## Results
 
 <!-- gen:families -->
 | family | checks | fault kinds | faults | defects | by design | counterexamples |
@@ -31,18 +40,10 @@ At the pinned creator-docs commit `a98a0b134b52`, 48 checks (77 fault kinds) are
 | **all** | | **77** | **2,018** | **1,348** | **64** | **606** |
 <!-- /gen:families -->
 
-- [`FINDINGS.md`](FINDINGS.md) lists every defect with its file, line and the theorem that
-  proves it.
-- [`report/`](report/) holds every fault and reading as CSV and JSON Lines;
-  [`report/SCHEMA.md`](report/SCHEMA.md) explains the columns.
-- [`docs/VERIFICATION.md`](docs/VERIFICATION.md) describes the independent re-derivation of every fault
-  list, and [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md) lists the numbers that were wrong before it.
-
-A *defect* breaks a rule the documentation states or its format requires. It points at the
-documentation, not necessarily at a bug in Roblox. *By design* faults are real exceptions, each
-justified in [`CreatorDocs/Allow.lean`](CreatorDocs/Allow.lean). A *counterexample* refutes a
-conjecture: a property that seemed likely but that the docs do not promise. The kernel lists
-counterexamples, and they are not counted as defects.
+A *defect* breaks a rule the documentation states or its format requires. *By design* faults are
+real exceptions, each justified in [`CreatorDocs/Allow.lean`](CreatorDocs/Allow.lean). A
+*counterexample* refutes a conjecture, a property that seemed likely but that the docs do not
+promise. Counterexamples are not counted as defects.
 
 <details>
 <summary>Every check</summary>
@@ -104,58 +105,49 @@ Records are what a check runs over: engine types or classes, pages and engine fi
 
 </details>
 
-## What is validated
+## What is checked
 
 | | kind | example |
 |---|---|---|
-| V1 | referential integrity | an inline `` `Class.Players:GetHumanoidDescriptionFromUserId()` `` names a real member; a navigation entry names a real page |
-| V2 | consistency of redundant data | `descendants` lists exactly the subclasses; the `Deprecated` tag goes with a deprecation message; `prev`/`next` are mutual |
-| V3 | structural laws over the whole data | inheritance is acyclic with one root; enum values are unique; operation ids are unique |
-| V4 | agreement of repeated facts | a rate, fee or age threshold has one value wherever a page repeats it |
-| V5 | models of the rules | Lean models of the fee splits, Developer Exchange, the content-maturity questionnaire, the Marketplace policy and age gates, with proofs, checked against every page that states their numbers |
-| V6 | literal code checks | `GetService("X")` names a service; `Instance.new("X")` a creatable class; `Enum.A.B` exists. These checks are lexical: no Luau semantics |
-| V7 | schema conformance | tags, security levels and thread-safety values lie in the enums of Roblox's own JSON schemas |
+| V1 | references resolve | an inline `` `Class.Players:GetHumanoidDescriptionFromUserId()` `` names a real member; a navigation entry names a real page |
+| V2 | redundant data agrees | `descendants` lists exactly the subclasses; the `Deprecated` tag goes with a deprecation message; `prev`/`next` match |
+| V3 | laws over the whole data | inheritance is acyclic with one root; enum values are unique; operation ids are unique |
+| V4 | repeated facts agree | a rate, fee or age threshold has one value wherever a page repeats it |
+| V5 | rules have a model | Lean models of the fee splits, Developer Exchange, the content-maturity questionnaire, the Marketplace policy and age gates, checked against every page that states their numbers |
+| V6 | code is literally right | `GetService("X")` names a service; `Instance.new("X")` a creatable class; `Enum.A.B` exists (lexical, no Luau semantics) |
+| V7 | schemas are respected | tags, security levels and thread-safety values lie in the enums of Roblox's own JSON schemas |
 
-## Proved and recorded
+## What Lean proves, and what it does not
 
-The fault lists are proved. For each check and shard the kernel evaluates `check data = [ … ]`
-over the extracted data (`decide +kernel`). The rule models also come with general theorems,
-such as "the shares of every fee split add up to the whole" or "the maturity rating is monotone in
-the answers", and the checks with meaning lemmas: an empty list implies the property the check
-names, for example that inheritance is acyclic.
+- **Proved:** every fault list, exactly: for each check and each part of the data, the kernel
+  evaluates the check and compares the result with the stated list. Meaning lemmas say what an
+  empty list implies (for example, that inheritance has no cycle), and the rule models come with
+  general theorems (for example, that the shares of every fee split add up to the whole).
+- **Recorded, not proved:** *readings*, the numeric mentions on the pages that no rule classifies,
+  and the triage label of each row (defect, by design, counterexample).
+- **Checked outside Lean:** that the extracted data matches the source. A second extractor must
+  agree byte for byte, a script finds every row in its raw file, and an independent verifier,
+  written without access to this code, reproduces every fault list
+  ([`docs/VERIFICATION.md`](docs/VERIFICATION.md)).
+- **Not checked:** whether code snippets *behave* as described, the content of images and videos,
+  code samples that are not in the repository, and prose quality. The checks are a written
+  reading of the documentation; the kernel cannot prove that they capture what Roblox intended.
+  All results are tied to one pinned commit of creator-docs, which changes daily.
 
-Readings are recorded, not proved. They are the numeric mentions on the pages that no rule
-classifies, listed in `report/readings.*` so that none is silently dropped. Nothing a person or a
-language model judges is counted as proved.
+## Repository layout
 
-Triage (defect, by design, counterexample) labels a proved row and never changes it.
-
-## How it works
-
-Extraction runs in Node and judgement runs in Lean:
-
-1. `tools/extract` reads the pinned `vendor/creator-docs` and writes the facts as Lean data in
-   `Gen/`: interned ids, bitmaps and source positions. It never decides that something is a
-   fault.
-2. `lake exe compute` runs the compiled checks and writes the expected fault lists to `Results/`
-   as theorem statements. It is untrusted.
-3. `lake build`: the kernel proves every `Results` theorem against `Gen`.
-4. `lake exe roundtrip` reads the `Gen` data back out of Lean. It must equal, byte for byte, a
-   second extraction (`tools/independent`) that uses different parsers.
-5. `lake exe report` decodes the proved theorem types into `report/`. A row exists only if a
-   theorem proves it. `tools/independent/witness.js` then finds each row in its raw source file.
-6. `verify/` is a third implementation, written from the specification alone, without the
-   extractor or the Lean checks. It must reproduce every fault list exactly.
-7. The audit allows only the standard axioms (`propext`, `Quot.sound`, `Classical.choice`) and no
-   `sorry`, `native_decide`, custom `axiom` or `implemented_by`. Every check has mutants
-   (`scripts/mutate.sh`) that must break the build. A clean build must stay within the build
-   budget (MILESTONE decision D25).
-
-`scripts/ci.sh` runs all of this. On GitHub, `ci.yml` runs it without the last two steps;
-`mutants.yml` runs the mutants, split over four machines, whenever the Lean code, the data or
-the extractor change; the build budget is measured on the development machine.
-Both the generated Lean (`Gen/`, `Results/`) and `report/` are committed, and CI regenerates them
-and fails on any difference.
+| path | what | |
+|---|---|---|
+| [`FINDINGS.md`](FINDINGS.md), [`findings/`](findings/README.md) | the findings, by check and by page | generated |
+| [`report/`](report/) | every fault and reading as CSV and JSON Lines, and `summary.json` | generated |
+| [`docs/`](docs/) | [the checks](docs/checks.md) (generated), [how it works](docs/how-it-works.md), [reproduce](docs/REPRODUCE.md), [verification](docs/VERIFICATION.md), [corrections](docs/CORRECTIONS.md) | hand-written |
+| [`CreatorDocs/`](CreatorDocs/) | the Lean kernel, the checks, the rule models and the by-design allowlist | hand-written |
+| [`Gen/`](Gen/) | the documentation's facts as Lean data | generated |
+| [`Results/`](Results/) | the theorems: one exact fault list per check and shard | generated |
+| [`spec/`](spec/) | configuration: primitive types, front-matter keys, OpenAPI versions, fact rules, the check catalogue | hand-written |
+| [`Exe/`](Exe/) | `compute`, `roundtrip`, `report` | hand-written |
+| [`tools/`](tools/), [`verify/`](verify/), [`scripts/`](scripts/) | the extractor, the second extractor, the independent verifier, CI and generators | hand-written |
+| `vendor/creator-docs` | the pinned submodule | upstream |
 
 ## Build and reproduce
 
@@ -168,36 +160,10 @@ cd lean-roblox-creator-docs
 bash scripts/ci.sh
 ```
 
-On Windows, add `-c core.longpaths=true` after `git`. A green run reproduces `report/summary.json`
-exactly. [`docs/REPRODUCE.md`](docs/REPRODUCE.md) gives the individual steps, the time and memory a build
-needs, and how to move the pin to a newer creator-docs commit.
-
-## Limits
-
-- The checks encode a reading of the documentation, written in `MILESTONE.md` and
-  `report/SCHEMA.md`. The kernel proves that the data satisfy the checks. It cannot prove that
-  the checks capture what Roblox intended.
-- Code checks are lexical. Whether a Luau snippet *behaves* as described would need a Luau
-  semantics, and that is out of scope.
-- Images and videos are stored in Git LFS. Only the presence of their files is checked.
-- Code samples referenced by id are not in the repository, so they are not checked.
-- Prose quality, and any meaning beyond the extracted facts, are not checked.
-- All results are tied to one pinned commit of creator-docs, which changes daily.
-
-## Repository layout
-
-```
-CreatorDocs/   hand-written: Kernel/ (ids, bitmaps, faults, soundness), Checks/, Models/, Allow.lean, Pin.lean
-Gen/           generated data, extracted from vendor/creator-docs
-Results/       generated theorems: one exact fault list per (check, shard)
-Exe/           the three executables: compute, roundtrip, report
-tools/extract/ · tools/independent/           the extractor and the second parser of the roundtrip
-verify/        the independent verifier
-spec/          configuration: primitive types, front-matter keys, OpenAPI versions, fact rules
-scripts/       ci.sh, audit, mutants, build budget, FINDINGS.md and README generators
-report/        faults, readings, summary.json, SCHEMA.md
-vendor/creator-docs   the pinned submodule
-```
+On Windows, add `-c core.longpaths=true` after `git`. A green run reproduces
+`report/summary.json` exactly. [`docs/REPRODUCE.md`](docs/REPRODUCE.md) gives the individual
+steps, the time and memory a build needs, how GitHub CI splits the run, and how to move the pin to
+a newer creator-docs commit.
 
 ## Attribution and license
 
@@ -205,11 +171,9 @@ The documentation checked here is
 [Roblox/creator-docs](https://github.com/Roblox/creator-docs) © Roblox Corporation. Its
 documentation is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) and its
 code samples under the MIT License. It is included as an unmodified git submodule at the pinned
-commit. `Gen/`, `report/` and `FINDINGS.md` contain names, paths, numbers and short quotes taken
+commit, and `Gen/`, `report/` and `findings/` contain names, paths, numbers and short quotes taken
 from it; see [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
 This project's own code and documents are released under the [MIT License](LICENSE). That license
 does not cover `vendor/creator-docs` or the material derived from it, which keep their own terms.
-
-Roblox is a trademark of Roblox Corporation. This project is not affiliated with, endorsed by or
-sponsored by Roblox Corporation.
+Roblox is a trademark of Roblox Corporation.

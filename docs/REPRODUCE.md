@@ -29,7 +29,7 @@ bash scripts/ci.sh
 ```
 
 `scripts/ci.sh` ends with `CI: all steps passed`. Every generated file it rewrites (`Gen/`,
-`Results/`, `report/`, `FINDINGS.md`, `README.md`) must equal the committed copy, so `git status`
+`Results/`, `report/`, `FINDINGS.md`, `findings/`, `docs/checks.md`, `README.md`) must equal the committed copy, so `git status`
 shows a clean tree afterwards. On GitHub (Ubuntu, four cores), `.github/workflows/ci.yml` runs
 steps 0–6 with a cached `.lake` (`CI_MUTANTS=0 CI_BUDGET=0`), and `mutants.yml` runs step 7
 split over four machines (`MUTANT_SHARD=k/4`) when Lean, data, extractor or mutant files change.
@@ -46,7 +46,7 @@ All commands run from the repository root. `scripts/ci.sh` runs them in this ord
 | 2 | `lake build compute && lake exe compute .` | `Results/` equals the committed copy (the compiled checks are untrusted; step 3 is what counts) |
 | 3 | `lake build` | the kernel proves every theorem; no `sorry` |
 | 4 | `lake exe roundtrip` vs `node tools/independent/index.js .` | the data in Lean equal a second extraction, byte for byte |
-| 5 | `lake exe report .`; `node tools/independent/witness.js .`; `node scripts/findings.js .`; `node scripts/readme.js .`; `node verify/<family>.js` and `node verify/compare.js .` | `report/`, `FINDINGS.md` and `README.md` equal the committed copies; every fault has a raw-file witness; the independent verifier agrees on every fault list |
+| 5 | `lake exe report .`; `node tools/independent/witness.js .`; `node scripts/findings.js .`; `node scripts/readme.js .`; `node scripts/catalog.js .`; `node scripts/links.js .`; `node verify/<family>.js` and `node verify/compare.js .` | `report/`, `FINDINGS.md`, `findings/`, `docs/checks.md` and `README.md` equal the committed copies; every relative link resolves; every fault has a raw-file witness; the independent verifier agrees on every fault list |
 | 6 | `bash scripts/audit.sh` | no forbidden construct; only `propext`, `Quot.sound`, `Classical.choice` |
 | 7 | `bash scripts/mutate.sh` | every mutant breaks the build |
 | 8 | `bash scripts/build-budget.sh` | a clean build stays within D25; the log goes to `build/build-log.txt` |
@@ -77,7 +77,7 @@ git -C vendor/creator-docs checkout <sha>
 node tools/extract/index.js .
 lake build compute && lake exe compute .
 lake build && lake exe report .
-node scripts/findings.js . && node scripts/readme.js .
+node scripts/findings.js . && node scripts/readme.js . && node scripts/catalog.js .
 ```
 
 `CreatorDocs.gen_matches_pin` stops the build if `Gen/` was extracted from a commit other than

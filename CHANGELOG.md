@@ -7,6 +7,15 @@ wrong.
 
 ## Unreleased
 
+- Reader-facing structure (M12). `findings/` has one page per documentation file with faults
+  and one per check; every row links to its source line at the pinned commit and to its theorem.
+  `FINDINGS.md` is now a short overview, and the full tables moved into `findings/`.
+  `docs/checks.md` gives each check's question, rules, Lean definition, lemmas and mutants.
+  `docs/how-it-works.md` follows one fault from a page line to its theorem. `spec/checks.json`
+  holds the plain-language catalogue the generators share, and `scripts/links.js` checks every
+  relative link.
+- The root is tidier: the executables moved to `Exe/`, and `REPRODUCE.md`, `VERIFICATION.md`,
+  `CORRECTIONS.md` and `research/` moved to `docs/`. No result changed.
 - GitHub CI fits the free runner. The full run took more than its hour, almost all of it
   the mutants. `ci.yml` now runs steps 0–6 with a cached `.lake`. `mutants.yml` runs the mutants
   split over four machines, and only when Lean, data, extractor or mutant files change.
