@@ -48,5 +48,12 @@ jobs:
           key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-${{ github.sha }}
           restore-keys: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml') }}-
 
+      # The checkout gives every source a new modification time, so the restored build would look
+      # older than its sources to roundtrip/report's staleness guard (CreatorDocs/Tooling/Env.lean).
+      # Lake itself compares content hashes, so touching its outputs never makes it skip a change:
+      # step 3 still rebuilds every module whose inputs differ.
+      - name: Mark the restored build as current
+        run: if [ -d .lake/build ]; then find .lake/build -type f -exec touch {} +; fi
+
       - name: Pipeline (scripts/ci.sh steps 0-6)
         run: bash scripts/ci.sh
