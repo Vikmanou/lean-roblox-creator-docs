@@ -309,6 +309,12 @@ def run (root : System.FilePath) : IO Unit := do
     triaged := triaged.push { f with status }
   for ((a, _), u) in Allow.entries.zipIdx.zip used.toList do
     unless u do fail s!"Allow: entry {a.kind.label} {a.subject} {a.target} matches no fault"
+    -- M9: a justification is at least a sentence, and an entry is listed once.
+    if a.justification.length < 40 then
+      fail s!"Allow: entry {a.kind.label} {a.subject} {a.target} has no justification"
+  for (a, i) in Allow.entries.zipIdx do
+    if Allow.entries.zipIdx.any fun (b, j) => j < i && a.kind == b.kind && a.subject == b.subject && a.target == b.target then
+      fail s!"Allow: entry {a.kind.label} {a.subject} {a.target} is listed twice"
   -- Order by (code, kind, shard, subject, target); fields contain no NUL.
   let key (f : Fault) := "\x00".intercalate
     [f.kind.code, f.kind.label, f.shard, f.evidence.subject, f.evidence.target]

@@ -113,3 +113,12 @@ For each kind, `faults` is the sum over its shard theorems. `report` cross-check
 
 The log of the last clean build, with timings and peak memory, is `build/build-log.txt`
 (`scripts/build-budget.sh`). It depends on the machine, so it is not committed.
+
+## Beyond `report/`
+
+- `FINDINGS.md` (repository root) is generated from `faults.jsonl` and `summary.json` by
+  `scripts/findings.js`: one row per `defect`, with the file and line (for an engine API entity,
+  the line of its `name:` in the pinned YAML), subject, target and proving theorem. CI regenerates
+  it and fails on any difference.
+- `tools/independent/witness.js` re-reads the raw source file behind every row of `faults.jsonl`
+  and confirms what the row asserts; CI fails on a row without a witness.

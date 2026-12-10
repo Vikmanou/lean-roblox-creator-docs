@@ -8,7 +8,8 @@
 #      by `decide +kernel` over the Gen data, with no sorry.
 #   4. The Gen data, read back from the Lean environment, equals an independent extraction
 #      (git objects + a different YAML parser), byte for byte.
-#   5. report/ is exactly the report decoded from the proved theorem types.
+#   5. report/ is exactly the report decoded from the proved theorem types; every fault row has a
+#      witness in the raw source file it names; FINDINGS.md is exactly the defects of report/.
 #   6. No forbidden construct; every theorem uses only propext / Quot.sound / Classical.choice.
 #   7. Every mutant in scripts/mutate.sh breaks the build (the checks have teeth).
 #   8. A clean build meets the D25 budget.
@@ -56,6 +57,10 @@ rows=$(( $(wc -l < report/faults.csv) - 1 ))
 total="$(grep -oE '"totalFaults": [0-9]+' report/summary.json | grep -oE '[0-9]+$')"
 [ "$rows" -eq "$total" ] && [ "$(wc -l < report/faults.jsonl)" -eq "$total" ] ||
   { echo "summary.json totalFaults=$total but faults.csv has $rows rows"; exit 1; }
+grep -q '"untriaged": 0,' report/summary.json || { echo "untriaged faults in summary.json"; exit 1; }
+node tools/independent/witness.js .
+node scripts/findings.js .
+unchanged FINDINGS.md
 
 step "6. Audit"
 bash scripts/audit.sh
