@@ -153,7 +153,7 @@ function rowsTable(rows, { file = true, compact = false, proof = true } = {}) {
         : h('span', { title: 'A finding about a Lean model, not a line of the documentation' }, 'rule model')),
       td('Line', r.file ? h('a', { href: sourceUrl(r.file, r.line), title: 'Open this line in the pinned source on GitHub' }, r.line ?? 'whole file') : 'none'),
       cols.entity && td('Entity', r.entity ? h('span.mono', r.entity) : ''),
-      cols.target && td('Points at', r.target ? h('span.mono', r.target) : ''),
+      cols.target && td('Points at', r.target ? h('span.mono', breakable(r.target)) : ''),
       cols.status && td('Status', statusEl(r.status)),
       cols.proof && td('Proof', h('a', { href: repoUrl(r.thmAt), title: shortThm(r.theorem), 'aria-label': `Theorem ${shortThm(r.theorem)}` }, 'theorem'))));
   }
