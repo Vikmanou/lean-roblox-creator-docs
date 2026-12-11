@@ -33,6 +33,13 @@ const FAMILY = {
   site: 'Site structure', cloud: 'Open Cloud specs', facts: 'Facts', models: 'Rule models',
 };
 const STATUSES = ['defect', 'byDesign', 'counterexample'];
+const theorems = cat.theorems();
+function corpusProof(kind) {
+  const hits = [...theorems].filter(([name]) => name.split('.').pop() === `${kind}_all`);
+  if (hits.length !== 1) throw new Error(`explorer: ${hits.length} corpus theorems ${kind}_all (need exactly one)`);
+  const [name, at] = hits[0];
+  return { name, at: `${at.file}#L${at.line}` };
+}
 const families = [...new Set(cat.codes.map(c => cat.familyOf[c]))];
 
 const data = {
@@ -49,6 +56,8 @@ const data = {
     kinds: cat.kindsOf(code).map(k => ({
       kind: k.kind, rule: cat.rule(k.kind), conjecture: k.conjecture, reading: k.reading,
       faults: k.faults, def: `${cat.defOf[k.kind].file}#L${cat.defOf[k.kind].line}`,
+      // The corpus theorem: the exact list over all shards (an empty list proves the property).
+      proof: corpusProof(k.kind),
     })),
   })),
   // One array per row: check code, kind, file, line, entity, target, status, theorem, theorem file:line.
@@ -65,7 +74,10 @@ for (const s of STATUSES) {
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-for (const f of fs.readdirSync(path.join(root, 'explorer'))) fs.copyFileSync(path.join(root, 'explorer', f), path.join(out, f));
+// Regular files only (not this folder's DESIGN.md, which is for whoever changes the page).
+for (const e of fs.readdirSync(path.join(root, 'explorer'), { withFileTypes: true })) {
+  if (e.isFile() && !e.name.endsWith('.md')) fs.copyFileSync(path.join(root, 'explorer', e.name), path.join(out, e.name));
+}
 fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(data));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log(`explorer: ${data.rows.length} rows, ${data.checks.length} checks → ${path.relative(root, out)} (${(fs.statSync(path.join(out, 'data.json')).size / 1024).toFixed(0)} KB data)`);

@@ -1,15 +1,21 @@
-// The findings explorer. Reads data.json (built by scripts/explorer.js from report/) and renders
-// three views: Pages (folder tree and one file), Checks (one check) and All rows. The state lives
-// in the URL query, so every view can be linked. All text from the data goes in as text nodes.
+// The findings explorer (MILESTONE.md M13, M14). Reads data.json, built by scripts/explorer.js from
+// report/, and renders three views: Pages (folder tree and one file), Checks (all checks, or one)
+// and All rows. Search and filters apply to every view; the state lives in the URL query, so every
+// view can be linked. All text from the data goes in as text nodes.
 'use strict';
 
 const STATUS = {
-  defect: { label: 'defect', plural: 'defects' },
-  byDesign: { label: 'by design', plural: 'by design' },
-  counterexample: { label: 'counterexample', plural: 'counterexamples' },
+  defect: { label: 'defect', plural: 'defects', title: 'Defect', what: 'breaks a rule the docs state or their format requires' },
+  byDesign: { label: 'by design', plural: 'by design', title: 'By design', what: 'a justified exception' },
+  counterexample: { label: 'counterexample', plural: 'counterexamples', title: 'Counterexample', what: 'refutes a property the docs never promised; not an error' },
 };
+const ORDER = Object.keys(STATUS);
 const PAGE_SIZE = 200;
 const n = x => x.toLocaleString('en-US');
+// Kept in a variable: an unreferenced MediaQueryList can be collected along with its listener.
+const NARROW = matchMedia('(max-width: 52rem)');
+const narrow = () => NARROW.matches;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- DOM helper: h('tag.class', {attrs}, ...children). Strings become text nodes.
 function h(spec, attrs, ...kids) {
@@ -20,19 +26,44 @@ function h(spec, attrs, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'dataset') Object.assign(el.dataset, v);
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
   return el;
 }
+const SVG = 'http://www.w3.org/2000/svg';
+function chevron() {
+  const s = document.createElementNS(SVG, 'svg');
+  s.setAttribute('viewBox', '0 0 12 12'); s.setAttribute('class', 'chev'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(SVG, 'path');
+  p.setAttribute('d', 'M4.5 2.5 8 6l-3.5 3.5'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor');
+  p.setAttribute('stroke-width', '1.6'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+  s.append(p);
+  return s;
+}
 const mark = s => h('span.mark.' + s, { 'aria-hidden': 'true' });
+// A path that wraps only after a slash, never inside a name.
+const breakable = p => p.split('/').flatMap((part, i, a) => i < a.length - 1 ? [part + '/', h('wbr')] : [part]);
 const statusEl = s => h('span.status', mark(s), STATUS[s].label);
+// A rule's text, with its `code spans` set as code.
+const rich = s => s.split(/`([^`]+)`/).map((part, i) => i % 2 ? h('code', part) : part);
+// A kind's name in words: `prevNextNotMutual` → "Prev/next not mutual".
+const WORDS = { fm: 'front-matter', op: 'operation', id: 'ID', ref: 'reference', refs: 'references', nav: 'navigation' };
+function words(kind) {
+  const w = kind.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(' ');
+  const out = [];
+  for (let i = 0; i < w.length; i++) {
+    if (w[i] === 'prev' && w[i + 1] === 'next') { out.push('prev/next'); i++; continue; }
+    out.push(WORDS[w[i]] ?? w[i]);
+  }
+  const s = out.join(' ');
+  return s[0].toUpperCase() + s.slice(1);
+}
 
 let D = null;          // data.json
 let ROWS = [];         // rows as objects
-let CHECK = {};        // code -> check
-const state = { view: 'pages', q: '', show: new Set(Object.keys(STATUS)), file: null, check: null, family: '', code: '', limit: PAGE_SIZE };
+const CHECK = {};      // code → check
+const state = { view: 'pages', q: '', show: new Set(ORDER), family: '', code: '', file: null, check: null, sort: 'az', limit: PAGE_SIZE };
 
 // ---- URL state
 function readURL() {
@@ -40,90 +71,107 @@ function readURL() {
   state.view = ['pages', 'checks', 'rows'].includes(p.get('view')) ? p.get('view') : 'pages';
   state.q = p.get('q') || '';
   const s = p.get('show');
-  state.show = new Set(s ? s.split(',').filter(x => STATUS[x]) : Object.keys(STATUS));
+  state.show = new Set(s ? s.split(',').filter(x => STATUS[x]) : ORDER);
+  state.family = D.families.some(f => f.id === p.get('family')) ? p.get('family') : '';
+  state.code = CHECK[p.get('code')] && (!state.family || CHECK[p.get('code')].family === state.family) ? p.get('code') : '';
   state.file = p.get('file');
-  state.check = p.get('check');
-  state.family = p.get('family') || '';
-  state.code = p.get('code') || '';
+  state.check = CHECK[p.get('check')] ? p.get('check') : null;
+  state.sort = p.get('sort') === 'defects' ? 'defects' : 'az';
   state.limit = PAGE_SIZE;
 }
 function writeURL(push) {
   const p = new URLSearchParams();
   if (state.view !== 'pages') p.set('view', state.view);
   if (state.q) p.set('q', state.q);
-  if (state.show.size !== 3) p.set('show', [...state.show].join(','));
+  if (state.show.size !== ORDER.length) p.set('show', [...state.show].join(','));
+  if (state.family) p.set('family', state.family);
+  if (state.code) p.set('code', state.code);
   if (state.view === 'pages' && state.file) p.set('file', state.file);
+  if (state.view === 'pages' && state.sort !== 'az') p.set('sort', state.sort);
   if (state.view === 'checks' && state.check) p.set('check', state.check);
-  if (state.view === 'rows' && state.family) p.set('family', state.family);
-  if (state.view === 'rows' && state.code) p.set('code', state.code);
-  const url = location.pathname + (p.toString() ? '?' + p : '');
-  history[push ? 'pushState' : 'replaceState'](null, '', url);
+  history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + (p.toString() ? '?' + p : ''));
 }
+// Change the state and redraw. A navigation (push) brings the top of the view into sight.
 function go(changes, push = true) {
+  const key = document.activeElement?.dataset?.focus;
   Object.assign(state, changes, { limit: PAGE_SIZE });
   writeURL(push);
   render();
-  if (push) document.getElementById('main').focus({ preventScroll: true });
+  if (!push && key) document.querySelector(`[data-focus="${key}"]`)?.focus({ preventScroll: true });
+  if (push) {
+    const main = document.getElementById('main');
+    if (main.getBoundingClientRect().top < 0) main.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    main.focus({ preventScroll: true });
+  }
 }
+const filtersChanged = () => !!(state.q || state.show.size !== ORDER.length || state.family || state.code);
 
 // ---- Data
 const pageOf = file => file.replace(/^content\/en-us\//, '').replace(/^content\//, '');
 const sourceUrl = (file, line) => `https://github.com/Roblox/creator-docs/blob/${D.creatorDocsCommit}/${file}` +
   (line ? (file.endsWith('.md') ? '?plain=1' : '') + '#L' + line : '');
-const theoremUrl = at => `${D.repo}/blob/${D.sha}/${at}`;
-const matches = (r, q) => !q || r.hay.includes(q);
-function visible(rows) {
+const repoUrl = at => `${D.repo}/blob/${D.sha}/${at}`;
+function visible(rows = ROWS) {
   const q = state.q.trim().toLowerCase();
-  return rows.filter(r => state.show.has(r.status) && matches(r, q));
+  return rows.filter(r => state.show.has(r.status) && (!q || r.hay.includes(q)) &&
+    (!state.family || CHECK[r.code].family === state.family) && (!state.code || r.code === state.code));
 }
 function counts(rows) {
   const c = { defect: 0, byDesign: 0, counterexample: 0 };
   for (const r of rows) c[r.status]++;
   return c;
 }
-const countText = c => Object.keys(STATUS).filter(s => c[s]).map(s => `${n(c[s])} ${c[s] === 1 ? STATUS[s].label : STATUS[s].plural}`).join(', ') || 'none';
+const countText = c => ORDER.filter(s => c[s]).map(s => `${n(c[s])} ${c[s] === 1 ? STATUS[s].label : STATUS[s].plural}`).join(', ') || 'no faults';
+const worst = rows => Math.min(...rows.map(r => ORDER.indexOf(r.status)));
+const shortThm = name => name.replace(/^Results\./, '');
+const ruleOf = r => CHECK[r.code].kinds.find(k => k.kind === r.kind).rule;
 
-// ---- Shared pieces
-function rowsTable(rows, { showFile = true, showCheck = true } = {}) {
+// ---- A table of rows. Columns that would repeat one value for every row are left out; the
+// caller states that value once above the table.
+//   compact: the block above states the check, kind, status and proof the rows share.
+//   proof: false when the block above names a theorem that proves every row (a check page).
+// A status shared by every row is never repeated: the count line or the block above states it.
+function rowsTable(rows, { file = true, compact = false, proof = true } = {}) {
   const shown = rows.slice(0, state.limit);
-  const showEntity = shown.some(r => r.entity);
-  const showTarget = shown.some(r => r.target);
-  // Each cell carries its column name, which narrow screens show as a label (style.css).
-  const td = (label, ...kids) => h(label === 'Line' ? 'td.num' : 'td', { 'data-label': label }, ...kids);
-  const head = h('tr',
-    showCheck && h('th', { scope: 'col' }, 'Check'),
-    showFile && h('th', { scope: 'col' }, 'File'),
-    h('th.num', { scope: 'col' }, 'Line'),
-    showEntity && h('th', { scope: 'col' }, 'Entity'),
-    showTarget && h('th', { scope: 'col' }, 'Points at'),
-    h('th', { scope: 'col' }, 'Status'),
-    h('th', { scope: 'col' }, 'Proof'));
+  const one = key => new Set(rows.map(r => r[key])).size === 1;
+  const cols = {
+    check: !(compact && one('code')), problem: !(compact && one('kind')), file,
+    entity: shown.some(r => r.entity), target: shown.some(r => r.target),
+    status: !one('status'), proof: proof && !(compact && one('theorem')),
+  };
+  const td = (label, ...kids) => h('td', { 'data-label': label }, ...kids);
+  const th = label => h('th', { scope: 'col' }, label);
+  const head = h('tr', cols.check && th('Check'), cols.problem && th('Problem'), cols.file && th('File'), th('Line'),
+    cols.entity && th('Entity'), cols.target && th('Points at'), cols.status && th('Status'), cols.proof && th('Proof'));
   const body = h('tbody');
   for (const r of shown) {
     body.append(h('tr',
-      showCheck && td('Check', h('button.linkish', { type: 'button', title: CHECK[r.code].question, onclick: () => go({ view: 'checks', check: r.code }) }, r.code)),
-      showFile && td('File', r.page
-        ? h('button.linkish', { type: 'button', onclick: () => go({ view: 'pages', file: r.page }) }, r.page)
-        : h('span', { title: 'A finding about a Lean model, not a line of the documentation' }, '(model)')),
-      td('Line', r.file ? h('a', { href: sourceUrl(r.file, r.line), title: 'Open the line in the pinned source' }, r.line ?? 'file') : '–'),
-      showEntity && td('Entity', r.entity ? h('span.mono', r.entity) : ''),
-      showTarget && td('Points at', r.target ? h('span.mono', r.target) : ''),
-      td('Status', statusEl(r.status)),
-      td('Proof', h('a', { href: theoremUrl(r.thmAt), title: r.theorem }, 'theorem'))));
+      cols.check && td('Check', h('button.linkish', { type: 'button', title: CHECK[r.code].question.replace(/`/g, ''), onclick: () => go({ view: 'checks', check: r.code }) }, r.code)),
+      cols.problem && td('Problem', h('span', { title: ruleOf(r).replace(/`/g, '') }, words(r.kind))),
+      cols.file && td('File', r.page
+        ? h('button.linkish.mono.path', { type: 'button', onclick: () => go({ view: 'pages', file: r.page }) }, breakable(r.page))
+        : h('span', { title: 'A finding about a Lean model, not a line of the documentation' }, 'rule model')),
+      td('Line', r.file ? h('a', { href: sourceUrl(r.file, r.line), title: 'Open this line in the pinned source on GitHub' }, r.line ?? 'whole file') : 'none'),
+      cols.entity && td('Entity', r.entity ? h('span.mono', r.entity) : ''),
+      cols.target && td('Points at', r.target ? h('span.mono', r.target) : ''),
+      cols.status && td('Status', statusEl(r.status)),
+      cols.proof && td('Proof', h('a', { href: repoUrl(r.thmAt), title: shortThm(r.theorem), 'aria-label': `Theorem ${shortThm(r.theorem)}` }, 'theorem'))));
   }
-  const wrap = [h('div.tablewrap.rowtable', h('table', h('thead', head), body))];
+  const out = [h('div.tablewrap.rowtable', h('table', h('thead', head), body))];
   if (rows.length > state.limit) {
-    wrap.push(h('button.more', { type: 'button', onclick: () => { state.limit += PAGE_SIZE * 5; render(); } },
-      `Show more (${n(rows.length - state.limit)} left)`));
+    out.push(h('button.more', { type: 'button', onclick: () => { state.limit += PAGE_SIZE * 5; render(); } },
+      `Show ${n(Math.min(PAGE_SIZE * 5, rows.length - state.limit))} more of ${n(rows.length - state.limit)}`));
   }
-  return wrap;
+  return out;
 }
-// A rule's text, with its `code spans` set as code.
-const rich = s => s.split(/`([^`]+)`/).map((part, i) => i % 2 ? h('code', part) : part);
-const conjLabel = k => k.conjecture && !/conjecture/.test(k.rule) ? ' (conjecture)' : '';
-function ruleText(code, kind) {
-  const k = CHECK[code].kinds.find(x => x.kind === kind);
-  return h('p.rule', h('code', kind), conjLabel(k), ': ', rich(k.rule));
+// What every row of a group shares, said once above its table: status and proof.
+function kindMeta(rows, { proof = true } = {}) {
+  const out = [];
+  if (new Set(rows.map(r => r.status)).size === 1) out.push(statusEl(rows[0].status));
+  if (proof && new Set(rows.map(r => r.theorem)).size === 1) {
+    out.push(h('span', 'Proved by ', h('a.mono', { href: repoUrl(rows[0].thmAt) }, shortThm(rows[0].theorem))));
+  }
+  return out;
 }
 
 // ---- Pages view
@@ -145,225 +193,298 @@ function buildTree(rows) {
   }
   return root;
 }
-function bar(c, max) {
-  const el = h('span.bar', { 'aria-hidden': 'true' });
-  for (const s of Object.keys(STATUS)) {
-    if (!c[s]) continue;
-    el.append(h('span', { style: `width:${(100 * c[s] / max).toFixed(2)}%;background:var(--${s === 'byDesign' ? 'bydesign' : s === 'counterexample' ? 'counter' : 'defect'})` }));
-  }
-  return el;
+// A node's count: its defects first when it has any ("◆ 11 of 18"), else its faults.
+function nodeNum(rows) {
+  const c = counts(rows);
+  return h('span.num', { title: countText(c) }, c.defect ? [mark('defect'), `${n(c.defect)} / ${n(rows.length)}`] : n(rows.length));
 }
-function treeList(node, openAll) {
+function treeList(node, openAll, file) {
   const ul = h('ul');
-  const items = [...node.dirs.values()].map(d => ({ d })).concat([...node.files.values()].map(f => ({ f })));
-  // Each bar is its node's own split by status (the count beside it gives the size).
-  items.sort((a, b) => (b.d ? 1 : 0) - (a.d ? 1 : 0) || ((a.d || a.f).name < (b.d || b.f).name ? -1 : 1));
-  for (const it of items) {
-    const x = it.d || it.f;
-    const c = counts(x.rows);
-    const label = `${x.name}${it.d ? '/' : ''}`;
-    const node = h('span.node', h('span.name', label), h('span.num', n(x.rows.length)), bar(c, x.rows.length));
-    if (it.d) {
-      const open = openAll || (state.file && state.file.startsWith(x.path + '/'));
-      ul.append(h('li', h('details.dir', { open },
-        h('summary', { 'aria-label': `${label} ${countText(c)}` }, node), treeList(x, openAll))));
-    } else {
-      ul.append(h('li', h('button.file-btn', {
-        type: 'button', 'aria-current': state.file === x.path ? 'true' : null, 'aria-label': `${x.path}: ${countText(c)}`,
-        onclick: () => go({ file: x.path }),
-      }, node)));
-    }
+  const byDefects = (a, b) => counts(b.rows).defect - counts(a.rows).defect || b.rows.length - a.rows.length || (a.name < b.name ? -1 : 1);
+  const byName = (a, b) => a.name < b.name ? -1 : 1;
+  const sort = state.sort === 'defects' ? byDefects : byName;
+  for (const d of [...node.dirs.values()].sort(sort)) {
+    const open = openAll || (state.file && state.file.startsWith(d.path + '/'));
+    ul.append(h('li', h('details.dir', { open },
+      h('summary', { 'aria-label': `${d.name}/: ${countText(counts(d.rows))}` }, h('span.node', chevron(), h('span.name', d.name + '/'), nodeNum(d.rows))), treeList(d, openAll, file))));
+  }
+  for (const f of [...node.files.values()].sort(sort)) {
+    ul.append(h('li', h('button.file-btn', {
+      type: 'button', 'aria-current': file === f.path ? 'true' : null, 'aria-label': `${f.path}: ${countText(counts(f.rows))}`,
+      onclick: () => go({ file: f.path }),
+    }, h('span.node', h('span.name', f.name), nodeNum(f.rows)))));
   }
   return ul;
 }
 function pagesView(main) {
-  const rows = visible(ROWS);
-  const tree = buildTree(rows);
-  const files = rows.filter(r => r.page).reduce((s, r) => s.add(r.page), new Set());
-  main.append(h('p.count', `${n(files.size)} ${files.size === 1 ? 'file' : 'files'} with ${countText(counts(rows))}${state.q ? ` matching “${state.q}”` : ''}.`));
-  const left = h('nav.tree', { 'aria-label': 'Documentation files with faults' }, h('h2', 'creator-docs'),
-    files.size ? treeList(tree, !!state.q.trim() && files.size <= 60) : h('p', 'No file matches.'));
-  const right = h('section.detail', { 'aria-label': 'Selected file' });
-  const fileRows = state.file ? rows.filter(r => r.page === state.file) : [];
-  if (!state.file && state.q.trim()) {
-    right.append(h('h2', `Rows matching “${state.q.trim()}”`),
-      h('p.sub', 'Pick a file to see all its findings, grouped by check.'));
-    right.append(...(rows.length ? rowsTable(rows) : [h('p.empty', 'No row matches. Try part of a path, an API name or a link target.')]));
-  } else if (!state.file) {
-    right.append(h('div.empty', h('p', 'Pick a file in the tree, or search for a page path, an API name such as ',
-      h('code', 'Players.Kick'), ' or a link target.'),
-    h('p', 'Most findings are in the engine API reference (', h('code', 'reference/engine/'), '). Folders are listed first; the bar under each name splits its faults by status.')));
-  } else {
-    const all = ROWS.filter(r => r.page === state.file);
-    const file = all[0]?.file;
-    right.append(h('h2.path', state.file));
-    right.append(h('p.sub', file ? [countText(counts(all)), ' in ', h('a', { href: sourceUrl(file) }, file), ` at creator-docs ${D.creatorDocsCommit.slice(0, 7)}.`]
-      : 'This file has no faults.'));
-    if (all.length && !fileRows.length) right.append(h('p.empty', 'The search or the status filter hides every row of this file.'));
-    for (const c of D.checks) {
-      const cr = fileRows.filter(r => r.code === c.code);
-      if (!cr.length) continue;
-      right.append(h('h3', h('span.code', c.code), rich(c.question)));
-      for (const kind of [...new Set(cr.map(r => r.kind))]) {
-        right.append(ruleText(c.code, kind));
-        right.append(...rowsTable(cr.filter(r => r.kind === kind), { showFile: false, showCheck: false }));
+  const rows = visible();
+  const files = [...new Set(rows.filter(r => r.page).map(r => r.page))];
+  // One matching file: show it at once.
+  const file = state.file || (state.q.trim() && files.length === 1 ? files[0] : null);
+  main.append(h('p.count', `${n(files.length)} ${files.length === 1 ? 'file' : 'files'} with ${countText(counts(rows))}${state.q.trim() ? ` matching “${state.q.trim()}”` : ''}.`));
+
+  const sortBtn = (id, label) => h('button', { type: 'button', 'data-focus': 'sort-' + id, 'aria-pressed': state.sort === id ? 'true' : 'false', onclick: () => go({ sort: id }, false) }, label);
+  const tree = h('nav.tree', { 'aria-label': 'Files with faults' }, files.length ? treeList(buildTree(rows), !!state.q.trim() && files.length <= 60, file) : h('p', 'No file matches.'));
+  const browse = h('details.browse', { open: !narrow() || !file },
+    h('summary', chevron(), state.q.trim() ? 'Browse matching files' : file ? 'Browse all files' : 'Browse files'),
+    h('div.treehead', h('div', h('h2', 'Files with faults'), h('p.key', mark('defect'), ' defects / all faults')), h('span.seg', { role: 'group', 'aria-label': 'Sort files' }, sortBtn('az', 'A–Z'), sortBtn('defects', 'Most defects'))),
+    tree);
+
+  const detail = h('section.detail', { 'aria-label': file ? `Findings in ${file}` : 'Findings' });
+  if (file) {
+    const all = ROWS.filter(r => r.page === file);
+    const fr = rows.filter(r => r.page === file);
+    detail.append(h('h2.path', breakable(file)),
+      h('p.sub', all.length ? [countText(counts(all)), fr.length < all.length ? ` (${n(fr.length)} shown by the search and filters)` : '', '. ',
+        h('a', { href: sourceUrl(all[0].file) }, 'View the source on GitHub'), '.'] : 'This file has no faults.'));
+    if (all.length && !fr.length) detail.append(h('div.empty', h('p', 'The search or a filter hides every row of this file.')));
+    for (const c of D.checks.filter(x => fr.some(r => r.code === x.code))) {
+      const cr = fr.filter(r => r.code === c.code);
+      detail.append(h('h3', h('span.code', c.code), rich(c.question)));
+      const kinds = [...new Set(cr.map(r => r.kind))]
+        .sort((a, b) => worst(cr.filter(r => r.kind === a)) - worst(cr.filter(r => r.kind === b)));
+      for (const kind of kinds) {
+        const kr = cr.filter(r => r.kind === kind);
+        detail.append(h('div.kind', h('p', h('strong', words(kind)), ': ', rich(ruleOf(kr[0]))), h('div.meta', kindMeta(kr))));
+        detail.append(...rowsTable(kr, { file: false, compact: true }));
       }
     }
+  } else if (state.q.trim()) {
+    detail.append(h('h2', `Rows matching “${state.q.trim()}”`), h('p.sub', 'Choose a file to see all its findings, by check.'));
+    detail.append(...(rows.length ? rowsTable(rows) : [h('div.empty', h('p', 'Nothing matches. Try part of a path, an API name such as Players.Kick, or a link target.'))]));
+  } else {
+    detail.append(h('div.empty',
+      h('p', 'Choose a file, or search for a page path, an API name such as ', h('code', 'Players.Kick'), ', or a link target.'),
+      h('p', 'Each file shows its faults grouped by check, with links to the line in the source and to the theorem that proves it. Beside each name: its defects / all its faults.')));
   }
-  main.append(h('div.split', left, right));
+  main.append(h('div.split', browse, detail));
+  // Bring the chosen file into sight in the tree.
+  const cur = tree.querySelector('.file-btn[aria-current="true"]');
+  if (cur && tree.scrollHeight > tree.clientHeight) tree.scrollTop = cur.offsetTop - tree.clientHeight / 3;
 }
 
-// ---- Checks view
+// ---- Checks view: the family chart and the table of checks, or one check.
+function familyChart(rows) {
+  const per = D.families.map(f => ({ f, c: counts(rows.filter(r => CHECK[r.code].family === f.id)), on: !state.family || state.family === f.id }))
+    .map(x => ({ ...x, total: x.c.defect + x.c.byDesign + x.c.counterexample }));
+  const max = Math.max(1, ...per.map(x => x.total));
+  const tip = document.getElementById('tip');
+  const grid = h('div.chart', { role: 'group', 'aria-label': 'Faults by family' });
+  for (const { f, c, total, on } of per) {
+    const track = h('div.track' + (on ? '' : '.dim'), { role: 'img', 'aria-label': `${f.name}: ${countText(c)}` });
+    for (const s of ORDER) {
+      if (!c[s]) continue;
+      const seg = h('span.segm', { style: `width:${(100 * c[s] / max).toFixed(2)}%;background:var(--${s === 'byDesign' ? 'bydesign' : s === 'counterexample' ? 'counter' : 'defect'})` });
+      seg.addEventListener('pointerenter', () => { tip.textContent = `${f.name}: ${n(c[s])} ${c[s] === 1 ? STATUS[s].label : STATUS[s].plural}`; tip.hidden = false; });
+      seg.addEventListener('pointermove', e => { tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+      seg.addEventListener('pointerleave', () => { tip.hidden = true; });
+      track.append(seg);
+    }
+    grid.append(h('span.label' + (state.family === f.id ? '.on' : ''), h('button', { type: 'button', 'data-focus': 'fam-' + f.id, 'aria-pressed': state.family === f.id ? 'true' : 'false', title: state.family === f.id ? 'Show all families' : `Show only ${f.name}`, onclick: () => go({ family: state.family === f.id ? '' : f.id, code: '' }, false) }, f.name)),
+      track, h('span.total', total ? n(total) : 'none'));
+  }
+  return grid;
+}
 function checksView(main) {
-  const rows = visible(ROWS);
-  const list = h('div.checklist', { role: 'list' });
+  const rows = visible();
+  if (state.check) { checkDetail(main, CHECK[state.check], rows); return; }
+  const listed = D.checks.filter(c => (!state.family || c.family === state.family) && (!state.code || c.code === state.code)).length;
+  main.append(h('p.count', `${listed} ${listed === 1 ? 'check' : 'checks'}. Choose one to see what it asks, how it is proved and every fault it finds.`));
+  // The chart applies the search and the statuses, not the family or check: it is how they are chosen.
+  const q = state.q.trim().toLowerCase();
+  main.append(familyChart(ROWS.filter(r => state.show.has(r.status) && (!q || r.hay.includes(q)))));
+  const body = h('tbody');
   for (const f of D.families) {
-    list.append(h('h2.familyhead', f.name));
-    for (const c of D.checks.filter(x => x.family === f.id)) {
+    const cs = D.checks.filter(c => c.family === f.id && (!state.family || state.family === f.id) && (!state.code || state.code === c.code));
+    if (!cs.length) continue;
+    body.append(h('tr', h('th.fam', { colspan: 2, scope: 'colgroup' }, f.name)));
+    for (const c of cs) {
       const cr = rows.filter(r => r.code === c.code);
       const reading = c.kinds.find(k => k.reading);
-      const meta = reading ? `${n(reading.faults)} readings (listed in report/readings.csv)` : cr.length ? countText(counts(cr)) : 'no faults';
-      list.append(h('div', { role: 'listitem' }, h('button.check-btn', {
-        type: 'button', 'aria-current': state.check === c.code ? 'true' : null, onclick: () => go({ check: c.code }),
-      }, h('span.q', h('span.code', c.code), rich(c.question)), h('span.meta', meta))));
+      const cnt = counts(cr);
+      const faults = reading ? h('span.readings', `${n(reading.faults)} readings`)
+        : cr.length ? h('span.tally', ORDER.filter(s => cnt[s]).map(s => h('span.status', { title: STATUS[s].plural }, mark(s), n(cnt[s]))))
+          : c.kinds.some(k => k.faults) ? h('span.zero', { title: 'This check has faults; the search or a filter hides them' }, 'hidden') : h('span.zero', { title: 'The theorems prove the lists are empty' }, 'none');
+      body.append(h('tr',
+        h('td.q', h('button.open', { type: 'button', 'data-code': c.code, onclick: () => go({ check: c.code }) }, h('span.code', c.code), h('span.qtext', rich(c.question)))),
+        h('td.num', faults)));
     }
   }
-  if (state.check && CHECK[state.check]) {
-    const c = CHECK[state.check];
-    const cr = rows.filter(r => r.code === c.code);
-    const sec = h('section.detail', { 'aria-label': `Check ${c.code}` },
-      h('h2', h('span.code', c.code), rich(c.question)),
-      h('p.sub', `${countText(counts(cr))}${state.q ? ` matching “${state.q}”` : ''}.`),
-      h('ul.kinds', c.kinds.map(k => h('li', h('a', { href: theoremUrl(k.def), title: 'The Lean definition' }, h('code', k.kind)),
-        conjLabel(k), ': ', rich(k.rule)))));
-    for (const k of c.kinds) {
-      const kr = cr.filter(r => r.kind === k.kind);
-      if (!kr.length) continue;
-      sec.append(h('h3', h('code', k.kind)), ...rowsTable(kr, { showCheck: false }));
-    }
-    main.append(sec, h('hr', { style: 'border:0;border-top:1px solid var(--rule);margin:2rem 0' }));
+  main.append(h('div.tablewrap.checks', h('table', h('thead', h('tr', h('th', { scope: 'col' }, 'Check'), h('th.num', { scope: 'col' }, 'Faults'))), body)));
+}
+// Back to the list of checks, at the check the reader came from.
+function backToChecks(code) {
+  go({ check: null });
+  const btn = document.querySelector(`.checks .open[data-code="${code}"]`);
+  if (btn) { btn.scrollIntoView({ block: 'center', behavior: 'auto' }); btn.focus({ preventScroll: true }); }
+}
+function checkDetail(main, c, rows) {
+  const cr = rows.filter(r => r.code === c.code);
+  const sec = h('section.detail', { 'aria-label': `Check ${c.code}` },
+    h('p.crumbs', h('button', { type: 'button', onclick: () => backToChecks(c.code) }, 'All checks'), ` / ${c.code}`),
+    h('h2', h('span.code', c.code), rich(c.question)),
+    cr.length ? h('p.sub', `${countText(counts(cr))}${filtersChanged() ? ' with the current search and filters' : ''}.`) : null);
+  const rank = k => { const kr = cr.filter(r => r.kind === k.kind); return kr.length ? worst(kr) : 9; };
+  for (const k of [...c.kinds].sort((a, b) => rank(a) - rank(b))) {
+    const kr = cr.filter(r => r.kind === k.kind);
+    const result = k.reading
+      ? h('span', `${n(k.faults)} readings, listed in `, h('a', { href: repoUrl('report/readings.csv') }, 'report/readings.csv'))
+      : kr.length ? null : h('span', k.faults ? 'Hidden by the current search or filters.' : 'No faults: the theorem proves the list is empty.');
+    sec.append(h('div.kind',
+      h('p', h('strong', words(k.kind)), k.conjecture && !/conjecture/.test(k.rule) ? ' (conjecture)' : '', ': ', rich(k.rule)),
+      h('div.meta',
+        kr.length ? kindMeta(kr, { proof: false }) : null,
+        result,
+        h('span', 'Proved over all the documentation by ', h('a.mono', { href: repoUrl(k.proof.at) }, shortThm(k.proof.name))),
+        h('a', { href: repoUrl(k.def) }, 'Lean definition'))));
+    if (kr.length) sec.append(...rowsTable(kr, { compact: true, proof: false }));
   }
-  main.append(list);
+  main.append(sec);
 }
 
 // ---- All rows view
 function rowsView(main) {
-  let rows = visible(ROWS);
-  if (state.family) rows = rows.filter(r => CHECK[r.code].family === state.family);
-  if (state.code) rows = rows.filter(r => r.code === state.code);
-  const fam = h('select', { id: 'f-family', onchange: e => go({ family: e.target.value, code: '' }, false) },
-    h('option', { value: '' }, 'All families'), D.families.map(f => h('option', { value: f.id, selected: state.family === f.id }, f.name)));
-  const chk = h('select', { id: 'f-code', onchange: e => go({ code: e.target.value }, false) },
-    h('option', { value: '' }, 'All checks'),
-    D.checks.filter(c => !state.family || c.family === state.family).map(c => h('option', { value: c.code, selected: state.code === c.code }, `${c.code}: ${c.question}`)));
-  main.append(h('div.filters', h('label', { for: 'f-family' }, 'Family', fam), h('label', { for: 'f-code' }, 'Check', chk)));
-  main.append(h('p.count', `${n(rows.length)} rows: ${countText(counts(rows))}.`));
-  main.append(...(rows.length ? rowsTable(rows) : [h('p.empty', 'No row matches. Clear the search or turn a status back on.')]));
+  const rows = visible();
+  main.append(h('p.count', `${n(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}${rows.length ? ': ' + countText(counts(rows)) : ''}.`));
+  if (rows.length) { main.append(...rowsTable(rows)); return; }
+  const scope = ROWS.filter(r => (!state.family || CHECK[r.code].family === state.family) && (!state.code || r.code === state.code));
+  const readings = D.checks.filter(c => (!state.family || c.family === state.family) && (!state.code || c.code === state.code))
+    .flatMap(c => c.kinds).filter(k => k.reading).reduce((a, k) => a + k.faults, 0);
+  main.append(h('div.empty', h('p', scope.length
+    ? 'Nothing matches. Clear the search, or turn a status back on.'
+    : readings ? ['No faults here. This check lists ', n(readings), ' readings instead, in ', h('a', { href: repoUrl('report/readings.csv') }, 'report/readings.csv'), '.']
+      : 'No faults here: the theorems prove these lists are empty.')));
 }
 
-// ---- Overview chart: faults per family, stacked by status, with a table view.
-function chart() {
-  const box = document.getElementById('chart');
-  box.replaceChildren();
-  const legend = h('ul.legend', Object.keys(STATUS).map(s => h('li', mark(s), STATUS[s].plural)));
-  const per = D.families.map(f => ({ f, c: counts(ROWS.filter(r => CHECK[r.code].family === f.id)) }))
-    .map(x => ({ ...x, total: x.c.defect + x.c.byDesign + x.c.counterexample }));
-  const max = Math.max(...per.map(x => x.total));
-  const grid = h('div.chart');
-  const tip = document.getElementById('tip');
-  for (const { f, c, total } of per) {
-    const track = h('div.track', { role: 'img', 'aria-label': `${f.name}: ${countText(c)}` });
-    for (const s of Object.keys(STATUS)) {
-      if (!c[s]) continue;
-      const seg = h('span.seg', { style: `width:${(100 * c[s] / max).toFixed(2)}%;background:var(--${s === 'byDesign' ? 'bydesign' : s === 'counterexample' ? 'counter' : 'defect'})` });
-      seg.addEventListener('pointerenter', () => { tip.textContent = `${f.name}: ${n(c[s])} ${c[s] === 1 ? STATUS[s].label : STATUS[s].plural}`; tip.hidden = false; });
-      seg.addEventListener('pointermove', e => { tip.style.left = Math.min(e.clientX + 12, innerWidth - 200) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
-      seg.addEventListener('pointerleave', () => { tip.hidden = true; });
-      track.append(seg);
-    }
-    grid.append(
-      h('span.label', h('button', { type: 'button', title: `Show the rows of ${f.name}`, onclick: () => go({ view: 'rows', family: f.id, code: '' }) }, f.name)),
-      track, h('span.total', total ? n(total) : 'none'));
-  }
-  const table = h('details.datatable', h('summary', 'Show as a table'), h('div.tablewrap', h('table',
-    h('thead', h('tr', h('th', { scope: 'col' }, 'Family'), Object.keys(STATUS).map(s => h('th.num', { scope: 'col' }, STATUS[s].plural)), h('th.num', { scope: 'col' }, 'Total'))),
-    h('tbody', per.map(({ f, c, total }) => h('tr', h('td', f.name), Object.keys(STATUS).map(s => h('td.num', n(c[s]))), h('td.num', n(total))))))));
-  box.append(legend, grid, table);
-}
-
-// ---- Status chips and tabs
-function chips() {
-  const fs = document.getElementById('statuses');
-  for (const el of fs.querySelectorAll('.chip')) el.remove();
-  const c = counts(ROWS);
-  for (const s of Object.keys(STATUS)) {
-    const input = h('input', { type: 'checkbox', checked: state.show.has(s) });
+// ---- Search and filters, shared by every view
+function filterbar() {
+  // Built once; syncFilters() updates it in place, so a control keeps focus while it is used.
+  const bar = document.getElementById('filterbar');
+  const chips = h('div.chips');
+  for (const s of ORDER) {
+    const input = h('input', { type: 'checkbox', id: `show-${s}` });
     input.addEventListener('change', () => {
       if (input.checked) state.show.add(s); else state.show.delete(s);
       go({}, false);
     });
-    fs.append(h('label.chip', input, mark(s), STATUS[s].plural, h('span.n', n(c[s]))));
+    chips.append(h('label.chip', { for: `show-${s}` }, input, mark(s), STATUS[s].plural, h('span.n', { id: `n-${s}` })));
   }
+  const family = h('select', { id: 'f-family', 'aria-label': 'Family', onchange: e => go({ family: e.target.value, code: '' }, false) },
+    h('option', { value: '' }, 'All families'), D.families.map(f => h('option', { value: f.id }, f.name)));
+  const check = h('select', { id: 'f-code', 'aria-label': 'Check', onchange: e => go({ code: e.target.value }, false) });
+  const reset = h('button.reset', { type: 'button', onclick: () => { go({ q: '', show: new Set(ORDER), family: '', code: '' }, false); document.getElementById('q').focus(); } },
+    'Clear search and filters');
+  bar.replaceChildren(chips, h('div.selects', family, check), reset);
+}
+// The filter bar shows the state. Chip counts are what the search, family and check leave.
+function syncFilters() {
+  const q = state.q.trim().toLowerCase();
+  const scope = ROWS.filter(r => (!q || r.hay.includes(q)) &&
+    (!state.family || CHECK[r.code].family === state.family) && (!state.code || r.code === state.code));
+  const c = counts(scope), all = counts(ROWS);
+  for (const s of ORDER) {
+    document.getElementById(`show-${s}`).checked = state.show.has(s);
+    document.getElementById(`n-${s}`).textContent = c[s] === all[s] ? n(c[s]) : `${n(c[s])} of ${n(all[s])}`;
+  }
+  document.getElementById('f-family').value = state.family;
+  const check = document.getElementById('f-code');
+  const want = ['', ...D.checks.filter(x => !state.family || x.family === state.family).map(x => x.code)];
+  if ([...check.options].map(o => o.value).join() !== want.join()) {
+    check.replaceChildren(h('option', { value: '' }, 'All checks'),
+      want.slice(1).map(code => h('option', { value: code }, `${code}: ${CHECK[code].question.replace(/`/g, '')}`)));
+  }
+  check.value = state.code;
+  // The reset link keeps its place (no layout jump) and is only usable when there is something to clear.
+  const reset = document.querySelector('.reset');
+  reset.style.visibility = filtersChanged() ? 'visible' : 'hidden';
+  reset.disabled = !filtersChanged();
+}
+function legend() {
+  document.getElementById('legend').replaceChildren(...ORDER.map(s =>
+    h('div', h('dt', mark(s), STATUS[s].title + ':'), h('dd', STATUS[s].what))));
 }
 function tabs() {
-  const all = [...document.querySelectorAll('[role="tab"]')];
-  for (const t of all) {
+  for (const t of document.querySelectorAll('[role="tab"]')) {
     const on = t.dataset.view === state.view;
     t.setAttribute('aria-selected', on ? 'true' : 'false');
     t.tabIndex = on ? 0 : -1;
   }
 }
 function render() {
+  document.getElementById('tip').hidden = true;
   tabs();
+  syncFilters();
   const q = document.getElementById('q');
   if (q.value !== state.q) q.value = state.q;
-  for (const el of document.querySelectorAll('.chip input')) el.checked = state.show.has(el.closest('.chip').querySelector('.mark').classList[1]);
   const main = document.getElementById('main');
   main.replaceChildren();
   ({ pages: pagesView, checks: checksView, rows: rowsView })[state.view](main);
+  // Screen readers hear the result line after a search or filter change.
+  document.getElementById('status').textContent = main.querySelector('.count, .detail .sub')?.textContent || '';
+}
+
+// ---- Theme
+function themeButton() {
+  const btn = document.getElementById('theme');
+  const sync = () => {
+    const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark');
+    btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    btn.title = dark ? 'Switch to the light theme' : 'Switch to the dark theme';
+  };
+  sync();
+  btn.addEventListener('click', () => {
+    const next = btn.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch (e) {}
+    sync();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', sync);
 }
 
 // ---- Start
 async function start() {
+  themeButton();
   try {
     const res = await fetch('data.json');
-    if (!res.ok) throw new Error(`data.json: HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     D = await res.json();
   } catch (e) {
-    document.getElementById('lede').textContent = `The findings could not be loaded (${e.message}). Reload the page; the same data is in report/faults.csv in the repository.`;
+    document.getElementById('main').replaceChildren(h('div.empty', h('p',
+      `The findings could not be loaded (${e.message}). Reload the page. The same rows are in report/faults.csv in the repository.`)));
     return;
   }
   for (const c of D.checks) CHECK[c.code] = c;
   ROWS = D.rows.map(([code, kind, file, line, entity, target, st, theorem, thmAt]) => {
     const page = file ? pageOf(file) : null;
-    return { code, kind, file, line, entity, target, status: D.statuses[st], theorem, thmAt, page,
-      hay: [page, entity, target, kind, code, theorem].filter(Boolean).join(' ').toLowerCase() };
+    const shown = target ? target.replace(/^content\/en-us\//, '') : target;
+    return { code, kind, file, line, entity, target: shown, status: D.statuses[st], theorem, thmAt, page,
+      hay: [page, entity, target, kind, words(kind), code, theorem].filter(Boolean).join(' ').toLowerCase() };
   });
   // Check order, then status, then file and line (numerically).
   const codeAt = Object.fromEntries(D.checks.map((c, i) => [c.code, i]));
-  const statusAt = { defect: 0, byDesign: 1, counterexample: 2 };
-  ROWS.sort((a, b) => codeAt[a.code] - codeAt[b.code] || statusAt[a.status] - statusAt[b.status] ||
+  ROWS.sort((a, b) => codeAt[a.code] - codeAt[b.code] || ORDER.indexOf(a.status) - ORDER.indexOf(b.status) ||
     (a.page || '').localeCompare(b.page || '') || (a.line ?? 0) - (b.line ?? 0));
-  const t = D.totals;
-  const lede = document.getElementById('lede');
-  lede.replaceChildren(
-    `The Lean kernel proves ${n(t.faults)} faults in Roblox's open-source documentation at commit `,
-    h('a', { href: `https://github.com/Roblox/creator-docs/tree/${D.creatorDocsCommit}` }, h('code', D.creatorDocsCommit.slice(0, 7))), ': ',
-    h('strong', `${n(t.defects)} defects`), `, ${n(t.byDesign)} by design and ${n(t.counterexamples)} counterexamples to conjectures. Search for your page, or browse by check.`);
+
+  document.getElementById('lede').replaceChildren('What the Lean kernel proves about Roblox\'s open-source documentation, at commit ',
+    h('a', { href: `https://github.com/Roblox/creator-docs/tree/${D.creatorDocsCommit}` }, h('code', D.creatorDocsCommit.slice(0, 7))), '.');
   document.getElementById('foot-links').replaceChildren(
-    h('a', { href: D.repo }, 'Source and proofs on GitHub'), ' · ',
-    h('a', { href: `${D.repo}/blob/${D.sha}/docs/how-it-works.md` }, 'How it works'), ' · ',
-    h('a', { href: `${D.repo}/blob/${D.sha}/docs/checks.md` }, 'The checks in Lean'), ' · ',
-    h('a', { href: `${D.repo}/blob/${D.sha}/report/faults.csv` }, 'All rows as CSV'));
+    h('a', { href: D.repo }, 'Source and proofs on GitHub'), '. ',
+    h('a', { href: repoUrl('docs/how-it-works.md') }, 'How it works'), '. ',
+    h('a', { href: repoUrl('docs/checks.md') }, 'The checks in Lean'), '. ',
+    h('a', { href: repoUrl('report/faults.csv') }, 'All rows as CSV'), '.');
   readURL();
-  chips();
-  chart();
+  filterbar();
+  legend();
   render();
 
   let timer = null;
   document.getElementById('q').addEventListener('input', e => {
     clearTimeout(timer);
-    timer = setTimeout(() => go({ q: e.target.value }, false), 150);
+    timer = setTimeout(() => {
+      const q = e.target.value.trim().toLowerCase();
+      const keep = state.file && ROWS.some(x => x.page === state.file && (!q || x.hay.includes(q)));
+      go({ q: e.target.value, file: keep ? state.file : null }, false);
+    }, 150);
   });
   for (const t of document.querySelectorAll('[role="tab"]')) {
     t.addEventListener('click', () => go({ view: t.dataset.view }));
@@ -373,17 +494,15 @@ async function start() {
       const j = e.key === 'ArrowRight' ? (i + 1) % all.length : e.key === 'ArrowLeft' ? (i + all.length - 1) % all.length : -1;
       if (j < 0) return;
       e.preventDefault();
-      all[j].focus();
       go({ view: all[j].dataset.view });
       all[j].focus();
     });
   }
   addEventListener('popstate', () => { readURL(); render(); });
-  document.getElementById('theme').addEventListener('click', () => {
-    const dark = getComputedStyle(document.documentElement).colorScheme.includes('dark');
-    const next = dark ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('theme', next); } catch (e) {}
-  });
+  // Redraw when the layout crosses the narrow breakpoint (the tree's disclosure depends on it).
+  let wasNarrow = narrow();
+  const relayout = () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); render(); } };
+  NARROW.addEventListener('change', relayout);
+  addEventListener('resize', relayout);
 }
 start();

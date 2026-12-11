@@ -1,0 +1,120 @@
+---
+name: creator-docs findings explorer
+description: A lookup tool over the faults the Lean kernel proves in Roblox's creator documentation.
+colors:
+  paper: "#EEF2F7"
+  surface: "#FFFFFF"
+  panel: "#F6F8FB"
+  ink: "#1B2138"
+  ink-muted: "#4A5372"
+  rule: "#D3DAE6"
+  accent-indigo: "#4F46B8"
+  hit: "#E4E2FA"
+  status-defect: "#B3261E"
+  status-by-design: "#D4A21A"
+  status-counterexample: "#1F5FA8"
+typography:
+  title: { fontFamily: "system sans (Segoe UI Variable, system-ui)", fontSize: 1.5rem, fontWeight: 700, lineHeight: 1.2, letterSpacing: -0.01em }
+  heading: { fontFamily: "system sans", fontSize: 1.375rem, fontWeight: 700, lineHeight: 1.25 }
+  subheading: { fontFamily: "system sans", fontSize: 1.0625rem, fontWeight: 700 }
+  body: { fontFamily: "system sans", fontSize: 1rem, fontWeight: 400, lineHeight: 1.5 }
+  table: { fontFamily: "system sans", fontSize: 0.9375rem }
+  label: { fontFamily: "system sans", fontSize: 0.875rem }
+  data: { fontFamily: "ui-monospace (Cascadia Mono, SF Mono, Menlo)", fontSize: 0.875em }
+rounded:
+  control: 999px
+  panel: 8px
+  row: 6px
+spacing:
+  s1: 0.25rem
+  s2: 0.5rem
+  s3: 0.75rem
+  s4: 1rem
+  s5: 1.5rem
+  s6: 2rem
+  s7: 3rem
+---
+
+# Design System: creator-docs findings explorer
+
+Not committed to `build/site`: this file is for whoever changes the page. The code is the source
+(`style.css` tokens on `:root`, dark values under `prefers-color-scheme` and `[data-theme]`).
+
+## Overview
+
+**North star: the reference desk.** A quiet, exact place to look something up. Mode: *Operate*
+(a lookup tool). Two readers: a docs writer asking "what is wrong with my page?", and a Lean reader
+asking "what does this check mean, and where is the proof?". The page disappears into those tasks:
+the search is the first thing, the data is the content, and the chrome stays out of the way.
+
+Key characteristics: one family of type at a fixed scale; color only for status and for what can be
+clicked; data in monospace and prose in sans; every number generated from `report/`.
+
+## Colors
+
+### Neutral
+- **Paper** (#EEF2F7): the page. **Surface** (#FFFFFF): tables and inputs. **Panel** (#F6F8FB): the
+  file tree, table headers, hovered rows, empty states.
+- **Ink** (#1B2138) for text; **Ink muted** (#4A5372) for counts, labels and secondary lines.
+- **Rule** (#D3DAE6): borders and dividers, one weight everywhere.
+
+### Primary
+- **Accent indigo** (#4F46B8): links, the selected tab and the selected file. Nothing decorative.
+- **Hit** (#E4E2FA): hover and focus wash.
+
+### Status (validated with the dataviz palette checks; dark: #E0524F, #BE971C, #5B9BEA)
+- **Defect** (#B3261E) diamond, **By design** (#D4A21A) square, **Counterexample** (#1F5FA8) circle.
+
+**The Status Rule.** A status is never color alone: it is always a shape, a color and a word, and
+the three never stand for anything else.
+
+All text pairs pass WCAG AA in both themes (lowest: accent on hit, 5.2:1).
+
+## Typography
+
+One system sans for everything (Operate mode permits it); monospace only for data: paths, API keys,
+theorem names. A fixed rem scale with a ratio of about 1.2; no fluid type.
+
+### Hierarchy
+- **Title** (700, 1.5rem): the page name, one line.
+- **Heading** (700, 1.375rem): the selected file (in monospace) or check.
+- **Subheading** (700, 1.0625rem): a check within a file.
+- **Body** (400, 1rem, 1.5): prose, measure kept under 75ch.
+- **Table** (0.9375rem) and **Label** (0.875rem): data rows, counts, chips.
+
+## Layout
+
+A single column up to 76rem. Pages view: the file tree (15–21rem) beside the selected file; below
+52rem the tree folds into a "Browse files" disclosure that closes once a file is chosen. Below 40rem
+table rows become labeled stacks. Spacing comes from the s1–s7 scale: tight inside groups, wider
+between them, more space above a heading than below it.
+
+## Elevation & Depth
+
+Flat. Depth is tone (paper, panel, surface) and one-pixel rules; no shadows except the focus ring
+on the search field.
+
+## Shapes
+
+Pills (999px) for controls (chips, selects, buttons); 8px for panels and tables; 6px for tree rows.
+
+## Components
+
+- **Search field:** large, full width, first on the page.
+- **Filter bar:** status chips with counts, family and check selects, and "Clear search and
+  filters" only when something is set. One bar filters every view.
+- **Legend:** the three statuses and what each means, always visible under the filters.
+- **File tree:** folders with an SVG chevron, a count per node (defects first: "◆ 11 of 18"), sort
+  A–Z or by defects; the selected file is filled with the accent and scrolled into view.
+- **Kind block:** the kind in words and its rule, then what all its rows share (status, proof),
+  then the table.
+- **Rows table:** columns that repeat one value are left out when the block above states it.
+
+## Do's and Don'ts
+
+- Do keep every number generated from the data; never type a count into the page.
+- Do state a shared value once above a table rather than in every row.
+- Do bring the top of the view into sight after any navigation.
+- Don't add decoration without a job: no gradients, glass, shadows, eyebrow labels or icon glyphs.
+- Don't color anything with a status color unless it is that status.
+- Don't add external requests; the page and `data.json` are the whole site.

@@ -5,6 +5,16 @@ The current numbers are in `report/summary.json` and the README. Numbers quoted 
 each version's `report/summary.json` held; `docs/CORRECTIONS.md` lists the ones that turned out to be
 wrong.
 
+## Unreleased
+
+- The explorer is easier to use (M14). It was reviewed against Nielsen's heuristics and the impeccable
+  design rubric (24/40 before, 34/40 after). One filter bar now serves every view, and the status
+  definitions are always visible. Rows say what is wrong in words. Defects come before
+  counterexamples. A check with no faults links to the theorem that proves it. Navigation scrolls
+  to what you opened, the file tree shows defects and sorts by them, and on phones the tree folds away.
+  Columns that would repeat one value are stated once. The page's design notes are in
+  `explorer/DESIGN.md`.
+
 ## 1.1.0: 2026-12-10
 
 - The [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) (M13) searches and filters every fault
