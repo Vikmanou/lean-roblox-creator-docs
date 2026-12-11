@@ -6,8 +6,8 @@
 
 const STATUS = {
   defect: { label: 'defect', plural: 'defects', title: 'Defect', what: 'breaks a rule the docs state or their format requires' },
-  byDesign: { label: 'by design', plural: 'by design', title: 'By design', what: 'a justified exception' },
-  counterexample: { label: 'counterexample', plural: 'counterexamples', title: 'Counterexample', what: 'refutes a property the docs never promised; not an error' },
+  byDesign: { label: 'by design', plural: 'by design', title: 'By design', what: 'breaks a rule on purpose, with a written reason' },
+  counterexample: { label: 'counterexample', plural: 'counterexamples', title: 'Counterexample', what: 'disproves a guess this project tested; not necessarily an error' },
 };
 const ORDER = Object.keys(STATUS);
 const PAGE_SIZE = 200;
@@ -124,7 +124,44 @@ function counts(rows) {
 const countText = c => ORDER.filter(s => c[s]).map(s => `${n(c[s])} ${c[s] === 1 ? STATUS[s].label : STATUS[s].plural}`).join(', ') || 'no faults';
 const worst = rows => Math.min(...rows.map(r => ORDER.indexOf(r.status)));
 const shortThm = name => name.replace(/^Results\./, '');
-const ruleOf = r => CHECK[r.code].kinds.find(k => k.kind === r.kind).rule;
+
+// ---- A fault in words (spec/explain.json, M15): its name, what was found, what was expected, the fix.
+// A key as a reader writes it: `class:Players.Kick` → `Players.Kick`, `enum:Material` → `Enum.Material`.
+const plain = v => String(v).replace(/^enum:/, 'Enum.').replace(/^(class|datatype|global|library|subject|relation):/, '')
+  .replace(/^content\/en-us\//, '');
+const EX = kind => D.explain[kind];
+const nameOf = kind => EX(kind).name;
+// The template's own `code spans` are split first, so a value is always text, backticks and all.
+function fill(t, r) {
+  const i = (r.target || '').indexOf(', ');
+  const v = { entity: r.entity, target: r.target, t1: i > 0 ? r.target.slice(0, i) : '', t2: i > 0 ? r.target.slice(i + 2) : '' };
+  const sub = s => s.replace(/\$(entity|target|t1|t2)/g, (_, k) => plain(v[k] ?? ''));
+  return t.split(/`([^`]+)`/).map((part, j) => j % 2 ? h('code', sub(part)) : sub(part));
+}
+// A row value no template of its kind shows, so the reader still sees it (e.g. the key of an example).
+const unshown = (r, key) => r[key] && !(key === 'entity' ? /\$entity/ : /\$(target|t1|t2)/).test(JSON.stringify(EX(r.kind)));
+function foundOf(r) {
+  const f = EX(r.kind).found;
+  return fill(typeof f === 'string' ? f : f[r.target] ?? f['*'], r);
+}
+// Expected and fix name the row's own values for a few kinds: then each row says them.
+const perRow = kind => /\$(entity|target|t1|t2)/.test(EX(kind).expected + EX(kind).fix);
+const allowLink = () => h('a', { href: repoUrl('CreatorDocs/Allow.lean') }, 'Allow.lean');
+const fixText = (kind, rows) => rows.length && rows.every(r => r.status === 'byDesign')
+  ? ['Nothing: each is an intended exception, with its reason, in ', allowLink(), '.']
+  : [rich(EX(kind).fix), rows.some(r => r.status === 'byDesign') ? [' Rows marked by design are intended exceptions (', allowLink(), ').'] : null];
+// A counterexample disproves a guess, not a rule: its fix applies only if it turns out to be a mistake.
+const fixLabel = rows => rows.length && rows.every(r => r.status === 'counterexample') ? 'If it’s a mistake' : 'How to fix';
+// What every row of a kind is held to, said once above its rows.
+//   rule: the rule as the check states it (on a check's page, for readers of the Lean).
+function expectBlock(kind, rows, rule = null) {
+  const dl = h('dl.expect');
+  const exempt = rows.length && rows.every(r => r.status === 'byDesign');
+  if (!perRow(kind)) dl.append(h('div', h('dt', 'Expected'), h('dd', rich(EX(kind).expected))));
+  if (!perRow(kind) || exempt) dl.append(h('div', h('dt', fixLabel(rows)), h('dd', fixText(kind, rows))));
+  if (rule) dl.append(h('div.rule', h('dt', 'Rule as checked'), h('dd', rich(rule))));
+  return dl.children.length ? dl : null;
+}
 
 // ---- A table of rows. Columns that would repeat one value for every row are left out; the
 // caller states that value once above the table.
@@ -134,26 +171,31 @@ const ruleOf = r => CHECK[r.code].kinds.find(k => k.kind === r.kind).rule;
 function rowsTable(rows, { file = true, compact = false, proof = true } = {}) {
   const shown = rows.slice(0, state.limit);
   const one = key => new Set(rows.map(r => r[key])).size === 1;
-  const cols = {
-    check: !(compact && one('code')), problem: !(compact && one('kind')), file,
-    entity: shown.some(r => r.entity), target: shown.some(r => r.target),
-    status: !one('status'), proof: proof && !(compact && one('theorem')),
-  };
+  // compact: the block above names the kind and says what is expected, unless that is per row.
+  const stated = compact && one('kind');
+  const cols = { check: !(compact && one('code')), file, status: !one('status'), proof: proof && !(compact && one('theorem')) };
   const td = (label, ...kids) => h('td', { 'data-label': label }, ...kids);
   const th = label => h('th', { scope: 'col' }, label);
-  const head = h('tr', cols.check && th('Check'), cols.problem && th('Problem'), cols.file && th('File'), th('Line'),
-    cols.entity && th('Entity'), cols.target && th('Points at'), cols.status && th('Status'), cols.proof && th('Proof'));
+  const head = h('tr', cols.check && th('Check'), cols.file && th('File'), th('Line'), th('What’s wrong'),
+    cols.status && th('Status'), cols.proof && th('Proof'));
   const body = h('tbody');
   for (const r of shown) {
+    const e = EX(r.kind);
+    const what = [
+      stated ? null : h('strong.kname', nameOf(r.kind) + '. '),
+      h('span.found', foundOf(r)),
+      !stated || perRow(r.kind) ? h('span.exp', h('span.lbl', 'Expected: '), fill(e.expected, r)) : null,
+      (!stated || perRow(r.kind)) && r.status !== 'byDesign' ? h('span.exp', h('span.lbl', r.status === 'counterexample' ? 'If it’s a mistake: ' : 'Fix: '), fill(e.fix, r)) : null,
+      unshown(r, 'entity') ? h('span.exp', h('span.lbl', 'Entity: '), h('code', plain(r.entity))) : null,
+      unshown(r, 'target') ? h('span.exp', h('span.lbl', 'Key: '), h('code', breakable(plain(r.target)))) : null,
+    ];
     body.append(h('tr',
       cols.check && td('Check', h('button.linkish', { type: 'button', title: CHECK[r.code].question.replace(/`/g, ''), onclick: () => go({ view: 'checks', check: r.code }) }, r.code)),
-      cols.problem && td('Problem', h('span', { title: ruleOf(r).replace(/`/g, '') }, words(r.kind))),
       cols.file && td('File', r.page
         ? h('button.linkish.mono.path', { type: 'button', onclick: () => go({ view: 'pages', file: r.page }) }, breakable(r.page))
         : h('span', { title: 'A finding about a Lean model, not a line of the documentation' }, 'rule model')),
       td('Line', r.file ? h('a', { href: sourceUrl(r.file, r.line), title: 'Open this line in the pinned source on GitHub' }, r.line ?? 'whole file') : 'none'),
-      cols.entity && td('Entity', r.entity ? h('span.mono', r.entity) : ''),
-      cols.target && td('Points at', r.target ? h('span.mono', breakable(r.target)) : ''),
+      td('What’s wrong', h('div.what', what)),
       cols.status && td('Status', statusEl(r.status)),
       cols.proof && td('Proof', h('a', { href: repoUrl(r.thmAt), title: shortThm(r.theorem), 'aria-label': `Theorem ${shortThm(r.theorem)}` }, 'theorem'))));
   }
@@ -245,7 +287,7 @@ function pagesView(main) {
         .sort((a, b) => worst(cr.filter(r => r.kind === a)) - worst(cr.filter(r => r.kind === b)));
       for (const kind of kinds) {
         const kr = cr.filter(r => r.kind === kind);
-        detail.append(h('div.kind', h('p', h('strong', words(kind)), ': ', rich(ruleOf(kr[0]))), h('div.meta', kindMeta(kr))));
+        detail.append(h('div.kind', h('p.kh', h('strong', nameOf(kind)), h('span.kn', `${n(kr.length)}×`)), h('div.meta', kindMeta(kr)), expectBlock(kind, kr)));
         detail.append(...rowsTable(kr, { file: false, compact: true }));
       }
     }
@@ -263,36 +305,12 @@ function pagesView(main) {
   if (cur && tree.scrollHeight > tree.clientHeight) tree.scrollTop = cur.offsetTop - tree.clientHeight / 3;
 }
 
-// ---- Checks view: the family chart and the table of checks, or one check.
-function familyChart(rows) {
-  const per = D.families.map(f => ({ f, c: counts(rows.filter(r => CHECK[r.code].family === f.id)), on: !state.family || state.family === f.id }))
-    .map(x => ({ ...x, total: x.c.defect + x.c.byDesign + x.c.counterexample }));
-  const max = Math.max(1, ...per.map(x => x.total));
-  const tip = document.getElementById('tip');
-  const grid = h('div.chart', { role: 'group', 'aria-label': 'Faults by family' });
-  for (const { f, c, total, on } of per) {
-    const track = h('div.track' + (on ? '' : '.dim'), { role: 'img', 'aria-label': `${f.name}: ${countText(c)}` });
-    for (const s of ORDER) {
-      if (!c[s]) continue;
-      const seg = h('span.segm', { style: `width:${(100 * c[s] / max).toFixed(2)}%;background:var(--${s === 'byDesign' ? 'bydesign' : s === 'counterexample' ? 'counter' : 'defect'})` });
-      seg.addEventListener('pointerenter', () => { tip.textContent = `${f.name}: ${n(c[s])} ${c[s] === 1 ? STATUS[s].label : STATUS[s].plural}`; tip.hidden = false; });
-      seg.addEventListener('pointermove', e => { tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
-      seg.addEventListener('pointerleave', () => { tip.hidden = true; });
-      track.append(seg);
-    }
-    grid.append(h('span.label' + (state.family === f.id ? '.on' : ''), h('button', { type: 'button', 'data-focus': 'fam-' + f.id, 'aria-pressed': state.family === f.id ? 'true' : 'false', title: state.family === f.id ? 'Show all families' : `Show only ${f.name}`, onclick: () => go({ family: state.family === f.id ? '' : f.id, code: '' }, false) }, f.name)),
-      track, h('span.total', total ? n(total) : 'none'));
-  }
-  return grid;
-}
+// ---- Checks view: the table of checks, or one check.
 function checksView(main) {
   const rows = visible();
   if (state.check) { checkDetail(main, CHECK[state.check], rows); return; }
   const listed = D.checks.filter(c => (!state.family || c.family === state.family) && (!state.code || c.code === state.code)).length;
   main.append(h('p.count', `${listed} ${listed === 1 ? 'check' : 'checks'}. Choose one to see what it asks, how it is proved and every fault it finds.`));
-  // The chart applies the search and the statuses, not the family or check: it is how they are chosen.
-  const q = state.q.trim().toLowerCase();
-  main.append(familyChart(ROWS.filter(r => state.show.has(r.status) && (!q || r.hay.includes(q)))));
   const body = h('tbody');
   for (const f of D.families) {
     const cs = D.checks.filter(c => c.family === f.id && (!state.family || state.family === f.id) && (!state.code || state.code === c.code));
@@ -331,7 +349,8 @@ function checkDetail(main, c, rows) {
       ? h('span', `${n(k.faults)} readings, listed in `, h('a', { href: repoUrl('report/readings.csv') }, 'report/readings.csv'))
       : kr.length ? null : h('span', k.faults ? 'Hidden by the current search or filters.' : 'No faults: the theorem proves the list is empty.');
     sec.append(h('div.kind',
-      h('p', h('strong', words(k.kind)), k.conjecture && !/conjecture/.test(k.rule) ? ' (conjecture)' : '', ': ', rich(k.rule)),
+      h('p.kh', h('strong', nameOf(k.kind)), k.conjecture ? h('span.kn', 'a guess, tested') : null),
+      k.reading ? null : expectBlock(k.kind, kr, k.rule),
       h('div.meta',
         kr.length ? kindMeta(kr, { proof: false }) : null,
         result,
@@ -367,7 +386,7 @@ function filterbar() {
       if (input.checked) state.show.add(s); else state.show.delete(s);
       go({}, false);
     });
-    chips.append(h('label.chip', { for: `show-${s}` }, input, mark(s), STATUS[s].plural, h('span.n', { id: `n-${s}` })));
+    chips.append(h('label.chip', { for: `show-${s}`, title: `${STATUS[s].title}: ${STATUS[s].what}` }, input, mark(s), STATUS[s].plural, h('span.n', { id: `n-${s}` })));
   }
   const family = h('select', { id: 'f-family', 'aria-label': 'Family', onchange: e => go({ family: e.target.value, code: '' }, false) },
     h('option', { value: '' }, 'All families'), D.families.map(f => h('option', { value: f.id }, f.name)));
@@ -399,10 +418,72 @@ function syncFilters() {
   reset.style.visibility = filtersChanged() ? 'visible' : 'hidden';
   reset.disabled = !filtersChanged();
 }
-function legend() {
-  document.getElementById('legend').replaceChildren(...ORDER.map(s =>
-    h('div', h('dt', mark(s), STATUS[s].title + ':'), h('dd', STATUS[s].what))));
+// ---- At a glance: the whole picture before the search. Built once; it does not follow the filters
+// (it is how a reader picks them). Each number and list item opens the matching view below.
+function jump(changes) {
+  go({ q: '', show: new Set(ORDER), family: '', code: '', file: null, check: null, ...changes });
+  document.getElementById('explore').scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
+const fill2 = s => `var(--${s === 'byDesign' ? 'bydesign' : s === 'counterexample' ? 'counter' : 'defect'})`;
+function overview() {
+  const all = counts(ROWS);
+  const files = new Set(ROWS.filter(r => r.page).map(r => r.page));
+  const kinds = D.checks.flatMap(c => c.kinds.filter(k => !k.reading));
+  const clean = kinds.filter(k => !k.faults).length;
+  document.getElementById('ov-sum').replaceChildren(
+    `${n(ROWS.length)} faults in ${n(files.size)} files, found by ${D.checks.length} checks. `,
+    `${n(clean)} of the ${kinds.length} kinds of problem they look for never occur.`);
+
+  // The ledger: each status, its count and what it means (the page's legend).
+  const cell = (key, num, label, what, onclick) => h('button.cell', { type: 'button', onclick, 'aria-label': `${n(num)} ${label}: ${what}. Show them.` },
+    h('span.big', key ? mark(key) : null, n(num)), h('span.lab', label), h('span.what', what));
+  document.getElementById('ledger').replaceChildren(
+    ...ORDER.map(s => cell(s, all[s], STATUS[s].plural, STATUS[s].what, () => jump({ view: 'rows', show: new Set([s]) }))),
+    cell(null, files.size, files.size === 1 ? 'file' : 'files', 'pages, reference files and specs with at least one fault', () => jump({ view: 'pages' })));
+
+  // Three short lists: where the faults are, the pages with most defects, the commonest problems.
+  const tip = document.getElementById('tip');
+  const bar = (parts, max, label) => {
+    const track = h('span.track', { role: 'img', 'aria-label': label });
+    for (const [s, v] of parts) {
+      if (!v) continue;
+      const seg = h('span.segm', { style: `width:${(100 * v / max).toFixed(2)}%;background:${fill2(s)}` });
+      seg.addEventListener('pointerenter', () => { tip.textContent = `${n(v)} ${v === 1 ? STATUS[s].label : STATUS[s].plural}`; tip.hidden = false; });
+      seg.addEventListener('pointermove', e => { tip.style.left = Math.min(e.clientX + 12, innerWidth - 220) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+      seg.addEventListener('pointerleave', () => { tip.hidden = true; });
+      track.append(seg);
+    }
+    return track;
+  };
+  const list = (title, note, items) => h('section.ov-list', { 'aria-label': title },
+    h('h3', title), h('p.note', note), h('ol', items));
+  const item = (label, parts, max, total, onclick, mono = false) => h('li', h('button.ov-item', { type: 'button', onclick },
+    h('span.ov-label' + (mono ? '.mono' : ''), mono ? breakable(label) : label), h('span.ov-n', n(total)), bar(parts, max, `${label}: ${countText(Object.fromEntries(parts))}`)));
+
+  const fams = D.families.map(f => ({ f, c: counts(ROWS.filter(r => CHECK[r.code].family === f.id)) }))
+    .map(x => ({ ...x, total: x.c.defect + x.c.byDesign + x.c.counterexample }));
+  const fmax = Math.max(1, ...fams.map(x => x.total));
+  const byArea = list('Where they are', 'All faults by part of the docs.',
+    fams.map(({ f, c, total }) => item(f.name, ORDER.map(s => [s, c[s]]), fmax, total, () => jump({ view: 'checks', family: f.id }))));
+
+  const perFile = new Map();
+  for (const r of ROWS) if (r.page && r.status === 'defect') perFile.set(r.page, (perFile.get(r.page) || 0) + 1);
+  const top = [...perFile].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 7);
+  const pmax = Math.max(1, ...top.map(t => t[1]));
+  const byPage = list('Files with the most defects', 'Defects only; open a file to see each one.',
+    top.map(([page, k]) => item(page, [['defect', k]], pmax, k, () => jump({ view: 'pages', file: page }), true)));
+
+  const perKind = new Map();
+  for (const r of ROWS) if (r.status === 'defect') perKind.set(r.kind, { code: r.code, k: (perKind.get(r.kind)?.k || 0) + 1 });
+  const common = [...perKind].sort((a, b) => b[1].k - a[1].k).slice(0, 7);
+  const kmax = Math.max(1, ...common.map(c => c[1].k));
+  const byKind = list('Most common problems', 'Defects by kind of problem.',
+    common.map(([kind, { code, k }]) => item(nameOf(kind), [['defect', k]], kmax, k, () => jump({ view: 'checks', check: code }))));
+
+  document.getElementById('ov-grid').replaceChildren(byArea, byPage, byKind);
+}
+// When the address opens a file, a check or a search, start at the findings rather than the overview.
+const deepLinked = () => !!(state.file || state.check || state.q || state.view !== 'pages' || filtersChanged());
 function tabs() {
   for (const t of document.querySelectorAll('[role="tab"]')) {
     const on = t.dataset.view === state.view;
@@ -458,7 +539,7 @@ async function start() {
     const page = file ? pageOf(file) : null;
     const shown = target ? target.replace(/^content\/en-us\//, '') : target;
     return { code, kind, file, line, entity, target: shown, status: D.statuses[st], theorem, thmAt, page,
-      hay: [page, entity, target, kind, words(kind), code, theorem].filter(Boolean).join(' ').toLowerCase() };
+      hay: [page, entity, target, kind, words(kind), D.explain[kind].name, code, theorem].filter(Boolean).join(' ').toLowerCase() };
   });
   // Check order, then status, then file and line (numerically).
   const codeAt = Object.fromEntries(D.checks.map((c, i) => [c.code, i]));
@@ -474,8 +555,9 @@ async function start() {
     h('a', { href: repoUrl('report/faults.csv') }, 'All rows as CSV'), '.');
   readURL();
   filterbar();
-  legend();
+  overview();
   render();
+  if (deepLinked()) document.getElementById('explore').scrollIntoView({ block: 'start' });
 
   let timer = null;
   document.getElementById('q').addEventListener('input', e => {

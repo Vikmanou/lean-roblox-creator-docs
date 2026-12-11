@@ -7,6 +7,12 @@ wrong.
 
 ## Unreleased
 
+- The explorer explains every fault (M15). Each row says what was found, what was expected and how
+  to fix it, in words built from the row itself (`spec/explain.json`: a plain name and three
+  sentences for each of the 77 kinds of problem; the build fails if one is missing or names a value
+  a row leaves empty). The page now opens with a summary: the count of each status and what it
+  means, faults by part of the docs, the files with the most defects and the most common problems.
+  Each number and list item opens the matching findings below.
 - The explorer is easier to use (M14). It was reviewed against Nielsen's heuristics and the impeccable
   design rubric (24/40 before, 34/40 after). One filter bar now serves every view, and the status
   definitions are always visible. Rows say what is wrong in words. Defects come before

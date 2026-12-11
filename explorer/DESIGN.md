@@ -84,7 +84,7 @@ theorem names. A fixed rem scale with a ratio of about 1.2; no fluid type.
 
 ## Layout
 
-A single column up to 76rem. Pages view: the file tree (15–21rem) beside the selected file; below
+A single column up to 76rem: the overview first, then "Every finding" (search, filters, tabs, view); a link that opens a file, check or search starts at the findings. Pages view: the file tree (15–21rem) beside the selected file; below
 52rem the tree folds into a "Browse files" disclosure that closes once a file is chosen. Below 40rem
 table rows become labeled stacks. Spacing comes from the s1–s7 scale: tight inside groups, wider
 between them, more space above a heading than below it.
@@ -100,14 +100,21 @@ Pills (999px) for controls (chips, selects, buttons); 8px for panels and tables;
 
 ## Components
 
-- **Search field:** large, full width, first on the page.
+- **At a glance (M15):** a summary line, then the ledger (one bordered strip of four cells: each
+  status with its count and meaning, which is the page's legend, and the files count), then three
+  short ranked lists (by family, files by defects, problems by defects) with thin bars. One surface
+  with rules, never a card grid. Every cell and item is a button that opens the view below. It shows
+  the whole data and does not follow the filters.
+- **Search field:** large, full width, first in "Every finding".
 - **Filter bar:** status chips with counts, family and check selects, and "Clear search and
   filters" only when something is set. One bar filters every view.
-- **Legend:** the three statuses and what each means, always visible under the filters.
+- **Status chips:** their meaning is in each chip's title and in the ledger above.
 - **File tree:** folders with an SVG chevron, a count per node (defects first: "◆ 11 of 18"), sort
   A–Z or by defects; the selected file is filled with the accent and scrolled into view.
-- **Kind block:** the kind in words and its rule, then what all its rows share (status, proof),
-  then the table.
+- **Kind block:** the kind's plain name (`spec/explain.json`), what all its rows share (status,
+  proof), then Expected and How to fix once for every row; a check's page adds the rule as checked.
+- **What's wrong cell:** the sentence of what was found. Where the block above does not name the
+  kind (all rows, search results), the cell starts with the kind's name and adds Expected and Fix.
 - **Rows table:** columns that repeat one value are left out when the block above states it.
 
 ## Do's and Don'ts

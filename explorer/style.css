@@ -62,7 +62,7 @@ h1 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; margin: 0; }
 .theme[aria-pressed="true"] .sun { display: block; }
 .theme[aria-pressed="true"] .moon { display: none; }
 
-/* Finder: the search, the filters for every view, and what the statuses mean. */
+/* Finder: the search and the filters for every view. */
 .finder-label { display: block; font-weight: 600; margin-bottom: var(--s2); }
 #q {
   width: 100%; font: inherit; font-size: 1.125rem; padding: var(--s3) var(--s4); color: var(--ink);
@@ -89,10 +89,6 @@ select:hover { border-color: var(--ink-2); }
 #f-code { max-width: min(26rem, 100%); }
 .reset { all: unset; cursor: pointer; color: var(--accent); font-size: 0.875rem; text-decoration: underline; text-underline-offset: 2px; padding: 0 var(--s1); }
 .reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); margin: var(--s3) 0 0; color: var(--ink-2); font-size: 0.875rem; }
-.legend div { display: flex; gap: var(--s1); align-items: baseline; }
-.legend dt { color: var(--ink); font-weight: 600; display: inline-flex; align-items: center; gap: 0.35rem; }
-.legend dd { margin: 0; }
 
 /* Status marks: shape, color and a word. */
 .mark { display: inline-block; width: 0.625rem; height: 0.625rem; flex: none; }
@@ -172,14 +168,7 @@ td .mono { display: inline-block; max-width: 34rem; }
 .more { margin-top: var(--s3); background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: var(--s2) var(--s4); cursor: pointer; }
 .more:hover { border-color: var(--ink-2); }
 
-/* Checks: the family chart, then one table of checks. */
-.chart { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: var(--s2) var(--s3); align-items: center; max-width: 48rem; margin: 0 0 var(--s6); }
-.chart .label button { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: 0.9375rem; }
-.chart .label button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chart .track { display: flex; gap: 2px; height: 12px; }
-.chart .segm { height: 100%; min-width: 2px; }
-.chart .segm:last-child { border-radius: 0 4px 4px 0; }
-.chart .total { color: var(--ink-2); font-size: 0.875rem; text-align: right; }
+/* Checks: one table of checks. */
 .checks th.fam { background: var(--paper); color: var(--ink); font-size: 0.875rem; padding-top: var(--s4); }
 .checks td.q { width: 100%; }
 .checks .open { all: unset; cursor: pointer; display: block; }
@@ -211,9 +200,7 @@ td .mono { display: inline-block; max-width: 34rem; }
   .rowtable td::before { content: attr(data-label); color: var(--ink-2); font-size: 0.8125rem; padding-top: 0.1rem; }
   .rowtable tbody tr:hover td { background: none; }
   td .mono { max-width: none; }
-  .chart { grid-template-columns: minmax(0, 1fr) max-content; }
-  .chart .label { grid-column: 1 / -1; margin-bottom: calc(-1 * var(--s1)); }
-}
+    }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .mark, .segm { forced-color-adjust: none; border: 1px solid CanvasText; } }
 
@@ -228,23 +215,88 @@ td .mono { display: inline-block; max-width: 34rem; }
 .chip:has(input:not(:checked)) { border-style: dashed; }
 .chip:has(input:not(:checked)) .mark { opacity: 1; background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-2); }
 .chip:has(input:not(:checked)) .mark.defect { box-shadow: none; background: var(--ink-2); opacity: 0.4; }
-/* Chart: the chosen family stands out, the others recede. */
-.chart .track.dim { opacity: 0.3; }
-.chart .label.on button { font-weight: 700; text-decoration: none; color: var(--ink); }
 .checks .tally { display: inline-flex; gap: var(--s3); }
 @media (max-width: 40rem) {
   .selects { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .selects select { width: 100%; }
   .reset { margin-left: 0; }
-  .legend { gap: 0 var(--s4); }
-}
+  }
 @media (max-width: 40rem) {
   .reset:disabled { display: none; }
-  .legend { display: block; }
-  .legend div { display: block; margin-bottom: var(--s1); }
-  .legend dt, .legend dd { display: inline; }
-  .legend dd { margin-left: 0.3rem; }
-  .legend dt .mark { margin-right: 0.35rem; vertical-align: 0.05em; }
-}
+          }
 .treehead .key { margin: 0.1rem 0 0; font-size: 0.75rem; color: var(--ink-2); display: inline-flex; align-items: center; gap: 0.3rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* At a glance (M15): a summary line, the status ledger (the page's legend), then three short lists.
+   One surface with rules between parts: no card grid. Every number and item opens the view below. */
+.ov-title, .ex-title { font-size: 1.125rem; margin: 0 0 var(--s2); letter-spacing: -0.005em; }
+.ov-sum { margin: 0 0 var(--s4); color: var(--ink-2); max-width: 75ch; }
+.ledger {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden;
+}
+.ledger .cell {
+  all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 0.1rem;
+  padding: var(--s4) var(--s4) var(--s3); border-left: 1px solid var(--rule); min-width: 0;
+}
+.ledger .cell:first-child { border-left: 0; }
+.ledger .cell:hover { background: var(--panel); }
+.ledger .cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ledger .big { font-size: 1.75rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: var(--s2); }
+.ledger .big .mark { width: 0.75rem; height: 0.75rem; }
+.ledger .lab { font-weight: 600; }
+.ledger .what { color: var(--ink-2); font-size: 0.875rem; line-height: 1.4; }
+.ledger .cell:hover .lab { text-decoration: underline; text-underline-offset: 2px; }
+
+.ov-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5);
+  margin-top: var(--s5); padding-bottom: var(--s5); border-bottom: 1px solid var(--rule);
+}
+.ov-list h3 { font-size: 1rem; margin: 0; }
+.ov-list .note { margin: 0 0 var(--s2); color: var(--ink-2); font-size: 0.8125rem; }
+.ov-list ol { list-style: none; margin: 0; padding: 0; }
+.ov-item {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 0.15rem var(--s3);
+  padding: 0.4rem var(--s2); margin: 0 calc(-1 * var(--s2)); border-radius: 6px;
+}
+.ov-item:hover { background: var(--hit); }
+.ov-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.ov-label { font-size: 0.9375rem; min-width: 0; }
+.ov-label.mono { font-size: 0.8125rem; overflow-wrap: normal; word-break: normal; }
+.ov-n { font-size: 0.875rem; color: var(--ink-2); text-align: right; }
+.ov-item .track { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; }
+.ov-item .segm { height: 100%; min-width: 2px; }
+.ov-item .segm:last-child { border-radius: 0 3px 3px 0; }
+
+.explore { padding-top: var(--s6); }
+.finder-label { font-weight: 600; }
+
+/* A row in words: the problem's name (when the block above does not give it), what was found, then
+   what was expected and the fix (when they differ per row). */
+td .what { max-width: 75ch; }
+.what .kname { font-weight: 600; }
+.what .exp { display: block; color: var(--ink-2); font-size: 0.875rem; margin-top: 0.15rem; }
+.what .lbl { font-weight: 600; color: var(--ink); }
+/* A kind's block: its name, then Expected and How to fix, said once for all its rows. */
+.kind .kh { display: flex; align-items: baseline; gap: var(--s2); }
+.kind .kh strong { font-size: 1rem; }
+.kind .kn { color: var(--ink-2); font-size: 0.875rem; }
+.expect { margin: var(--s2) 0 var(--s1); display: grid; gap: var(--s1); }
+.expect div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--s3); }
+.expect dt { font-weight: 600; font-size: 0.875rem; padding-top: 0.08rem; }
+.expect dd { margin: 0; }
+.expect .rule dt, .expect .rule dd { color: var(--ink-2); font-size: 0.875rem; }
+
+@media (max-width: 52rem) {
+  .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger .cell:nth-child(3) { border-left: 0; }
+  .ledger .cell:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .ov-grid { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+}
+@media (max-width: 40rem) {
+  .ledger .big { font-size: 1.5rem; }
+  .ledger .cell { padding: var(--s3); }
+  .expect div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (forced-colors: active) { .ledger .cell, .ov-item { border: 1px solid CanvasText; } }

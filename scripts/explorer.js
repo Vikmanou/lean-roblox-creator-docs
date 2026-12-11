@@ -65,6 +65,35 @@ const data = {
     r.theorem, `${r.thm.file}#L${r.thm.line}`]),
 };
 
+// What each kind's rows say in words (M15, D46): spec/explain.json, checked against the kinds and
+// against every row, so a template never names a value its row leaves empty.
+const explain = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'explain.json'), 'utf8')).kinds;
+const kinds = new Set(data.checks.flatMap(c => c.kinds.map(k => k.kind)));
+for (const k of kinds) {
+  const e = explain[k];
+  if (!e) throw new Error(`explorer: spec/explain.json has no entry for kind ${k}`);
+  const found = typeof e.found === 'string' ? { '*': e.found } : e.found;
+  if (!found || typeof found['*'] !== 'string' || ![e.name, e.expected, e.fix, ...Object.values(found)].every(t => typeof t === 'string' && t.trim())) {
+    throw new Error(`explorer: spec/explain.json entry ${k} needs name, found ('*' when keyed), expected and fix`);
+  }
+}
+for (const k of Object.keys(explain)) if (!kinds.has(k)) throw new Error(`explorer: spec/explain.json entry ${k} is no kind`);
+const names = Object.values(explain).map(e => e.name);
+const twice = names.filter((x, i) => names.indexOf(x) !== i);
+if (twice.length) throw new Error(`explorer: spec/explain.json names used twice: ${twice.join(', ')}`);
+for (const r of all) {
+  const e = explain[r.kind];
+  const found = typeof e.found === 'string' ? e.found : e.found[r.target] ?? e.found['*'];
+  const split = (r.target || '').indexOf(', ');
+  const have = { entity: !!r.entity, target: !!r.target, t1: split > 0, t2: split > 0 };
+  for (const t of [found, e.expected, e.fix]) {
+    for (const [, name] of t.matchAll(/\$(entity|target|t1|t2)/g)) {
+      if (!have[name]) throw new Error(`explorer: spec/explain.json ${r.kind} uses $${name}, empty for the row at ${r.file}:${r.line} (${r.entity ?? ''} / ${r.target ?? ''})`);
+    }
+  }
+}
+data.explain = Object.fromEntries([...kinds].map(k => [k, explain[k]]));
+
 if (data.rows.length !== summary.totalFaults) throw new Error(`explorer: ${data.rows.length} rows != totalFaults ${summary.totalFaults}`);
 for (const s of STATUSES) {
   const k = data.rows.filter(r => STATUSES[r[6]] === s).length;
