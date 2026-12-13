@@ -1,7 +1,7 @@
-// The findings explorer (MILESTONE.md M13, M14). Reads data.json, built by scripts/explorer.js from
-// report/, and renders three views: Pages (folder tree and one file), Checks (all checks, or one)
-// and All rows. Search and filters apply to every view; the state lives in the URL query, so every
-// view can be linked. All text from the data goes in as text nodes.
+// The findings explorer. Reads data.json, built by scripts/explorer.js from report/, and renders
+// three views: Pages (folder tree and one file), Checks (all checks, or one) and All rows. Search
+// and filters apply to every view; the state lives in the URL query, so every view can be linked.
+// All text from the data goes in as text nodes.
 'use strict';
 
 const STATUS = {
@@ -10,6 +10,8 @@ const STATUS = {
   counterexample: { label: 'counterexample', plural: 'counterexamples', title: 'Counterexample', what: 'disproves a guess this project tested; not necessarily an error' },
 };
 const ORDER = Object.keys(STATUS);
+const ROW_SORTS = ['default', 'file', 'check', 'line'];
+const MODEL_KEY = 'rule-models';
 const PAGE_SIZE = 200;
 const n = x => x.toLocaleString('en-US');
 // Kept in a variable: an unreferenced MediaQueryList can be collected along with its listener.
@@ -47,7 +49,7 @@ const breakable = p => p.split('/').flatMap((part, i, a) => i < a.length - 1 ? [
 const statusEl = s => h('span.status', mark(s), STATUS[s].label);
 // A rule's text, with its `code spans` set as code.
 const rich = s => s.split(/`([^`]+)`/).map((part, i) => i % 2 ? h('code', part) : part);
-// A kind's name in words: `prevNextNotMutual` → "Prev/next not mutual".
+// Expands camelCase kind names into searchable tokens for row.hay (e.g. fmKeyUnknown → "front-matter key unknown").
 const WORDS = { fm: 'front-matter', op: 'operation', id: 'ID', ref: 'reference', refs: 'references', nav: 'navigation' };
 function words(kind) {
   const w = kind.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(' ');
@@ -56,14 +58,17 @@ function words(kind) {
     if (w[i] === 'prev' && w[i + 1] === 'next') { out.push('prev/next'); i++; continue; }
     out.push(WORDS[w[i]] ?? w[i]);
   }
-  const s = out.join(' ');
-  return s[0].toUpperCase() + s.slice(1);
+  return out.join(' ');
 }
 
 let D = null;          // data.json
 let ROWS = [];         // rows as objects
 const CHECK = {};      // code → check
-const state = { view: 'pages', q: '', show: new Set(ORDER), family: '', code: '', file: null, check: null, sort: 'az', limit: PAGE_SIZE };
+let CODE_AT = {};      // code → index in D.checks
+const state = {
+  view: 'pages', q: '', show: new Set(ORDER), family: '', code: '',
+  file: null, check: null, kind: null, sort: 'az', rowSort: 'default', limit: PAGE_SIZE,
+};
 
 // ---- URL state
 function readURL() {
@@ -71,49 +76,73 @@ function readURL() {
   state.view = ['pages', 'checks', 'rows'].includes(p.get('view')) ? p.get('view') : 'pages';
   state.q = p.get('q') || '';
   const s = p.get('show');
-  state.show = new Set(s ? s.split(',').filter(x => STATUS[x]) : ORDER);
+  if (s === 'none') {
+    state.show = new Set();
+  } else {
+    const parsed = s ? s.split(',').filter(x => STATUS[x]) : [];
+    state.show = new Set(parsed.length ? parsed : ORDER);
+  }
   state.family = D.families.some(f => f.id === p.get('family')) ? p.get('family') : '';
   state.code = CHECK[p.get('code')] && (!state.family || CHECK[p.get('code')].family === state.family) ? p.get('code') : '';
   state.file = p.get('file');
   state.check = CHECK[p.get('check')] ? p.get('check') : null;
+  const k = p.get('kind');
+  state.kind = state.check && CHECK[state.check].kinds.some(x => x.kind === k) ? k : null;
   state.sort = p.get('sort') === 'defects' ? 'defects' : 'az';
+  state.rowSort = ROW_SORTS.includes(p.get('rsort')) ? p.get('rsort') : 'default';
   state.limit = PAGE_SIZE;
 }
 function writeURL(push) {
   const p = new URLSearchParams();
   if (state.view !== 'pages') p.set('view', state.view);
   if (state.q) p.set('q', state.q);
-  if (state.show.size !== ORDER.length) p.set('show', [...state.show].join(','));
+  if (state.show.size !== ORDER.length) p.set('show', state.show.size ? [...state.show].join(',') : 'none');
   if (state.family) p.set('family', state.family);
   if (state.code) p.set('code', state.code);
   if (state.view === 'pages' && state.file) p.set('file', state.file);
   if (state.view === 'pages' && state.sort !== 'az') p.set('sort', state.sort);
   if (state.view === 'checks' && state.check) p.set('check', state.check);
+  if (state.view === 'checks' && state.check && state.kind) p.set('kind', state.kind);
+  if (state.view === 'rows' && state.rowSort !== 'default') p.set('rsort', state.rowSort);
   history[push ? 'pushState' : 'replaceState'](null, '', location.pathname + (p.toString() ? '?' + p : ''));
 }
-// Change the state and redraw. A navigation (push) brings the top of the view into sight.
+// Change the state and redraw. A navigation (push) brings the target section or top of the view into sight.
 function go(changes, push = true) {
   const key = document.activeElement?.dataset?.focus;
+  if (('check' in changes || ('view' in changes && changes.view !== 'checks')) && !('kind' in changes)) {
+    changes = { ...changes, kind: null };
+  }
   Object.assign(state, changes, { limit: PAGE_SIZE });
   writeURL(push);
   render();
   if (!push && key) document.querySelector(`[data-focus="${key}"]`)?.focus({ preventScroll: true });
   if (push) {
+    const behavior = reduceMotion() ? 'auto' : 'smooth';
+    if (state.view === 'checks' && state.check && state.kind) {
+      const target = document.getElementById('kind-' + state.kind);
+      if (target) {
+        target.scrollIntoView({ block: 'start', behavior });
+        target.focus({ preventScroll: true });
+        return;
+      }
+    }
     const main = document.getElementById('main');
-    if (main.getBoundingClientRect().top < 0) main.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    if (main.getBoundingClientRect().top < 0) main.scrollIntoView({ block: 'start', behavior });
     main.focus({ preventScroll: true });
   }
 }
 const filtersChanged = () => !!(state.q || state.show.size !== ORDER.length || state.family || state.code);
 
-// ---- Data
+// ---- Data & search
 const pageOf = file => file.replace(/^content\/en-us\//, '').replace(/^content\//, '');
 const sourceUrl = (file, line) => `https://github.com/Roblox/creator-docs/blob/${D.creatorDocsCommit}/${file}` +
   (line ? (file.endsWith('.md') ? '?plain=1' : '') + '#L' + line : '');
 const repoUrl = at => `${D.repo}/blob/${D.sha}/${at}`;
+const tokensOf = q => q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+const matches = (r, tokens) => !tokens.length || tokens.every(t => r.hay.includes(t));
 function visible(rows = ROWS) {
-  const q = state.q.trim().toLowerCase();
-  return rows.filter(r => state.show.has(r.status) && (!q || r.hay.includes(q)) &&
+  const tokens = tokensOf(state.q);
+  return rows.filter(r => state.show.has(r.status) && matches(r, tokens) &&
     (!state.family || CHECK[r.code].family === state.family) && (!state.code || r.code === state.code));
 }
 function counts(rows) {
@@ -125,25 +154,32 @@ const countText = c => ORDER.filter(s => c[s]).map(s => `${n(c[s])} ${c[s] === 1
 const worst = rows => Math.min(...rows.map(r => ORDER.indexOf(r.status)));
 const shortThm = name => name.replace(/^Results\./, '');
 
-// ---- A fault in words (spec/explain.json, M15): its name, what was found, what was expected, the fix.
+// ---- A fault in words (spec/explain.json): its name, what was found, what was expected, the fix.
 // A key as a reader writes it: `class:Players.Kick` → `Players.Kick`, `enum:Material` → `Enum.Material`.
 const plain = v => String(v).replace(/^enum:/, 'Enum.').replace(/^(class|datatype|global|library|subject|relation):/, '')
   .replace(/^content\/en-us\//, '');
 const EX = kind => D.explain[kind];
 const nameOf = kind => EX(kind).name;
-// The template's own `code spans` are split first, so a value is always text, backticks and all.
-function fill(t, r) {
+function fillVars(t, r) {
   const i = (r.target || '').indexOf(', ');
   const v = { entity: r.entity, target: r.target, t1: i > 0 ? r.target.slice(0, i) : '', t2: i > 0 ? r.target.slice(i + 2) : '' };
-  const sub = s => s.replace(/\$(entity|target|t1|t2)/g, (_, k) => plain(v[k] ?? ''));
+  return s => s.replace(/\$(entity|target|t1|t2)/g, (_, k) => plain(v[k] ?? ''));
+}
+// The template's own `code spans` are split first, so a value is always text, backticks and all.
+function fill(t, r) {
+  const sub = fillVars(t, r);
   return t.split(/`([^`]+)`/).map((part, j) => j % 2 ? h('code', sub(part)) : sub(part));
+}
+function fillText(t, r) {
+  return fillVars(t, r)(t).replace(/`/g, '');
 }
 // A row value no template of its kind shows, so the reader still sees it (e.g. the key of an example).
 const unshown = (r, key) => r[key] && !(key === 'entity' ? /\$entity/ : /\$(target|t1|t2)/).test(JSON.stringify(EX(r.kind)));
-function foundOf(r) {
+function foundTemplate(r) {
   const f = EX(r.kind).found;
-  return fill(typeof f === 'string' ? f : f[r.target] ?? f['*'], r);
+  return typeof f === 'string' ? f : f[r.target] ?? f['*'];
 }
+const foundOf = r => fill(foundTemplate(r), r);
 // Expected and fix name the row's own values for a few kinds: then each row says them.
 const perRow = kind => /\$(entity|target|t1|t2)/.test(EX(kind).expected + EX(kind).fix);
 const allowLink = () => h('a', { href: repoUrl('CreatorDocs/Allow.lean') }, 'Allow.lean');
@@ -161,6 +197,36 @@ function expectBlock(kind, rows, rule = null) {
   if (!perRow(kind) || exempt) dl.append(h('div', h('dt', fixLabel(rows)), h('dd', fixText(kind, rows))));
   if (rule) dl.append(h('div.rule', h('dt', 'Rule as checked'), h('dd', rich(rule))));
   return dl.children.length ? dl : null;
+}
+function copyLinkBtn() {
+  let resetTimer = null;
+  const btn = h('button.copy-link', { type: 'button' }, 'Copy link');
+  btn.addEventListener('click', async () => {
+    const url = location.href;
+    let ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}
+    }
+    if (!ok) {
+      try {
+        const ta = h('textarea', { readonly: true, style: 'position:fixed;opacity:0' }, url);
+        document.body.append(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch (e) {}
+    }
+    if (ok) {
+      clearTimeout(resetTimer);
+      btn.textContent = 'Copied';
+      btn.dataset.copied = 'true';
+      document.getElementById('status').textContent = 'Link copied to clipboard.';
+      resetTimer = setTimeout(() => { btn.textContent = 'Copy link'; delete btn.dataset.copied; }, 1800);
+    } else {
+      document.getElementById('status').textContent = 'Could not copy link.';
+    }
+  });
+  return btn;
 }
 
 // ---- A table of rows. Columns that would repeat one value for every row are left out; the
@@ -193,7 +259,7 @@ function rowsTable(rows, { file = true, compact = false, proof = true } = {}) {
       cols.check && td('Check', h('button.linkish', { type: 'button', title: CHECK[r.code].question.replace(/`/g, ''), onclick: () => go({ view: 'checks', check: r.code }) }, r.code)),
       cols.file && td('File', r.page
         ? h('button.linkish.mono.path', { type: 'button', onclick: () => go({ view: 'pages', file: r.page }) }, breakable(r.page))
-        : h('span', { title: 'A finding about a Lean model, not a line of the documentation' }, 'rule model')),
+        : h('button.linkish', { type: 'button', title: 'A finding about a Lean model, not a line of the documentation', onclick: () => go({ view: 'pages', file: MODEL_KEY }) }, 'rule model')),
       td('Line', r.file ? h('a', { href: sourceUrl(r.file, r.line), title: 'Open this line in the pinned source on GitHub' }, r.line ?? 'whole file') : 'none'),
       td('What’s wrong', h('div.what', what)),
       cols.status && td('Status', statusEl(r.status)),
@@ -235,10 +301,12 @@ function buildTree(rows) {
   }
   return root;
 }
-// A node's count: its defects first when it has any ("◆ 11 of 18"), else its faults.
+// A node's count: "◆ 3" when all are defects, "◆ 1 of 3" when mixed, else total faults.
 function nodeNum(rows) {
   const c = counts(rows);
-  return h('span.num', { title: countText(c) }, c.defect ? [mark('defect'), `${n(c.defect)} / ${n(rows.length)}`] : n(rows.length));
+  if (!c.defect) return h('span.num', { title: countText(c) }, n(rows.length));
+  const label = c.defect === rows.length ? n(c.defect) : `${n(c.defect)} of ${n(rows.length)}`;
+  return h('span.num', { title: countText(c) }, mark('defect'), label);
 }
 function treeList(node, openAll, file) {
   const ul = h('ul');
@@ -261,25 +329,48 @@ function treeList(node, openAll, file) {
 function pagesView(main) {
   const rows = visible();
   const files = [...new Set(rows.filter(r => r.page).map(r => r.page))];
-  // One matching file: show it at once.
-  const file = state.file || (state.q.trim() && files.length === 1 ? files[0] : null);
-  main.append(h('p.count', `${n(files.length)} ${files.length === 1 ? 'file' : 'files'} with ${countText(counts(rows))}${state.q.trim() ? ` matching “${state.q.trim()}”` : ''}.`));
+  const modelRows = rows.filter(r => !r.page);
+  const totalNodes = files.length + (modelRows.length ? 1 : 0);
+  // One matching file (or only rule models): show it at once.
+  const file = state.file || (state.q.trim() && totalNodes === 1 ? (files.length === 1 ? files[0] : MODEL_KEY) : null);
+  let subject;
+  if (files.length && modelRows.length) subject = `${n(files.length)} ${files.length === 1 ? 'file' : 'files'} and rule models`;
+  else if (modelRows.length) subject = 'Rule models';
+  else subject = `${n(files.length)} ${files.length === 1 ? 'file' : 'files'}`;
+  main.append(h('p.count', `${subject} with ${countText(counts(rows))}${state.q.trim() ? ` matching “${state.q.trim()}”` : ''}.`));
 
   const sortBtn = (id, label) => h('button', { type: 'button', 'data-focus': 'sort-' + id, 'aria-pressed': state.sort === id ? 'true' : 'false', onclick: () => go({ sort: id }, false) }, label);
-  const tree = h('nav.tree', { 'aria-label': 'Files with faults' }, files.length ? treeList(buildTree(rows), !!state.q.trim() && files.length <= 60, file) : h('p', 'No file matches.'));
+  let treeBody;
+  if (files.length || modelRows.length) {
+    treeBody = files.length ? treeList(buildTree(rows), !!state.q.trim() && files.length <= 60, file) : h('ul');
+    if (modelRows.length) {
+      treeBody.append(h('li', { class: files.length ? 'tree-sep' : null }, h('button.file-btn.model-btn', {
+        type: 'button', 'aria-current': file === MODEL_KEY ? 'true' : null,
+        'aria-label': `Rule models: ${countText(counts(modelRows))}`,
+        onclick: () => go({ file: MODEL_KEY }),
+      }, h('span.node', h('span.name', 'Rule models'), nodeNum(modelRows)))));
+    }
+  } else {
+    treeBody = h('p', 'No file matches.');
+  }
+  const tree = h('nav.tree', { 'aria-label': 'Files with faults' }, treeBody);
   const browse = h('details.browse', { open: !narrow() || !file },
     h('summary', chevron(), state.q.trim() ? 'Browse matching files' : file ? 'Browse all files' : 'Browse files'),
-    h('div.treehead', h('div', h('h2', 'Files with faults'), h('p.key', mark('defect'), ' defects / all faults')), h('span.seg', { role: 'group', 'aria-label': 'Sort files' }, sortBtn('az', 'A–Z'), sortBtn('defects', 'Most defects'))),
+    h('div.treehead', h('div', h('h2', 'Files with faults'), h('p.key', mark('defect'), ' defects (of total when mixed)')), h('span.seg', { role: 'group', 'aria-label': 'Sort files' }, sortBtn('az', 'A–Z'), sortBtn('defects', 'Most defects'))),
     tree);
 
-  const detail = h('section.detail', { 'aria-label': file ? `Findings in ${file}` : 'Findings' });
+  const isModel = file === MODEL_KEY;
+  const detail = h('section.detail', { 'aria-label': file ? (isModel ? 'Rule model findings' : `Findings in ${file}`) : 'Findings' });
   if (file) {
-    const all = ROWS.filter(r => r.page === file);
-    const fr = rows.filter(r => r.page === file);
-    detail.append(h('h2.path', breakable(file)),
-      h('p.sub', all.length ? [countText(counts(all)), fr.length < all.length ? ` (${n(fr.length)} shown by the search and filters)` : '', '. ',
-        h('a', { href: sourceUrl(all[0].file) }, 'View the source on GitHub'), '.'] : 'This file has no faults.'));
-    if (all.length && !fr.length) detail.append(h('div.empty', h('p', 'The search or a filter hides every row of this file.')));
+    const all = ROWS.filter(r => isModel ? !r.page : r.page === file);
+    const fr = rows.filter(r => isModel ? !r.page : r.page === file);
+    detail.append(
+      h('div.detail-head', isModel ? h('h2', 'Rule models') : h('h2.path', breakable(file)), copyLinkBtn()),
+      h('p.sub', isModel
+        ? (all.length ? [countText(counts(all)), fr.length < all.length ? ` (${n(fr.length)} shown by the search and filters)` : '', '. Findings about Lean policy models rather than a single documentation file.'] : 'No rule-model findings.')
+        : (all.length ? [countText(counts(all)), fr.length < all.length ? ` (${n(fr.length)} shown by the search and filters)` : '', '. ',
+            h('a', { href: sourceUrl(all[0].file) }, 'View the source on GitHub'), '.'] : 'This file has no faults.')));
+    if (all.length && !fr.length) detail.append(h('div.empty', h('p', isModel ? 'The search or a filter hides every rule-model row.' : 'The search or a filter hides every row of this file.')));
     for (const c of D.checks.filter(x => fr.some(r => r.code === x.code))) {
       const cr = fr.filter(r => r.code === c.code);
       detail.append(h('h3', h('span.code', c.code), rich(c.question)));
@@ -297,7 +388,7 @@ function pagesView(main) {
   } else {
     detail.append(h('div.empty',
       h('p', 'Choose a file, or search for a page path, an API name such as ', h('code', 'Players.Kick'), ', or a link target.'),
-      h('p', 'Each file shows its faults grouped by check, with links to the line in the source and to the theorem that proves it. Beside each name: its defects / all its faults.')));
+      h('p', 'Each file shows its faults grouped by check, with links to the line in the source and to the theorem that proves it. Beside each name: its defect count (or defects of total when mixed).')));
   }
   main.append(h('div.split', browse, detail));
   // Bring the chosen file into sight in the tree.
@@ -332,7 +423,7 @@ function checksView(main) {
 }
 // Back to the list of checks, at the check the reader came from.
 function backToChecks(code) {
-  go({ check: null });
+  go({ check: null, kind: null });
   const btn = document.querySelector(`.checks .open[data-code="${code}"]`);
   if (btn) { btn.scrollIntoView({ block: 'center', behavior: 'auto' }); btn.focus({ preventScroll: true }); }
 }
@@ -340,7 +431,7 @@ function checkDetail(main, c, rows) {
   const cr = rows.filter(r => r.code === c.code);
   const sec = h('section.detail', { 'aria-label': `Check ${c.code}` },
     h('p.crumbs', h('button', { type: 'button', onclick: () => backToChecks(c.code) }, 'All checks'), ` / ${c.code}`),
-    h('h2', h('span.code', c.code), rich(c.question)),
+    h('div.detail-head', h('h2', h('span.code', c.code), rich(c.question)), copyLinkBtn()),
     cr.length ? h('p.sub', `${countText(counts(cr))}${filtersChanged() ? ' with the current search and filters' : ''}.`) : null);
   const rank = k => { const kr = cr.filter(r => r.kind === k.kind); return kr.length ? worst(kr) : 9; };
   for (const k of [...c.kinds].sort((a, b) => rank(a) - rank(b))) {
@@ -348,7 +439,8 @@ function checkDetail(main, c, rows) {
     const result = k.reading
       ? h('span', `${n(k.faults)} readings, listed in `, h('a', { href: repoUrl('report/readings.csv') }, 'report/readings.csv'))
       : kr.length ? null : h('span', k.faults ? 'Hidden by the current search or filters.' : 'No faults: the theorem proves the list is empty.');
-    sec.append(h('div.kind',
+    const targeted = state.kind === k.kind;
+    sec.append(h('div.kind' + (targeted ? '.targeted' : ''), { id: 'kind-' + k.kind, tabindex: '-1' },
       h('p.kh', h('strong', nameOf(k.kind)), k.conjecture ? h('span.kn', 'a guess, tested') : null),
       k.reading ? null : expectBlock(k.kind, kr, k.rule),
       h('div.meta',
@@ -362,10 +454,32 @@ function checkDetail(main, c, rows) {
 }
 
 // ---- All rows view
+function sortedRows(rows) {
+  if (state.rowSort === 'default') return rows;
+  const copy = [...rows];
+  const byFile = (a, b) => (a.page || '\uffff').localeCompare(b.page || '\uffff');
+  const byLine = (a, b) => (a.line ?? 1e9) - (b.line ?? 1e9);
+  const byCheck = (a, b) => CODE_AT[a.code] - CODE_AT[b.code];
+  if (state.rowSort === 'file') copy.sort((a, b) => byFile(a, b) || byLine(a, b) || byCheck(a, b));
+  else if (state.rowSort === 'check') copy.sort((a, b) => byCheck(a, b) || byFile(a, b) || byLine(a, b));
+  else if (state.rowSort === 'line') copy.sort((a, b) => byLine(a, b) || byFile(a, b) || byCheck(a, b));
+  return copy;
+}
 function rowsView(main) {
   const rows = visible();
-  main.append(h('p.count', `${n(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}${rows.length ? ': ' + countText(counts(rows)) : ''}.`));
-  if (rows.length) { main.append(...rowsTable(rows)); return; }
+  const sortCtrl = rows.length > 1 ? h('div.rows-sort',
+    h('label', { for: 'row-sort' }, 'Sort'),
+    h('select', { id: 'row-sort', 'data-focus': 'row-sort', onchange: e => go({ rowSort: e.target.value }, false) },
+      [
+        ['default', 'Default'],
+        ['file', 'File A–Z'],
+        ['check', 'Check'],
+        ['line', 'Line'],
+      ].map(([v, label]) => h('option', { value: v, selected: state.rowSort === v }, label)))) : null;
+  main.append(h('div.rows-bar',
+    h('p.count', `${n(rows.length)} ${rows.length === 1 ? 'row' : 'rows'}${rows.length ? ': ' + countText(counts(rows)) : ''}.`),
+    sortCtrl));
+  if (rows.length) { main.append(...rowsTable(sortedRows(rows))); return; }
   const scope = ROWS.filter(r => (!state.family || CHECK[r.code].family === state.family) && (!state.code || r.code === state.code));
   const readings = D.checks.filter(c => (!state.family || c.family === state.family) && (!state.code || c.code === state.code))
     .flatMap(c => c.kinds).filter(k => k.reading).reduce((a, k) => a + k.faults, 0);
@@ -376,6 +490,15 @@ function rowsView(main) {
 }
 
 // ---- Search and filters, shared by every view
+function syncSearchUI() {
+  const q = document.getElementById('q');
+  const clear = document.getElementById('q-clear');
+  const kbd = document.getElementById('q-kbd');
+  if (!q || !clear || !kbd) return;
+  const hasText = q.value.length > 0;
+  clear.hidden = !hasText;
+  kbd.hidden = hasText || document.activeElement === q;
+}
 function filterbar() {
   // Built once; syncFilters() updates it in place, so a control keeps focus while it is used.
   const bar = document.getElementById('filterbar');
@@ -397,8 +520,8 @@ function filterbar() {
 }
 // The filter bar shows the state. Chip counts are what the search, family and check leave.
 function syncFilters() {
-  const q = state.q.trim().toLowerCase();
-  const scope = ROWS.filter(r => (!q || r.hay.includes(q)) &&
+  const tokens = tokensOf(state.q);
+  const scope = ROWS.filter(r => matches(r, tokens) &&
     (!state.family || CHECK[r.code].family === state.family) && (!state.code || r.code === state.code));
   const c = counts(scope), all = counts(ROWS);
   for (const s of ORDER) {
@@ -410,7 +533,7 @@ function syncFilters() {
   const want = ['', ...D.checks.filter(x => !state.family || x.family === state.family).map(x => x.code)];
   if ([...check.options].map(o => o.value).join() !== want.join()) {
     check.replaceChildren(h('option', { value: '' }, 'All checks'),
-      want.slice(1).map(code => h('option', { value: code }, `${code}: ${CHECK[code].question.replace(/`/g, '')}`)));
+      ...want.slice(1).map(code => h('option', { value: code }, `${code}: ${CHECK[code].question.replace(/`/g, '')}`)));
   }
   check.value = state.code;
   // The reset link keeps its place (no layout jump) and is only usable when there is something to clear.
@@ -418,11 +541,12 @@ function syncFilters() {
   reset.style.visibility = filtersChanged() ? 'visible' : 'hidden';
   reset.disabled = !filtersChanged();
 }
+
 // ---- At a glance: the whole picture before the search. Built once; it does not follow the filters
 // (it is how a reader picks them). Each number and list item opens the matching view below.
 function jump(changes) {
-  go({ q: '', show: new Set(ORDER), family: '', code: '', file: null, check: null, ...changes });
-  document.getElementById('explore').scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
+  go({ q: '', show: new Set(ORDER), family: '', code: '', file: null, check: null, kind: null, ...changes });
+  if (!changes.kind) document.getElementById('explore').scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 const fill2 = s => `var(--${s === 'byDesign' ? 'bydesign' : s === 'counterexample' ? 'counter' : 'defect'})`;
 function overview() {
@@ -430,9 +554,16 @@ function overview() {
   const files = new Set(ROWS.filter(r => r.page).map(r => r.page));
   const kinds = D.checks.flatMap(c => c.kinds.filter(k => !k.reading));
   const clean = kinds.filter(k => !k.faults).length;
+  const readingCheck = D.checks.find(c => c.kinds.some(k => k.reading));
   document.getElementById('ov-sum').replaceChildren(
     `${n(ROWS.length)} faults in ${n(files.size)} files, found by ${D.checks.length} checks. `,
-    `${n(clean)} of the ${kinds.length} kinds of problem they look for never occur.`);
+    `${n(clean)} of the ${kinds.length} kinds of problem they look for never occur.`,
+    ...(D.totals.readings && readingCheck ? [
+      ' ',
+      h('button.linkish', { type: 'button', onclick: () => jump({ view: 'checks', check: readingCheck.code }) },
+        `${n(D.totals.readings)} informational readings`),
+      ' are listed separately.',
+    ] : []));
 
   // The ledger: each status, its count and what it means (the page's legend).
   const cell = (key, num, label, what, onclick) => h('button.cell', { type: 'button', onclick, 'aria-label': `${n(num)} ${label}: ${what}. Show them.` },
@@ -478,7 +609,7 @@ function overview() {
   const common = [...perKind].sort((a, b) => b[1].k - a[1].k).slice(0, 7);
   const kmax = Math.max(1, ...common.map(c => c[1].k));
   const byKind = list('Most common problems', 'Defects by kind of problem.',
-    common.map(([kind, { code, k }]) => item(nameOf(kind), [['defect', k]], kmax, k, () => jump({ view: 'checks', check: code }))));
+    common.map(([kind, { code, k }]) => item(nameOf(kind), [['defect', k]], kmax, k, () => jump({ view: 'checks', check: code, kind }))));
 
   document.getElementById('ov-grid').replaceChildren(byArea, byPage, byKind);
 }
@@ -497,6 +628,7 @@ function render() {
   syncFilters();
   const q = document.getElementById('q');
   if (q.value !== state.q) q.value = state.q;
+  syncSearchUI();
   const main = document.getElementById('main');
   main.replaceChildren();
   ({ pages: pagesView, checks: checksView, rows: rowsView })[state.view](main);
@@ -530,20 +662,34 @@ async function start() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     D = await res.json();
   } catch (e) {
+    document.getElementById('ov-sum').textContent = '';
     document.getElementById('main').replaceChildren(h('div.empty', h('p',
       `The findings could not be loaded (${e.message}). Reload the page. The same rows are in report/faults.csv in the repository.`)));
     return;
   }
   for (const c of D.checks) CHECK[c.code] = c;
+  CODE_AT = Object.fromEntries(D.checks.map((c, i) => [c.code, i]));
+  const familyName = Object.fromEntries(D.families.map(f => [f.id, f.name]));
   ROWS = D.rows.map(([code, kind, file, line, entity, target, st, theorem, thmAt]) => {
     const page = file ? pageOf(file) : null;
     const shown = target ? target.replace(/^content\/en-us\//, '') : target;
-    return { code, kind, file, line, entity, target: shown, status: D.statuses[st], theorem, thmAt, page,
-      hay: [page, entity, target, kind, words(kind), D.explain[kind].name, code, theorem].filter(Boolean).join(' ').toLowerCase() };
+    const row = { code, kind, file, line, entity, target: shown, status: D.statuses[st], theorem, thmAt, page };
+    const e = D.explain[kind];
+    row.hay = [
+      page || 'rule model rule models',
+      line != null ? String(line) : null,
+      entity, target, kind, words(kind), e.name,
+      fillText(foundTemplate(row), row),
+      fillText(e.expected, row),
+      fillText(e.fix, row),
+      code, CHECK[code].question.replace(/`/g, ''),
+      familyName[CHECK[code].family],
+      theorem,
+    ].filter(Boolean).join(' ').toLowerCase();
+    return row;
   });
   // Check order, then status, then file and line (numerically).
-  const codeAt = Object.fromEntries(D.checks.map((c, i) => [c.code, i]));
-  ROWS.sort((a, b) => codeAt[a.code] - codeAt[b.code] || ORDER.indexOf(a.status) - ORDER.indexOf(b.status) ||
+  ROWS.sort((a, b) => CODE_AT[a.code] - CODE_AT[b.code] || ORDER.indexOf(a.status) - ORDER.indexOf(b.status) ||
     (a.page || '').localeCompare(b.page || '') || (a.line ?? 0) - (b.line ?? 0));
 
   document.getElementById('lede').replaceChildren('What the Lean kernel proves about Roblox\'s open-source documentation, at commit ',
@@ -552,22 +698,66 @@ async function start() {
     h('a', { href: D.repo }, 'Source and proofs on GitHub'), '. ',
     h('a', { href: repoUrl('docs/how-it-works.md') }, 'How it works'), '. ',
     h('a', { href: repoUrl('docs/checks.md') }, 'The checks in Lean'), '. ',
-    h('a', { href: repoUrl('report/faults.csv') }, 'All rows as CSV'), '.');
+    h('a', { href: repoUrl('report/faults.csv') }, 'All rows as CSV'), '. ',
+    h('a', { href: repoUrl('report/readings.csv') }, 'Readings as CSV'), '.');
   readURL();
   filterbar();
   overview();
   render();
-  if (deepLinked()) document.getElementById('explore').scrollIntoView({ block: 'start' });
+  if (state.view === 'checks' && state.check && state.kind) {
+    document.getElementById('kind-' + state.kind)?.scrollIntoView({ block: 'start' });
+  } else if (deepLinked()) {
+    document.getElementById('explore').scrollIntoView({ block: 'start' });
+  }
 
   let timer = null;
-  document.getElementById('q').addEventListener('input', e => {
+  const qInput = document.getElementById('q');
+  const clearBtn = document.getElementById('q-clear');
+  qInput.addEventListener('input', e => {
+    syncSearchUI();
     clearTimeout(timer);
     timer = setTimeout(() => {
-      const q = e.target.value.trim().toLowerCase();
-      const keep = state.file && ROWS.some(x => x.page === state.file && (!q || x.hay.includes(q)));
+      const tokens = tokensOf(e.target.value);
+      const keep = state.file && ROWS.some(x => (state.file === MODEL_KEY ? !x.page : x.page === state.file) && matches(x, tokens));
       go({ q: e.target.value, file: keep ? state.file : null }, false);
     }, 150);
   });
+  qInput.addEventListener('focus', syncSearchUI);
+  qInput.addEventListener('blur', syncSearchUI);
+  qInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && (qInput.value || state.q)) {
+      e.preventDefault();
+      clearTimeout(timer);
+      qInput.value = '';
+      syncSearchUI();
+      go({ q: '' }, false);
+    }
+  });
+  clearBtn.addEventListener('click', () => {
+    clearTimeout(timer);
+    qInput.value = '';
+    syncSearchUI();
+    go({ q: '' }, false);
+    qInput.focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = document.activeElement;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+    e.preventDefault();
+    qInput.focus();
+    qInput.select();
+  });
+
+  const toTop = document.getElementById('to-top');
+  const syncTop = () => { toTop.hidden = window.scrollY < 480; };
+  syncTop();
+  addEventListener('scroll', syncTop, { passive: true });
+  toTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    document.getElementById('ov-title')?.focus({ preventScroll: true });
+  });
+
   for (const t of document.querySelectorAll('[role="tab"]')) {
     t.addEventListener('click', () => go({ view: t.dataset.view }));
     t.addEventListener('keydown', e => {

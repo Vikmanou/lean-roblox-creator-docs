@@ -100,22 +100,37 @@ Pills (999px) for controls (chips, selects, buttons); 8px for panels and tables;
 
 ## Components
 
-- **At a glance (M15):** a summary line, then the ledger (one bordered strip of four cells: each
-  status with its count and meaning, which is the page's legend, and the files count), then three
-  short ranked lists (by family, files by defects, problems by defects) with thin bars. One surface
-  with rules, never a card grid. Every cell and item is a button that opens the view below. It shows
-  the whole data and does not follow the filters.
-- **Search field:** large, full width, first in "Every finding".
-- **Filter bar:** status chips with counts, family and check selects, and "Clear search and
-  filters" only when something is set. One bar filters every view.
+- **At a glance:** a summary line (with a link to the separate informational readings check), then the
+  ledger (one bordered strip of four cells: each status with its count and meaning, which is the
+  page's legend, and the files count), then three short ranked lists (by family, files by defects,
+  problems by defects) with thin bars. One surface with rules, never a card grid. Every cell and
+  item is a button that opens the view below; items in "Most common problems" jump directly to the
+  targeted kind section. It shows the whole data and does not follow the filters.
+- **Search field:** large, full width, first in "Every finding". Tokenized whitespace-AND matching
+  over all visible row text (paths, line numbers, API keys, kind names, rendered explanations, check
+  questions, and families). Includes an inline Clear (`×`) button when non-empty, `Escape` to clear
+  when focused, and a subtle `/` shortcut hint (hidden on narrow screens and while focused).
+- **Filter bar:** status chips with counts (persisting `show=none` when all chips are off), family
+  and check selects, and "Clear search and filters" only when something is set. One bar filters
+  every view.
 - **Status chips:** their meaning is in each chip's title and in the ledger above.
-- **File tree:** folders with an SVG chevron, a count per node (defects first: "◆ 11 of 18"), sort
-  A–Z or by defects; the selected file is filled with the accent and scrolled into view.
+- **File tree:** folders with an SVG chevron, a count per node (`◆ 3` when all are defects,
+  `◆ 1 of 3` when mixed, `2` when no defects), sort A–Z or by defects; the selected file is filled
+  with the accent and scrolled into view. Rule-model findings (`r.page === null`) appear as a
+  dedicated `Rule models` entry separated at the bottom of the tree so they never vanish in Pages
+  view.
+- **Detail header:** file path or check title paired with a `Copy link` pill button that copies the
+  current URL and confirms with `"Copied"` and an `aria-live` announcement.
 - **Kind block:** the kind's plain name (`spec/explain.json`), what all its rows share (status,
   proof), then Expected and How to fix once for every row; a check's page adds the rule as checked.
+  When linked directly via `kind`, the block receives a left accent rule and `--hit` wash.
+- **All rows toolbar:** row count paired with a compact Sort select (`Default`, `File A–Z`, `Check`,
+  `Line`), persisted in the URL as `rsort`.
 - **What's wrong cell:** the sentence of what was found. Where the block above does not name the
   kind (all rows, search results), the cell starts with the kind's name and adds Expected and Fix.
 - **Rows table:** columns that repeat one value are left out when the block above states it.
+- **Loading & navigation aids:** a quiet `"Loading findings…"` state before `data.json` resolves,
+  and a fixed `↑ Overview` pill button that appears once scrolled deep into the page.
 
 ## Do's and Don'ts
 
