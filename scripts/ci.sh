@@ -9,14 +9,16 @@
 #   4. The Gen data, read back from the Lean environment, equals an independent extraction
 #      (git objects + a different YAML parser), byte for byte.
 #   5. report/ is exactly the report decoded from the proved theorem types; every fault row has a
-#      witness in the raw source file it names; FINDINGS.md and findings/ are exactly the rows of report/;
-#      every number in README.md is generated from report/summary.json;
-#      an independent verifier (verify/: its own parsers and checks, written without access to
-#      tools/ or the Lean checks) reproduces every fault list exactly (M10, D23).
+#      witness in the raw source file it names; FINDINGS.md and findings/ (scripts/findings.js),
+#      docs/checks.md (scripts/catalog.js), and every number in README.md (scripts/readme.js) match
+#      report/ and spec/checks.json; relative links pass (scripts/links.js); the explorer builds
+#      cleanly (scripts/explorer.js); and an independent verifier (verify/: its own parsers and
+#      checks, written without access to tools/ or the Lean checks) reproduces every fault list
+#      exactly.
 #   6. No forbidden construct; every theorem uses only propext / Quot.sound / Classical.choice.
 #   7. Every mutant in scripts/mutate.sh breaks the build (the checks have teeth).
-#   8. A clean build meets the D25 budget.
-# It does NOT prove that the checks encode Roblox's intent; see MILESTONE.md §0 for the limits.
+#   8. A clean build meets the build budget (scripts/build-budget.sh).
+# It does NOT prove that the checks encode Roblox's intent; see docs/VERIFICATION.md#limits.
 #
 # CI_MUTANTS=0 skips step 7 and CI_BUDGET=0 skips step 8 (D44). GitHub's ci.yml sets both: the
 # mutants run in .github/workflows/mutants.yml, whenever Lean, data, extractor or mutant files
@@ -35,7 +37,7 @@ unchanged() {
 }
 
 step "0. Source and dependencies"
-git submodule update --init --depth 1 vendor/creator-docs
+git -c core.longpaths=true submodule update --init --depth 1 vendor/creator-docs
 npm ci --prefix tools/extract --silent
 npm ci --prefix tools/independent --silent
 npm ci --prefix verify --silent
@@ -61,11 +63,21 @@ cmp "$tmp/roundtrip.json" "$tmp/independent.json"
 step "5. Report: proved theorem types -> report/ (must equal the committed report/)"
 lake exe report .
 unchanged report/faults.csv report/faults.jsonl report/readings.csv report/readings.jsonl report/summary.json
-rows=$(( $(wc -l < report/faults.csv) - 1 ))
-total="$(grep -oE '"totalFaults": [0-9]+' report/summary.json | grep -oE '[0-9]+$')"
-[ "$rows" -eq "$total" ] && [ "$(wc -l < report/faults.jsonl)" -eq "$total" ] ||
-  { echo "summary.json totalFaults=$total but faults.csv has $rows rows"; exit 1; }
-grep -q '"untriaged": 0,' report/summary.json || { echo "untriaged faults in summary.json"; exit 1; }
+node -e '
+  const fs = require("fs");
+  const s = JSON.parse(fs.readFileSync("report/summary.json", "utf8"));
+  const lines = f => fs.readFileSync(f, "utf8").split(/\r?\n/).filter(Boolean).length;
+  const checks = [
+    ["faults.csv", lines("report/faults.csv") - 1, s.totalFaults],
+    ["faults.jsonl", lines("report/faults.jsonl"), s.totalFaults],
+    ["readings.csv", lines("report/readings.csv") - 1, s.readings],
+    ["readings.jsonl", lines("report/readings.jsonl"), s.readings],
+  ];
+  for (const [name, got, want] of checks) {
+    if (got !== want) { console.error(`ci: report/${name} has ${got} rows but summary.json expects ${want}`); process.exit(1); }
+  }
+  if (s.untriaged !== 0) { console.error(`ci: summary.json has ${s.untriaged} untriaged faults (expected 0)`); process.exit(1); }
+'
 node tools/independent/witness.js .
 node scripts/findings.js .
 unchanged FINDINGS.md findings

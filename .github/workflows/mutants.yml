@@ -23,6 +23,26 @@ on:
       - ".gitmodules"
       - "vendor/**"
       - ".github/workflows/mutants.yml"
+  pull_request:
+    paths:
+      - "CreatorDocs/**"
+      - "Gen/**"
+      - "Results/**"
+      - "*.lean"
+      - "Exe/**"
+      - "tools/extract/**"
+      - "spec/engine.json"
+      - "spec/site.json"
+      - "spec/cloud.json"
+      - "spec/facts.json"
+      - "scripts/mutate.sh"
+      - "scripts/mutants.js"
+      - "lakefile.toml"
+      - "lake-manifest.json"
+      - "lean-toolchain"
+      - ".gitmodules"
+      - "vendor/**"
+      - ".github/workflows/mutants.yml"
   workflow_dispatch:
 
 concurrency:
@@ -70,6 +90,8 @@ jobs:
           npm ci --prefix tools/extract --silent
           node tools/extract/index.js .
           git diff --exit-code -- Gen Gen.lean
+          extra="$(git ls-files --others --exclude-standard -- Gen Gen.lean)"
+          [ -z "$extra" ] || { echo "untracked generated files:"; echo "$extra"; exit 1; }
           lake build
 
       - name: Mutants, shard ${{ matrix.shard }} of 4

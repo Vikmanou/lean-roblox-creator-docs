@@ -5,11 +5,16 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { readJsonl } = require('./checks.js');
+
+const CLASS_KINDS = new Set([
+  'inheritsMissing', 'rankViolation', 'multiParent', 'extraRoot', 'descendantNotChild', 'childNotListed',
+]);
 
 function rows(root, cat) {
   const src = path.join(root, 'vendor', 'creator-docs');
   const commit = cat.summary.creatorDocsCommit;
-  const raw = fs.readFileSync(path.join(root, 'report', 'faults.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  const raw = readJsonl(path.join(root, 'report', 'faults.jsonl'));
 
   const dirOf = { class: 'classes', enum: 'enums', datatype: 'datatypes', global: 'globals', library: 'libraries' };
   const yamlLines = new Map();
@@ -35,10 +40,18 @@ function rows(root, cat) {
       const names = m[3] === undefined ? null : [`${m[2]}.${m[3]}`, `${m[2]}:${m[3]}`, m[3]];
       return { file, line: nameLine(file, names), entity: r.subject };
     }
-    // A10: the declared name of a globals file, which is named after the target.
-    if (r.kind === 'fileNameMismatch') { const file = engineFile('globals', r.target); return { file, line: nameLine(file), entity: r.subject }; }
-    // A14 services: a class name.
-    if (/^service/.test(r.kind)) { const file = engineFile('classes', r.subject); return { file, line: nameLine(file), entity: `class:${r.subject}` }; }
+    // A10: the declared name differs from the file name (target); derive engine subdirectory from shard.
+    if (r.kind === 'fileNameMismatch') {
+      const sm = /^Api\/Types\/([^/]+)/.exec(r.shard || '');
+      const dir = (sm && dirOf[sm[1].toLowerCase()]) || 'globals';
+      const file = engineFile(dir, r.target);
+      return { file, line: nameLine(file), entity: r.subject };
+    }
+    // A1-A3 class hierarchy and A14 services: bare class name.
+    if (CLASS_KINDS.has(r.kind) || /^service/.test(r.kind)) {
+      const file = engineFile('classes', r.subject);
+      return { file, line: nameLine(file), entity: `class:${r.subject}` };
+    }
     return { file: null, line: null, entity: r.subject };
   }
   // findings/pages/<page>.md for a source file.

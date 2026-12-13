@@ -1,7 +1,8 @@
 // Link check for the repository's own Markdown (MILESTONE.md M12 step 7). Every relative link in a
 // tracked .md file (outside vendor/ and verify/notes/, which quote other trees) must name a file or
 // folder that exists; a `#fragment` on a Markdown file must be one of its headings (GitHub's slug
-// rule) or an explicit `<a id>`; a `#L<n>` on another file must be within its length.
+// rule) or an explicit `<a id>`; a `#L<n>` or `#L<n>-L<m>` on another file must be a valid range
+// within its length.
 //
 // Usage: node scripts/links.js [repoRoot=.]   (exit 1 on any broken link)
 'use strict';
@@ -81,9 +82,15 @@ for (const f of files) {
       if (frag === undefined || fs.statSync(target).isDirectory()) continue;
       if (target.endsWith('.md')) {
         if (!anchors(target).has(frag)) bad.push(`${where} (no anchor #${frag})`);
-      } else if (/^L\d+$/.test(frag)) {
+      } else if (/^L\d+(?:-L\d+)?$/.test(frag)) {
+        const lm = /^L(\d+)(?:-L(\d+))?$/.exec(frag);
+        const start = Number(lm[1]);
+        const end = lm[2] !== undefined ? Number(lm[2]) : start;
         if (!lineCount.has(target)) lineCount.set(target, fs.readFileSync(target, 'utf8').split(/\r?\n/).length);
-        if (+frag.slice(1) > lineCount.get(target)) bad.push(`${where} (past the end of the file)`);
+        const max = lineCount.get(target);
+        if (start < 1 || end < start || end > max) {
+          bad.push(`${where} (invalid line range; file has ${max} lines)`);
+        }
       }
     }
   });

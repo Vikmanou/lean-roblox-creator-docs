@@ -12,26 +12,31 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const checksLib = require('./lib/checks.js');
+const { FAMILY } = checksLib;
+
 const root = path.resolve(process.argv[2] || '.');
 const out = path.resolve(root, process.argv[3] || 'build/site');
-const cat = require('./lib/checks.js').load(root);
+const cat = checksLib.load(root);
 const { summary } = cat;
 const { all } = require('./lib/rows.js').rows(root, cat);
 
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
 const sha = process.env.GITHUB_SHA || git('rev-parse', 'HEAD');
-let repo = process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : '';
+const DEFAULT_REPO = 'https://github.com/vikmanou/lean-roblox-creator-docs';
+let repo = process.env.EXPLORER_REPO || (process.env.GITHUB_REPOSITORY ? `https://github.com/${process.env.GITHUB_REPOSITORY}` : '');
 if (!repo) {
-  const remote = git('remote', 'get-url', 'origin');
-  const m = /github\.com[/:]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(remote);
-  if (!m) throw new Error(`explorer: cannot derive the GitHub URL from remote ${remote}`);
-  repo = `https://github.com/${m[1]}`;
+  try {
+    const remote = git('remote', 'get-url', 'origin');
+    const m = /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(remote);
+    if (m) repo = `https://github.com/${m[1]}`;
+  } catch { /* local-only repo without origin */ }
+}
+if (!repo) {
+  repo = DEFAULT_REPO;
+  console.warn(`explorer: no GitHub origin remote; falling back to ${repo} (set EXPLORER_REPO to override)`);
 }
 
-const FAMILY = {
-  api: 'Engine API reference', pages: 'Inline API references', code: 'Code snippets',
-  site: 'Site structure', cloud: 'Open Cloud specs', facts: 'Facts', models: 'Rule models',
-};
 const STATUSES = ['defect', 'byDesign', 'counterexample'];
 const theorems = cat.theorems();
 function corpusProof(kind) {

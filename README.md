@@ -31,7 +31,7 @@ At the pinned creator-docs commit `a98a0b134b52`, 48 checks (77 fault kinds) are
 | family | checks | fault kinds | faults | defects | by design | counterexamples |
 |---|---|---:|---:|---:|---:|---:|
 | Engine API reference | A1–A14 | 23 | 1,110 | 946 | 20 | 144 |
-| Inline API references on pages | P1, P2 | 2 | 167 | 149 | 18 | 0 |
+| Inline API references | P1, P2 | 2 | 167 | 149 | 18 | 0 |
 | Code snippets | P3–P7 | 5 | 18 | 17 | 1 | 0 |
 | Site structure | S1–S9 | 17 | 393 | 161 | 23 | 209 |
 | Open Cloud specs | O0–O7 | 15 | 319 | 74 | 0 | 245 |

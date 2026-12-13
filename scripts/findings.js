@@ -18,24 +18,23 @@
 const fs = require('fs');
 const path = require('path');
 
+const checksLib = require('./lib/checks.js');
+const { STATUS, plural, md: { cell, code } } = checksLib;
+
 const root = path.resolve(process.argv[2] || '.');
-const cat = require('./lib/checks.js').load(root);
+const cat = checksLib.load(root);
 const { summary } = cat;
-const rows = fs.readFileSync(path.join(root, 'report', 'faults.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
 const commit = summary.creatorDocsCommit;
 const n = x => x.toLocaleString('en-US');
-const plural = (k, one, many = one + 's') => `${n(k)} ${k === 1 ? one : many}`;
 
 // ---- Markdown helpers
-const { cell, code } = require('./lib/checks.js').md;
 const anchor = s => s.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
-const STATUS = { defect: 'defect', byDesign: 'by design', counterexample: 'counterexample' };
 // The explorer (M13), deployed by .github/workflows/pages.yml.
 const EXPLORER = 'https://vikmanou.github.io/lean-roblox-creator-docs/';
 const STATUS_ORDER = { defect: 0, byDesign: 1, counterexample: 2 };
 
 // ---- Rows, each placed in the pinned source and tied to its theorem (scripts/lib/rows.js).
-const { all, sourceUrl } = require('./lib/rows.js').rows(root, cat);
+const { raw: rows, all, sourceUrl } = require('./lib/rows.js').rows(root, cat);
 const byStatus = (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
 const order = (a, b) => cat.codes.indexOf(a.code) - cat.codes.indexOf(b.code) || byStatus(a, b) || a.i - b.i;
 

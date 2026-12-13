@@ -27,7 +27,7 @@ For each check below:
 | family | checks |
 |---|---|
 | Engine API reference | [A1](#a1) · [A2](#a2) · [A3](#a3) · [A4](#a4) · [A5](#a5) · [A6](#a6) · [A7](#a7) · [A8](#a8) · [A9](#a9) · [A10](#a10) · [A11](#a11) · [A12](#a12) · [A13](#a13) · [A14](#a14) |
-| Inline API references on pages | [P1](#p1) · [P2](#p2) |
+| Inline API references | [P1](#p1) · [P2](#p2) |
 | Code snippets | [P3](#p3) · [P4](#p4) · [P5](#p5) · [P6](#p6) · [P7](#p7) |
 | Site structure | [S1](#s1) · [S2](#s2) · [S3](#s3) · [S4](#s4) · [S5](#s5) · [S6](#s6) · [S7](#s7) · [S8](#s8) · [S9](#s9) |
 | Open Cloud specs | [O0](#o0) · [O1](#o1) · [O2](#o2) · [O3](#o3) · [O4](#o4) · [O5](#o5) · [O6](#o6) · [O7](#o7) |
@@ -259,7 +259,7 @@ Records checked: 647 / 1,228 ([what a record is](../report/SCHEMA.md#summaryjson
 
 **Example:** `deprecatedTypeLiveMember` at `class:BodyAngularVelocity` → `class:BodyAngularVelocity.AngularVelocity` (counterexample).
 
-## Inline API references on pages
+## Inline API references
 
 <a id="p1"></a>
 

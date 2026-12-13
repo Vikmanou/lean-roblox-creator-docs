@@ -17,7 +17,9 @@ lean_mem_mb() {
     MINGW*|MSYS*|CYGWIN*)
       tasklist //FI "IMAGENAME eq lean.exe" //FO CSV //NH 2>/dev/null |
         awk -F'","' 'NF>4 { m=$5; gsub(/[^0-9]/, "", m); s += m } END { printf "%d\n", s/1024 }' ;;
-    *) ps -C lean -o rss= 2>/dev/null | awk '{ s += $1 } END { printf "%d\n", s/1024 }' ;;
+    *)
+      ps -eo rss=,comm= 2>/dev/null |
+        awk '($2 == "lean" || $2 ~ /\/lean$/) { s += $1 } END { printf "%d\n", s/1024 }' ;;
   esac
 }
 
@@ -31,9 +33,9 @@ kill "$sampler" 2>/dev/null || true
 peak="$(cat "$tmp/peak" 2>/dev/null || echo 0)"
 
 # Slowest module: Lake prints "Built <target> (<n>s)" or "(<n>ms)".
-slow="$(grep -oE 'Built [^ ]+ \([0-9.]+m?s\)' "$tmp/build.log" |
+slow="$((grep -oE 'Built [^ ]+ \([0-9.]+m?s\)' "$tmp/build.log" || true) |
   awk '{ t=$3; gsub(/[()]/, "", t); s = (t ~ /ms$/) ? t/1000 : t+0; if (s > max) { max = s; name = $2 } }
-       END { printf "%s %.1f\n", name, max }')"
+       END { printf "%s %.1f\n", (name ? name : "none"), max+0 }')"
 slow_name="${slow% *}"; slow_s="${slow#* }"
 
 mkdir -p build

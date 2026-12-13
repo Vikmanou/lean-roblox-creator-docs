@@ -9,20 +9,17 @@
 const fs = require('fs');
 const path = require('path');
 
+const checksLib = require('./lib/checks.js');
+const { FAMILY, md: { cell } } = checksLib;
+
 const root = path.resolve(process.argv[2] || '.');
 const file = path.join(root, 'README.md');
-const s = JSON.parse(fs.readFileSync(path.join(root, 'report', 'summary.json'), 'utf8'));
+// Check codes in report order of their family, then by number; questions from spec/checks.json.
+const cat = checksLib.load(root);
+const s = cat.summary;
 const n = x => x.toLocaleString('en-US');
 
-const FAMILY = {
-  api: 'Engine API reference', pages: 'Inline API references on pages', code: 'Code snippets',
-  site: 'Site structure', cloud: 'Open Cloud specs', facts: 'Facts', models: 'Rule models',
-};
-
 const faultKinds = s.checks.filter(c => !c.reading);
-// Check codes in report order of their family, then by number; questions from spec/checks.json.
-const cat = require('./lib/checks.js').load(root);
-const { cell } = require('./lib/checks.js').md;
 const codes = cat.codes;
 const num = c => +c.slice(1);
 const theorems = s.checks.reduce((a, c) => a + c.shards, 0);

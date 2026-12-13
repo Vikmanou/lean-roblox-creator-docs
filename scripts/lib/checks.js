@@ -7,6 +7,19 @@
 const fs = require('fs');
 const path = require('path');
 
+const FAMILY = {
+  api: 'Engine API reference',
+  pages: 'Inline API references',
+  code: 'Code snippets',
+  site: 'Site structure',
+  cloud: 'Open Cloud specs',
+  facts: 'Facts',
+  models: 'Rule models',
+};
+const STATUS = { defect: 'defect', byDesign: 'by design', counterexample: 'counterexample' };
+const plural = (k, one, many = one + 's') => `${k.toLocaleString('en-US')} ${k === 1 ? one : many}`;
+const readJsonl = file => fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
+
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -18,14 +31,35 @@ function walk(dir, out = []) {
 
 // Every `def`/`theorem`/`lemma`/`abbrev` of the given files: full name (with the enclosing
 // namespaces) → { file (repo-relative, `/`), line }. Attributes and modifiers before the keyword
-// are allowed; `section … end` and `namespace … end` are tracked on one stack.
+// are allowed; `section … end` and `namespace … end` are tracked on one stack. Nested Lean
+// `/- ... -/` block comments and `--` line comments are skipped.
 const DECL = /^(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|unsafe|nonrec)\s+)*(def|theorem|lemma|abbrev)\s+([^\s(:{[]+)/;
+function stripComments(line, state) {
+  let out = '';
+  for (let j = 0; j < line.length; j++) {
+    const ch = line[j], next = line[j + 1];
+    if (state.depth > 0) {
+      if (ch === '/' && next === '-') { state.depth++; j++; }
+      else if (ch === '-' && next === '/') { state.depth--; j++; }
+    } else if (ch === '/' && next === '-') {
+      state.depth++; j++;
+    } else if (ch === '-' && next === '-') {
+      break;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
 function declarations(root, files) {
   const at = new Map();
   for (const f of files) {
     const rel = path.relative(root, f).split(path.sep).join('/');
     const stack = [];
-    fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((l, i) => {
+    const state = { depth: 0 };
+    fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((raw, i) => {
+      const l = stripComments(raw, state);
+      if (!l) return;
       let m;
       if ((m = /^namespace\s+(\S+)/.exec(l))) stack.push({ ns: m[1] });
       else if (/^(?:noncomputable\s+)?section\b/.test(l)) stack.push({ ns: null });
@@ -101,9 +135,10 @@ function load(root) {
 
   // The theorems of Results/: full name → file and line.
   const theoremMap = new Map([...resultDecls].filter(([, d]) => d.kind === 'theorem'));
+  const pipelineMutants = sourceMutants.filter(m => !spec[m.split('-')[0].toUpperCase()]);
 
   return {
-    spec, summary, codes, familyOf, kindOf, defOf, lemmaOf, mutantsOf,
+    spec, summary, codes, familyOf, kindOf, defOf, lemmaOf, mutantsOf, sourceMutants, pipelineMutants,
     theorems: () => theoremMap,
     rule: kind => spec[kindOf[kind]].kinds[kind],
     kindsOf: code => summary.checks.filter(s => s.code === code),
@@ -123,4 +158,4 @@ const code = s => {
   return cell(`${ticks}${pad}${s}${pad}${ticks}`);
 };
 
-module.exports = { load, md: { cell, code } };
+module.exports = { load, FAMILY, STATUS, plural, readJsonl, md: { cell, code } };
