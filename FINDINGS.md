@@ -48,6 +48,8 @@ A *defect* breaks a rule the documentation states or its format requires. *By de
 
 No faults: [A1](findings/checks/A1.md), [A2](findings/checks/A2.md), [A3](findings/checks/A3.md), [A6](findings/checks/A6.md), [A8](findings/checks/A8.md), [A11](findings/checks/A11.md), [P3](findings/checks/P3.md), [P4](findings/checks/P4.md), [S4](findings/checks/S4.md), [O0](findings/checks/O0.md), [O1](findings/checks/O1.md), [O2](findings/checks/O2.md), [F2](findings/checks/F2.md), [R0](findings/checks/R0.md), [R1](findings/checks/R1.md), [R2](findings/checks/R2.md), [R3](findings/checks/R3.md).
 
+Readings (informational, not faults): [F1](findings/checks/F1.md) (1,854 readings in [`report/readings.csv`](report/readings.csv)).
+
 ## Where the defects are
 
 | area | defects |

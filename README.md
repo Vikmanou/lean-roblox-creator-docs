@@ -141,11 +141,11 @@ Records are what a check runs over: engine types or classes, pages and engine fi
 | [`FINDINGS.md`](FINDINGS.md), [`findings/`](findings/README.md) | the findings, by check and by page | generated |
 | [`explorer/`](explorer/) | the [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) page; `scripts/explorer.js` adds the data and `pages.yml` deploys it | hand-written |
 | [`report/`](report/) | every fault and reading as CSV and JSON Lines, and `summary.json` | generated |
-| [`docs/`](docs/) | [the checks](docs/checks.md) (generated), [how it works](docs/how-it-works.md), [reproduce](docs/REPRODUCE.md), [verification](docs/VERIFICATION.md), [corrections](docs/CORRECTIONS.md) | hand-written |
+| [`docs/`](docs/) | [the checks](docs/checks.md) (generated), [how it works](docs/how-it-works.md), [reproduce](docs/REPRODUCE.md), [verification](docs/VERIFICATION.md), [corrections](docs/CORRECTIONS.md), [research probes](docs/research/README.md) | hand-written |
 | [`CreatorDocs/`](CreatorDocs/) | the Lean kernel, the checks, the rule models and the by-design allowlist | hand-written |
 | [`Gen/`](Gen/) | the documentation's facts as Lean data | generated |
 | [`Results/`](Results/) | the theorems: one exact fault list per check and shard | generated |
-| [`spec/`](spec/) | configuration: primitive types, front-matter keys, OpenAPI versions, fact rules, the check catalogue | hand-written |
+| [`spec/`](spec/) | configuration: primitive types, front-matter keys, OpenAPI versions, fact rules, the check catalogue and fault explanations (`spec/explain.json`) | hand-written |
 | [`Exe/`](Exe/) | `compute`, `roundtrip`, `report` | hand-written |
 | [`tools/`](tools/), [`verify/`](verify/), [`scripts/`](scripts/) | the extractor, the second extractor, the independent verifier, CI and generators | hand-written |
 | `vendor/creator-docs` | the pinned submodule | upstream |
@@ -161,10 +161,12 @@ cd lean-roblox-creator-docs
 bash scripts/ci.sh
 ```
 
-On Windows, add `-c core.longpaths=true` after `git`. A green run reproduces
-`report/summary.json` exactly. [`docs/REPRODUCE.md`](docs/REPRODUCE.md) gives the individual
-steps, the time and memory a build needs, how GitHub CI splits the run, and how to move the pin to
-a newer creator-docs commit.
+On Windows, enable long paths (`git config --global core.longpaths true`, or pass
+`-c core.longpaths=true` after `git`), and in PowerShell set the environment variable first:
+`$env:GIT_LFS_SKIP_SMUDGE=1; git -c core.longpaths=true clone --recurse-submodules https://github.com/Vikmanou/lean-roblox-creator-docs`.
+A green run reproduces `report/summary.json` exactly. [`docs/REPRODUCE.md`](docs/REPRODUCE.md) gives
+the individual steps, the time and memory a build needs, how GitHub CI splits the run, and how to
+move the pin to a newer creator-docs commit.
 
 ## Attribution and license
 

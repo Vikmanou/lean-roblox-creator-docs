@@ -14,7 +14,8 @@ flowchart LR
   checks["CreatorDocs/Checks/<br/>check functions"] --> kernel
   compute["lake exe compute<br/>(untrusted)"] --> res["Results/<br/>one theorem per check and shard"]
   res --> kernel
-  kernel --> report["lake exe report<br/>report/ · FINDINGS.md · findings/"]
+  kernel --> report["lake exe report<br/>report/"]
+  report --> views["scripts/findings.js<br/>FINDINGS.md · findings/"]
   gen -.->|roundtrip: same bytes| indep["tools/independent<br/>second extraction"]
   report -.->|every row found in its raw file| witness["tools/independent/witness.js"]
   report -.->|every fault list reproduced| verify["verify/<br/>independent verifier"]
@@ -31,8 +32,8 @@ flowchart LR
    compare the result with the stated list (`decide +kernel`). If a single fault were missing,
    extra or different, the build would fail.
 4. **Report.** `lake exe report` reads the statements of the proved theorems back out of Lean and
-   writes `report/`. A row exists only because a theorem proves it. `FINDINGS.md`, `findings/`
-   and the README are generated from `report/`.
+   writes `report/`. A row exists only because a theorem proves it. `FINDINGS.md`, `findings/`,
+   `docs/checks.md`, the explorer and the README are generated from `report/`.
 
 Three side checks guard the step that Lean cannot see, from the raw files to `Gen/`:
 
@@ -145,7 +146,8 @@ independent verifier reported the same row.
   - that `Gen/` faithfully records the source. Lean cannot see the raw files, which is why the
     roundtrip, the witnesses and the independent verifier exist.
 - **Not checked at all:** whether code snippets *behave* as described, the content of images and
-  videos, code samples that are not in the repository, and prose quality. See the README's limits.
+  videos, code samples that are not in the repository, and prose quality. See
+  [the README's limits](../README.md#what-lean-proves-and-what-it-does-not).
 
 ## Where things are
 
@@ -155,10 +157,12 @@ independent verifier reported the same row.
 | `CreatorDocs/Checks/` | one function per kind of fault, and the meaning lemmas | hand |
 | `CreatorDocs/Models/` | Lean models of the policy pages | hand |
 | `CreatorDocs/Allow.lean` | faults that are correct by design, each with its justification | hand |
-| `spec/` | configuration: primitive types, front-matter keys, OpenAPI versions, fact rules, the check catalogue | hand |
+| `spec/` | configuration: primitive types, front-matter keys, OpenAPI versions, fact rules, the check catalogue and fault explanations (`spec/explain.json`) | hand |
 | `Gen/` | the extracted data | `tools/extract` |
 | `Results/` | the theorems | `lake exe compute` |
 | `report/` | faults, readings, summary | `lake exe report` |
 | `FINDINGS.md`, `findings/`, `docs/checks.md`, the README's numbers | reader views | `scripts/findings.js`, `scripts/catalog.js`, `scripts/readme.js` |
-| `Exe/` | the three executables | hand |
-| `tools/`, `verify/` | the extractor, the second extractor and witnesses, the independent verifier | hand |
+| `explorer/` | static findings explorer (`scripts/explorer.js` builds `build/site/`) | hand |
+| `docs/research/` | historical pre-verification probe scripts | hand |
+| `Exe/` | the three executables (`compute`, `roundtrip`, `report`) | hand |
+| `tools/`, `verify/`, `scripts/` | the extractor, the second extractor and witnesses, the independent verifier, CI and generators | hand |

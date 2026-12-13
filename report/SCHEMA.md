@@ -14,26 +14,26 @@ same rows; the JSONL form has the same keys as the CSV header, and every value i
 
 | column | meaning |
 |---|---|
-| `code` | the check's id in MILESTONE.md §5 (e.g. `A4`) |
-| `family` | `api`, `pages`, `code`, `site`, `cloud`, `schema`, `facts`, `models` |
+| `code` | the check's id in [`docs/checks.md`](../docs/checks.md) (e.g. `A4`) |
+| `family` | `api`, `pages`, `code`, `site`, `cloud`, `facts`, `models` |
 | `kind` | the `FaultKind` constructor, which is also the name of the `CreatorDocs.Checks` function |
 | `shard` | the `Gen` module the fault was proved on, without the `Gen/` prefix (e.g. `Api/Types/Class/P`, `Pages/Tutorials`, `Site/Files/Studio`, `Nav/EngineReference`) |
 | `subject` | the entity at fault (see below) |
 | `target` | what it points at, or empty when the fault concerns the subject alone |
-| `status` | `defect`, `byDesign` (justified in `CreatorDocs/Allow.lean`), or `counterexample` (to a conjecture, D22) |
+| `status` | `defect`, `byDesign` (justified in `CreatorDocs/Allow.lean`), or `counterexample` (to a conjecture) |
 | `theorem` | the Lean theorem that proves the row, e.g. `Results.Api.typeUnresolved_Class_P`, `Results.Pages.codeDeprecated_Studio` |
 
 Subjects and targets are names from the `Gen.Names` tables:
 - **type names** (`apiType`), e.g. `Part`;
 - **API keys** (`apiKey`): `<kind>:<File>` for a type and `<kind>:<File>.<member>` for a member, e.g. `class:Part.Size` or `enum:Material.Plastic`. `<File>` is the YAML file's base name.
 - **locations** (`page` table plus a line): `<path>:<line>`, where `<path>` is the source file in vendor/creator-docs (a page `content/en-us/**/*.md`, or an engine YAML file for code in its descriptions) and `<line>` is 1-based in that file.
-- **site locations** (M6, `target` table plus a line): `<path>:<line>` for a page, an engine reference file, a navigation file (`content/common/navigation/**`) or an OpenAPI document (M7, `content/en-us/reference/cloud/**/*.json`; the line of the JSON value).
+- **site locations** (`target` table plus a line): `<path>:<line>` for a page, an engine reference file, a navigation file (`content/common/navigation/**`) or an OpenAPI document (`content/en-us/reference/cloud/**/*.json`; the line of the JSON value).
 - **targets** (`target`): a path in vendor/creator-docs, or a generated route `route:<site path>`. For an unresolved link, the target is its first candidate: the path as written, resolved against the file (or the site root).
 - **anchors** (`anchor`): `<target>#<fragment>`.
-- **Open Cloud names** (M7, `cloudName`): operation ids, parameter, scheme, scope and tag names, response codes, OpenAPI versions.
-- **Open Cloud keys** (M7, `cloudKey`): a `$ref` target or example location `<document>#<JSON pointer>`, or an operation `<METHOD> <path>`.
-- **fact names** (M8, `fact`): `subject:<id>`, `relation:<id>`, `quote:<id>` (spec/facts.json), `unit:<unit>`, `field:<name>`. A mention's value follows as ` = <decimal>`, written as on the page without thousands separators (`30000`, `0.0038`).
-- **model values** (M8, R4/R6/R7): constructor names of `CreatorDocs.Models`, e.g. `minimal`, `beanieWithHair`, `voiceChat`, and numbers.
+- **Open Cloud names** (`cloudName`): operation ids, parameter, scheme, scope and tag names, response codes, OpenAPI versions.
+- **Open Cloud keys** (`cloudKey`): a `$ref` target or example location `<document>#<JSON pointer>`, or an operation `<METHOD> <path>`.
+- **fact names** (`fact`): `subject:<id>`, `relation:<id>`, `quote:<id>` (`spec/facts.json`), `unit:<unit>`, `field:<name>`. A mention's value follows as ` = <decimal>`, written as on the page without thousands separators (`30000`, `0.0038`).
+- **model values** (R4/R6/R7): constructor names of `CreatorDocs.Models`, e.g. `minimal`, `beanieWithHair`, `voiceChat`, and numbers.
 
 | kind | subject | target |
 |---|---|---|
@@ -65,7 +65,7 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `navPathMissing`, `navSourceMissing`, `navFileMissing` | location in the navigation file | the route's first candidate / the source file / the navigation file (S5) |
 | `orphanPage` | the page or engine reference file | (S6) |
 | `prevNextMissing`, `prevNextNotMutual` | location of `prev:`/`next:` | the target page (S7) |
-| `sequenceCycle` | location of `prev:`/`next:` | the target page; every reading-order edge that lies on a cycle is listed (S7, D37) |
+| `sequenceCycle` | location of `prev:`/`next:` | the target page; every reading-order edge that lies on a cycle is listed (S7) |
 | `titleMissing`, `descriptionMissing` | the page | (S8) |
 | `fmKeyUnknown`, `fmTypeInvalid` | location of the front-matter key | the key (S8) |
 | `navTitleDuplicate` | location of the repeated title | the title (S9) |
@@ -90,7 +90,7 @@ Subjects and targets are names from the `Gen.Names` tables:
 | `policyConflict` | the item | the category a rule permits but the others forbid, or `none` when no category is allowed (R6) |
 | `ageGateOffBracket` | the gated feature | its minimum age (R7) |
 
-**Inline references** (A12, A13, P1, P2; D37). A reference is a CommonMark code span (or
+**Inline references** (A12, A13, P1, P2). A reference is a CommonMark code span (or
 `<code>…</code>`) whose content, after the span's padding space is stripped, starts with
 `Class.`, `Datatype.`, `Enum.`, `Global.` or `Library.`. Its target is the text up to `|`, without
 a trailing argument list. A target of the form `Type` or `Type<.|:>Member` (identifier characters)
@@ -101,7 +101,7 @@ row per distinct unresolved reference; a page gives one row per occurrence, at i
 
 ## `readings.csv` / `readings.jsonl`
 
-Listings that are not faults (M8 F1): every numeric mention of the pages that no rule of
+Listings that are not faults (F1): every numeric mention of the pages that no rule of
 spec/facts.json classifies, so that no mention is silently dropped. Columns `code`, `kind`,
 `shard`, `subject` (`<page>:<line>`), `target` (`unit:<unit> = <value>`) and `theorem`, sorted
 like `faults.csv`. Each row is in the right-hand side of a kernel-proved theorem
@@ -136,9 +136,10 @@ The log of the last clean build, with timings and peak memory, is `build/build-l
 - `docs/checks.md` is generated by `scripts/catalog.js` from `spec/checks.json`, the report and
   the Lean sources: each check's question, rules, Lean definitions, lemmas, theorems and mutants.
 - The [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) is `explorer/` plus a `data.json` that
-  `scripts/explorer.js` builds from `faults.jsonl`, `summary.json` and `spec/checks.json` (each row:
-  check, kind, file, line, entity, target, status, theorem and its file and line).
-  `.github/workflows/pages.yml` deploys it on every push; no generated HTML is committed.
+  `scripts/explorer.js` builds from `faults.jsonl`, `summary.json`, `spec/checks.json` and
+  `spec/explain.json` (each row: check, kind, file, line, entity, target, status, theorem and its
+  file and line). `.github/workflows/pages.yml` deploys it on every push to `master`; no generated
+  HTML is committed.
 - `scripts/links.js` fails CI on a relative link in the repository's Markdown that names a
   missing file, heading or line.
 - `README.md` is hand-written prose with blocks that `scripts/readme.js` generates from
@@ -147,7 +148,7 @@ The log of the last clean build, with timings and peak memory, is `build/build-l
   CI regenerates it and fails on any difference.
 - `tools/independent/witness.js` re-reads the raw source file behind every row of `faults.jsonl`
   and confirms what the row asserts; CI fails on a row without a witness.
-- `verify/` is the independent verifier (M10, D23): its own parsers and checks, written from the
+- `verify/` is the independent verifier: its own parsers and checks, written from the
   specification without access to `tools/` or the Lean checks. Each family writes
   `verify/out/<family>.json`; `verify/compare.js` compares the (subject, target) multiset of every
   kind with `faults.jsonl` and CI fails on any difference. `docs/VERIFICATION.md` records the method,

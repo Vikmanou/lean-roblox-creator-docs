@@ -242,7 +242,16 @@ for (const codeId of cat.codes) {
     out.push(`| [${codeId}](findings/checks/${codeId}.md) | ${cell(cat.spec[codeId].question)} | ${n(k.defect)} | ${n(k.byDesign)} | ${n(k.counterexample)} |`);
   }
   const clean = cat.codes.filter(x => !all.some(r => r.code === x) && !cat.kindsOf(x).some(k => k.reading));
-  out.push('', `No faults: ${clean.map(x => `[${x}](findings/checks/${x}.md)`).join(', ')}.`, '');
+  const readingCodes = cat.codes.filter(x => cat.kindsOf(x).some(k => k.reading));
+  out.push('', `No faults: ${clean.map(x => `[${x}](findings/checks/${x}.md)`).join(', ')}.`);
+  if (readingCodes.length) {
+    const items = readingCodes.map(x => {
+      const k = cat.kindsOf(x).find(r => r.reading);
+      return `[${x}](findings/checks/${x}.md) (${n(k.faults)} readings in [\`report/readings.csv\`](report/readings.csv))`;
+    });
+    out.push('', `Readings (informational, not faults): ${items.join(', ')}.`);
+  }
+  out.push('');
   // Areas: first two path segments.
   const areas = new Map();
   for (const r of all) if (r.page && r.status === 'defect') {

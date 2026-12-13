@@ -2,7 +2,7 @@
 
 An independent verifier re-derived every fault list of `report/` from the raw files of
 [Roblox/creator-docs](https://github.com/Roblox/creator-docs) at the pinned commit, without
-using any of this project's extraction or checking code (MILESTONE.md M10, D23). This file
+using any of this project's extraction or checking code. This file
 records how, how well the first attempt agreed, what was fixed, and the final state.
 
 ## Method
@@ -11,12 +11,13 @@ records how, how well the first attempt agreed, what was fixed, and the final st
   `facts` and `models`), working in parallel, each writing its own program in `verify/`.
 - **Isolation:** the agents could not read `tools/` (the extractor and the second parser of the
   fidelity roundtrip), `CreatorDocs/` (the Lean checks and kernel), `Gen/`, `Results/`, `scripts/`
-  or the `report/` fault lists. Their specification was MILESTONE.md (§0, the decisions of §2,
-  the rule text of §5), `report/SCHEMA.md` (row formats), `report/summary.json` (counts only) and
-  `spec/*.json`, plus the raw files. One exception, stated in advance: the `facts`/`models`
-  verifier could read `CreatorDocs/Models/*.lean` for the models' constants, constructor names
-  and the meaning of each predicate (spec/facts.json names those constants); it re-implemented
-  every check in JavaScript (`verify/facts-models.js`) and derived the R4/R6/R7 lists itself.
+  or the `report/` fault lists. Their specification was the written rule descriptions (now
+  published in [`docs/checks.md`](checks.md)), [`report/SCHEMA.md`](../report/SCHEMA.md) (row
+  formats), `report/summary.json` (counts only) and `spec/*.json`, plus the raw files. One
+  exception, stated in advance: the `facts`/`models` verifier could read `CreatorDocs/Models/*.lean`
+  for the models' constants, constructor names and the meaning of each predicate (`spec/facts.json`
+  names those constants); it re-implemented every check in JavaScript (`verify/facts-models.js`)
+  and derived the R4/R6/R7 lists itself.
 - **Own parsers:** a Luau type tokenizer, CommonMark code-span and link scanners, a Lua lexer and
   receiver binding, GitHub heading slugs, a navigation walker, a JSON parser that keeps line
   numbers (`verify/cloud-json.js`, `verify/site-json.js`), a JSON Schema subset, a prose splitter
@@ -27,7 +28,7 @@ records how, how well the first attempt agreed, what was fixed, and the final st
   verifier decides what is a fault, not its triage.
 - **Root causes:** every differing row was traced in the raw files and classed as a verifier
   bug (fixed in `verify/`), a pipeline error (fixed in `tools/`, the verifier left as it was),
-  or a gap in the specification (settled in decision D37 and `report/SCHEMA.md`).
+  or a gap in the specification (settled and documented in [`report/SCHEMA.md`](../report/SCHEMA.md)).
 - **In CI:** `scripts/ci.sh` step 5 runs all five verifiers and `verify/compare.js`; any
   difference fails the build.
 
@@ -76,16 +77,16 @@ verifiers' lists and 49 verifier rows were not in the report.
    `creator-rewards.md:73`) stayed unclassified. Fact lines are now trimmed. The 3 mentions agree
    with their models.
 
-### Gaps in the specification (settled in D37 and `report/SCHEMA.md`)
+### Gaps in the specification (settled in `report/SCHEMA.md`)
 
 1. **Repeated references in one field (A13, 9 rows).** The report wrote one row per distinct
    unresolved reference per engine-reference text field. The verifier wrote one per occurrence. The
-   specification was silent; D37 keeps the report's reading, and the verifier offers the other
-   (`--per-occurrence`).
+   specification was silent; we kept the report's reading (documented in `report/SCHEMA.md`), and
+   the verifier offers the other (`--per-occurrence`).
 2. **Malformed reference targets (P1, 1 row).** `` `Class.CollectionService: RemoveTag()` ``:
    the report kept the target whole (`class:CollectionService: RemoveTag`), the verifier split
-   it at the first separator. D37 states that a target other than `Type` or `Type<.|:>Member`
-   is kept whole, as written.
+   it at the first separator. The specification now states that a target other than `Type` or
+   `Type<.|:>Member` is kept whole, as written.
 3. **Which edges of a cycle are faults (S7).** Settled by pipeline fix 4: all of them.
 
 ### Verifier errors (fixed in `verify/`)
@@ -110,10 +111,10 @@ verifiers' lists and 49 verifier rows were not in the report.
 - **Axioms:** `scripts/Axioms.lean` reports per family; all 6,021 theorems use only `propext`,
   `Quot.sound` and `Classical.choice` (the kernel and check libraries `CreatorDocs.Kernel`,
   `CreatorDocs.Checks` and every `Results.<Family>`), and no source contains a forbidden construct.
-- **Mutation run:** all **91** mutants of `scripts/mutate.sh` (one data mutant per kind with
-  faults, plus source mutants of the check logic, bitmaps, models and the pin) break the build in
-  the expected module; none survives. The full `scripts/ci.sh` run that recorded this also
-  rebuilt everything from clean in 60 s at a peak of 12.6 GB.
+- **Mutation run:** all **91** mutants of `scripts/mutate.sh` (75 data mutants covering every
+  non-model-only check, plus 16 source mutants of the check logic, bitmaps, models and the pin)
+  break the build in the expected module; none survives. The full `scripts/ci.sh` run that
+  recorded this also rebuilt everything from clean in 60 s at a peak of 12.6 GB.
 
 ## Limits
 

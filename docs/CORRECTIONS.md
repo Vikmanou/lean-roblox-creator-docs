@@ -1,13 +1,13 @@
 # Corrections
 
 Numbers this repository stated that turned out to be wrong, with the cause and the fix. Each entry
-names the commit whose `report/summary.json` carried the wrong number. Until the first public
-release, nothing here had left this repository.
+names the commit whose `report/summary.json` carried the wrong number. All entries below were
+corrected before the first public release.
 
-## M10 (independent verification)
+## Independent verification
 
 Found when an independent verifier re-derived every fault list ([`VERIFICATION.md`](VERIFICATION.md)). Wrong in
-`report/` up to and including commit `76e3092` (M9).
+`report/` up to and including commit `76e3092`.
 
 | check | was | is | cause |
 |---|---:|---:|---|

@@ -1,5 +1,5 @@
 name = "lean-roblox-creator-docs"
-version = "1.0.0"
+version = "1.1.0"
 defaultTargets = ["CreatorDocs", "Gen", "Results", "compute", "roundtrip", "report"]
 
 # Hand-written kernel, checks and theorems.
@@ -19,13 +19,13 @@ name = "Results"
 name = "compute"
 root = "Exe.Compute"
 
-# Reads the Gen definitions from the environment and prints canonical JSON (D5).
+# Reads the Gen definitions from the environment and prints canonical JSON.
 [[lean_exe]]
 name = "roundtrip"
 root = "Exe.Roundtrip"
 supportInterpreter = true
 
-# Reads the Results theorem types from the environment and writes report/ (D13, D26).
+# Reads the Results theorem types from the environment and writes report/.
 [[lean_exe]]
 name = "report"
 root = "Exe.Report"

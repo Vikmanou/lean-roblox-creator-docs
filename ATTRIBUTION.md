@@ -39,6 +39,6 @@ or sponsored by Roblox Corporation.
 
 - [Lean 4](https://github.com/leanprover/lean4) (Apache-2.0), core library only.
 - npm packages, locked in each `package-lock.json`: [`js-yaml`](https://github.com/nodeca/js-yaml)
-  (MIT) and its dependency `argparse` (Python-2.0) in `tools/extract` and `research`;
+  (MIT) and its dependency `argparse` (Python-2.0) in `tools/extract` and `docs/research`;
   [`yaml`](https://github.com/eemeli/yaml) (ISC) in `tools/independent` and `verify`.
   They are installed by `npm ci` and are not part of this repository.
