@@ -1,5 +1,0 @@
-{
-  "private": true,
-  "description": "Research probe for creator-docs invariants (not the verified checker)",
-  "dependencies": { "js-yaml": "4.1.0" }
-}

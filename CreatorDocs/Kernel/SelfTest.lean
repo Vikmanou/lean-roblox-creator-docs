@@ -1,5 +1,4 @@
 import CreatorDocs.Kernel.Bitmap
-import CreatorDocs.Kernel.Records
 import CreatorDocs.Kernel.Scan
 
 /-!

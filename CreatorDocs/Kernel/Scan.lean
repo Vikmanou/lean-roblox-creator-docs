@@ -1,12 +1,22 @@
 /-!
-# `scan`: a check as a per-record fault function
+# `scan` and shared record types
 
 Every check is `scan f` for a per-record function `f : α → List β` (the faults of one record).
-`scan` is structurally recursive (D10), so the kernel evaluates it directly, and `scan_append`
-lets a corpus theorem be assembled from the shard theorems without recomputation (D27).
+`scan` is structurally recursive, so the kernel evaluates it directly, and `scan_append` lets a
+corpus theorem be assembled from the shard theorems without recomputation.
+
+`Ref` is shared across check families; family-specific records live in
+`CreatorDocs/{Api,Pages,Site,Cloud,Facts}/Records.lean`.
 -/
 namespace CreatorDocs
 
+/-- A reference from one id to another, the evidence of a missing-target fault. -/
+structure Ref where
+  src : Nat
+  tgt : Nat
+  deriving DecidableEq, Repr
+
+/-- Apply a per-record check `f` across a list of records. -/
 def scan {α β : Type} (f : α → List β) : List α → List β
   | [] => []
   | a :: as => f a ++ scan f as

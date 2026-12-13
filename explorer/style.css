@@ -1,4 +1,4 @@
-/* The findings explorer (design notes in DESIGN.md).
+/* The findings explorer.
    Operate mode: a lookup tool. One system sans, a fixed rem scale (ratio about 1.2), monospace only
    for data (paths, API keys, theorem names). Status colors validated with the dataviz checks (light
    on #FFFFFF, dark on #1E2440); every status also carries a shape and a word, never color alone. */

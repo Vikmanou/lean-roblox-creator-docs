@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local CI (D19). .github/workflows/ci.yml only installs the toolchains and runs this script.
 #
-# What a green run proves, for the pinned creator-docs commit (CreatorDocs/Source.lean):
+# What a green run proves, for the pinned creator-docs commit (CreatorDocs/Pin.lean):
 #   1. Gen/ is exactly what tools/extract produces from the source (regenerate-and-diff).
 #   2. Results/ is exactly what the compiled checks compute on those facts (regenerate-and-diff).
 #   3. The Lean kernel proves every Results theorem: each check's exact fault list per shard,

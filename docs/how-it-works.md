@@ -163,6 +163,5 @@ independent verifier reported the same row.
 | `report/` | faults, readings, summary | `lake exe report` |
 | `FINDINGS.md`, `findings/`, `docs/checks.md`, the README's numbers | reader views | `scripts/findings.js`, `scripts/catalog.js`, `scripts/readme.js` |
 | `explorer/` | static findings explorer (`scripts/explorer.js` builds `build/site/`) | hand |
-| `docs/research/` | historical pre-verification probe scripts | hand |
 | `Exe/` | the three executables (`compute`, `roundtrip`, `report`) | hand |
 | `tools/`, `verify/`, `scripts/` | the extractor, the second extractor and witnesses, the independent verifier, CI and generators | hand |

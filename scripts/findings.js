@@ -33,8 +33,8 @@ const anchor = s => s.toLowerCase().replace(/[^\w\- ]/g, '').replace(/ /g, '-');
 const EXPLORER = 'https://vikmanou.github.io/lean-roblox-creator-docs/';
 const STATUS_ORDER = { defect: 0, byDesign: 1, counterexample: 2 };
 
-// ---- Rows, each placed in the pinned source and tied to its theorem (scripts/lib/rows.js).
-const { raw: rows, all, sourceUrl } = require('./lib/rows.js').rows(root, cat);
+// ---- Rows, each placed in the pinned source and tied to its theorem (scripts/lib/checks.js).
+const { raw: rows, all, sourceUrl } = checksLib.rows(root, cat);
 const byStatus = (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
 const order = (a, b) => cat.codes.indexOf(a.code) - cat.codes.indexOf(b.code) || byStatus(a, b) || a.i - b.i;
 

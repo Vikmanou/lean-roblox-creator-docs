@@ -44,7 +44,7 @@ Records checked: 647 ([what a record is](../report/SCHEMA.md#summaryjson)). [Fin
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `inheritsMissing` | The class inherits from a class that is not defined. | [`inheritsMissing`](../CreatorDocs/Checks/Api.lean#L48) | none |
+| `inheritsMissing` | The class inherits from a class that is not defined. | [`inheritsMissing`](../CreatorDocs/Checks/Api.lean#L47) | none |
 
 **Theorems:** 22 shard theorems, such as [`Results.Api.inheritsMissing_Class_A`](../Results/Api/Types/Class/A.lean#L14).
 
@@ -58,11 +58,11 @@ Records checked: 647 ([what a record is](../report/SCHEMA.md#summaryjson)). [Fin
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `multiParent` | The class lists more than one superclass. | [`multiParent`](../CreatorDocs/Checks/Api.lean#L75) | none |
-| `rankViolation` | The class's rank is not above its superclass's rank, so inheritance could loop. | [`rankViolation`](../CreatorDocs/Checks/Api.lean#L84) | none |
-| `extraRoot` | A class other than `Object` has no superclass. | [`extraRoot`](../CreatorDocs/Checks/Api.lean#L91) | none |
+| `multiParent` | The class lists more than one superclass. | [`multiParent`](../CreatorDocs/Checks/Api.lean#L74) | none |
+| `rankViolation` | The class's rank is not above its superclass's rank, so inheritance could loop. | [`rankViolation`](../CreatorDocs/Checks/Api.lean#L83) | none |
+| `extraRoot` | A class other than `Object` has no superclass. | [`extraRoot`](../CreatorDocs/Checks/Api.lean#L90) | none |
 
-**Meaning:** [`acyclic_of_rankViolation_nil`](../CreatorDocs/Checks/Api.lean#L117), [`Results.Api.classes_acyclic`](../Results/Api/Corpus.lean#L1374).
+**Meaning:** [`acyclic_of_rankViolation_nil`](../CreatorDocs/Checks/Api.lean#L116), [`Results.Api.classes_acyclic`](../Results/Api/Corpus.lean#L1374).
 
 **Theorems:** 66 shard theorems, such as [`Results.Api.multiParent_Class_A`](../Results/Api/Types/Class/A.lean#L20).
 
@@ -76,8 +76,8 @@ Records checked: 647 ([what a record is](../report/SCHEMA.md#summaryjson)). [Fin
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `descendantNotChild` | A class listed under `descendants` does not inherit from this class. | [`descendantNotChild`](../CreatorDocs/Checks/Api.lean#L139) | none |
-| `childNotListed` | A class that inherits from this class is missing from `descendants`. | [`childNotListed`](../CreatorDocs/Checks/Api.lean#L146) | none |
+| `descendantNotChild` | A class listed under `descendants` does not inherit from this class. | [`descendantNotChild`](../CreatorDocs/Checks/Api.lean#L138) | none |
+| `childNotListed` | A class that inherits from this class is missing from `descendants`. | [`childNotListed`](../CreatorDocs/Checks/Api.lean#L145) | none |
 
 **Theorems:** 44 shard theorems, such as [`Results.Api.descendantNotChild_Class_A`](../Results/Api/Types/Class/A.lean#L38).
 
@@ -91,7 +91,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `typeUnresolved` | A member's type names no engine type and no primitive of `spec/engine.json`. | [`typeUnresolved`](../CreatorDocs/Checks/Api.lean#L182) | 252 defects |
+| `typeUnresolved` | A member's type names no engine type and no primitive of `spec/engine.json`. | [`typeUnresolved`](../CreatorDocs/Checks/Api.lean#L181) | 252 defects |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.typeUnresolved_Class_A`](../Results/Api/Types/Class/A.lean#L50).
 
@@ -107,8 +107,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `deprecatedNoMessage` | Tagged `Deprecated` without a `deprecation_message`. | [`deprecatedNoMessage`](../CreatorDocs/Checks/Api.lean#L195) | 210 defects |
-| `messageNotDeprecated` | Has a `deprecation_message` but no `Deprecated` tag. | [`messageNotDeprecated`](../CreatorDocs/Checks/Api.lean#L201) | 178 defects |
+| `deprecatedNoMessage` | Tagged `Deprecated` without a `deprecation_message`. | [`deprecatedNoMessage`](../CreatorDocs/Checks/Api.lean#L194) | 210 defects |
+| `messageNotDeprecated` | Has a `deprecation_message` but no `Deprecated` tag. | [`messageNotDeprecated`](../CreatorDocs/Checks/Api.lean#L200) | 178 defects |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.deprecatedNoMessage_Class_A`](../Results/Api/Types/Class/A.lean#L74).
 
@@ -124,7 +124,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `memberPrefix` | A member's name lacks its owner's prefix (`.` or `:` by kind; enum items, globals and math operations are unprefixed). | [`memberPrefix`](../CreatorDocs/Checks/Api.lean#L223) | none |
+| `memberPrefix` | A member's name lacks its owner's prefix (`.` or `:` by kind; enum items, globals and math operations are unprefixed). | [`memberPrefix`](../CreatorDocs/Checks/Api.lean#L222) | none |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.memberPrefix_Class_A`](../Results/Api/Types/Class/A.lean#L110).
 
@@ -138,8 +138,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `duplicateMember` | The same member is defined twice in its file. | [`duplicateMember`](../CreatorDocs/Checks/Api.lean#L234) | 2 defects |
-| `memberOverride` (conjecture) | A class redefines a member of one of its superclasses (conjecture: no class does). | [`memberOverride`](../CreatorDocs/Checks/Api.lean#L243) | 20 counterexamples |
+| `duplicateMember` | The same member is defined twice in its file. | [`duplicateMember`](../CreatorDocs/Checks/Api.lean#L233) | 2 defects |
+| `memberOverride` (conjecture) | A class redefines a member of one of its superclasses (conjecture: no class does). | [`memberOverride`](../CreatorDocs/Checks/Api.lean#L242) | 20 counterexamples |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.duplicateMember_Class_A`](../Results/Api/Types/Class/A.lean#L116).
 
@@ -155,8 +155,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `duplicateItemName` | Two items of one enum share a name. | [`duplicateItemName`](../CreatorDocs/Checks/Api.lean#L253) | none |
-| `duplicateItemValue` | Two items of one enum share a value. | [`duplicateItemValue`](../CreatorDocs/Checks/Api.lean#L264) | none |
+| `duplicateItemName` | Two items of one enum share a name. | [`duplicateItemName`](../CreatorDocs/Checks/Api.lean#L252) | none |
+| `duplicateItemValue` | Two items of one enum share a value. | [`duplicateItemValue`](../CreatorDocs/Checks/Api.lean#L263) | none |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.duplicateItemName_Class_A`](../Results/Api/Types/Class/A.lean#L128).
 
@@ -170,7 +170,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `emptySummary` | The `summary` is empty. | [`emptySummary`](../CreatorDocs/Checks/Api.lean#L273) | 166 defects |
+| `emptySummary` | The `summary` is empty. | [`emptySummary`](../CreatorDocs/Checks/Api.lean#L272) | 166 defects |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.emptySummary_Class_A`](../Results/Api/Types/Class/A.lean#L140).
 
@@ -186,7 +186,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `fileNameMismatch` | The declared `name` differs from the file name. | [`fileNameMismatch`](../CreatorDocs/Checks/Api.lean#L280) | 2 by design |
+| `fileNameMismatch` | The declared `name` differs from the file name. | [`fileNameMismatch`](../CreatorDocs/Checks/Api.lean#L279) | 2 by design |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.fileNameMismatch_Class_A`](../Results/Api/Types/Class/A.lean#L157).
 
@@ -202,7 +202,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `schemaValueInvalid` | A value at a closed `enum` of the schema is not one of its allowed values. | [`schemaValueInvalid`](../CreatorDocs/Checks/Api.lean#L291) | none |
+| `schemaValueInvalid` | A value at a closed `enum` of the schema is not one of its allowed values. | [`schemaValueInvalid`](../CreatorDocs/Checks/Api.lean#L290) | none |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.schemaValueInvalid_Class_A`](../Results/Api/Types/Class/A.lean#L163).
 
@@ -216,8 +216,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `deprecationRefUnresolved` | The deprecation message names an API that is not defined. | [`deprecationRefUnresolved`](../CreatorDocs/Checks/Api.lean#L310) | none |
-| `deprecationRefDeprecated` | The deprecation message points to a replacement that is itself deprecated. | [`deprecationRefDeprecated`](../CreatorDocs/Checks/Api.lean#L324) | 42 (24 defects, 18 by design) |
+| `deprecationRefUnresolved` | The deprecation message names an API that is not defined. | [`deprecationRefUnresolved`](../CreatorDocs/Checks/Api.lean#L309) | none |
+| `deprecationRefDeprecated` | The deprecation message points to a replacement that is itself deprecated. | [`deprecationRefDeprecated`](../CreatorDocs/Checks/Api.lean#L323) | 42 (24 defects, 18 by design) |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.deprecationRefUnresolved_Class_A`](../Results/Api/Types/Class/A.lean#L169).
 
@@ -233,7 +233,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `refUnresolved` | An inline reference in the engine reference names no defined API. | [`refUnresolved`](../CreatorDocs/Checks/Api.lean#L304) | 114 defects |
+| `refUnresolved` | An inline reference in the engine reference names no defined API. | [`refUnresolved`](../CreatorDocs/Checks/Api.lean#L303) | 114 defects |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.refUnresolved_Class_A`](../Results/Api/Types/Class/A.lean#L181).
 
@@ -249,9 +249,9 @@ Records checked: 647 / 1,228 ([what a record is](../report/SCHEMA.md#summaryjson
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `serviceCreatable` (conjecture) | A service is creatable with `Instance.new` (conjecture: services are not). | [`serviceCreatable`](../CreatorDocs/Checks/Api.lean#L334) | 5 counterexamples |
-| `serviceSubclassed` (conjecture) | A class inherits from a service (conjecture: none does). | [`serviceSubclassed`](../CreatorDocs/Checks/Api.lean#L342) | 4 counterexamples |
-| `deprecatedTypeLiveMember` (conjecture) | A deprecated type has a member that is not deprecated (conjecture: none has). | [`deprecatedTypeLiveMember`](../CreatorDocs/Checks/Api.lean#L352) | 115 counterexamples |
+| `serviceCreatable` (conjecture) | A service is creatable with `Instance.new` (conjecture: services are not). | [`serviceCreatable`](../CreatorDocs/Checks/Api.lean#L333) | 5 counterexamples |
+| `serviceSubclassed` (conjecture) | A class inherits from a service (conjecture: none does). | [`serviceSubclassed`](../CreatorDocs/Checks/Api.lean#L341) | 4 counterexamples |
+| `deprecatedTypeLiveMember` (conjecture) | A deprecated type has a member that is not deprecated (conjecture: none has). | [`deprecatedTypeLiveMember`](../CreatorDocs/Checks/Api.lean#L351) | 115 counterexamples |
 
 **Theorems:** 116 shard theorems, such as [`Results.Api.serviceCreatable_Class_A`](../Results/Api/Types/Class/A.lean#L199).
 

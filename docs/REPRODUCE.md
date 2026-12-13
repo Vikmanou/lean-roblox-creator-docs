@@ -91,13 +91,13 @@ of the documentation ([`docs/checks.md`](checks.md), [`report/SCHEMA.md`](../rep
 
 ## Moving the pin
 
-Results are always tied to one creator-docs commit (`CreatorDocs/Source.lean`). To check a newer
+Results are always tied to one creator-docs commit (`CreatorDocs/Pin.lean`). To check a newer
 one:
 
 ```bash
 git -C vendor/creator-docs fetch --depth 1 origin <sha>
 git -C vendor/creator-docs checkout <sha>
-# set pinnedCommit in CreatorDocs/Source.lean to <sha>
+# set pinnedCommit in CreatorDocs/Pin.lean to <sha>
 node tools/extract/index.js .
 lake build compute && lake exe compute .
 lake build && lake exe report .
@@ -114,4 +114,4 @@ node verify/compare.js .
 must be removed. A new fault of a rule is reported as a defect, and a new fault of a conjecture
 as a counterexample, unless an allowlist entry names it, so review the new rows before
 publishing. After updating the pin, run `bash scripts/ci.sh` to confirm the verifier and mutants
-agree, and record the change in numbers in `CHANGELOG.md`.
+agree.

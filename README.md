@@ -141,7 +141,7 @@ Records are what a check runs over: engine types or classes, pages and engine fi
 | [`FINDINGS.md`](FINDINGS.md), [`findings/`](findings/README.md) | the findings, by check and by page | generated |
 | [`explorer/`](explorer/) | the [explorer](https://vikmanou.github.io/lean-roblox-creator-docs/) page; `scripts/explorer.js` adds the data and `pages.yml` deploys it | hand-written |
 | [`report/`](report/) | every fault and reading as CSV and JSON Lines, and `summary.json` | generated |
-| [`docs/`](docs/) | [the checks](docs/checks.md) (generated), [how it works](docs/how-it-works.md), [reproduce](docs/REPRODUCE.md), [verification](docs/VERIFICATION.md), [corrections](docs/CORRECTIONS.md), [research probes](docs/research/README.md) | hand-written |
+| [`docs/`](docs/) | [the checks](docs/checks.md) (generated), [how it works](docs/how-it-works.md), [reproduce](docs/REPRODUCE.md), [verification](docs/VERIFICATION.md) | hand-written |
 | [`CreatorDocs/`](CreatorDocs/) | the Lean kernel, the checks, the rule models and the by-design allowlist | hand-written |
 | [`Gen/`](Gen/) | the documentation's facts as Lean data | generated |
 | [`Results/`](Results/) | the theorems: one exact fault list per check and shard | generated |

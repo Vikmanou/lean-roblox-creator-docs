@@ -1,6 +1,6 @@
 // Builds the findings explorer into build/site/ (MILESTONE.md M13, D43): the hand-written page in
 // explorer/ plus data.json, made from report/ and spec/checks.json with the same row placement as
-// findings/ (scripts/lib/rows.js). Nothing is committed: .github/workflows/pages.yml runs this
+// findings/ (scripts/lib/checks.js). Nothing is committed: .github/workflows/pages.yml runs this
 // and deploys build/site; scripts/ci.sh runs it as a smoke test.
 //
 // Theorem links point at this repository at the commit being built (GITHUB_SHA on GitHub,
@@ -19,7 +19,7 @@ const root = path.resolve(process.argv[2] || '.');
 const out = path.resolve(root, process.argv[3] || 'build/site');
 const cat = checksLib.load(root);
 const { summary } = cat;
-const { all } = require('./lib/rows.js').rows(root, cat);
+const { all } = checksLib.rows(root, cat);
 
 const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim();
 const sha = process.env.GITHUB_SHA || git('rev-parse', 'HEAD');
@@ -108,7 +108,7 @@ for (const s of STATUSES) {
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
-// Regular files only (not this folder's DESIGN.md, which is for whoever changes the page).
+// Regular files only.
 for (const e of fs.readdirSync(path.join(root, 'explorer'), { withFileTypes: true })) {
   if (e.isFile() && !e.name.endsWith('.md')) fs.copyFileSync(path.join(root, 'explorer', e.name), path.join(out, e.name));
 }
