@@ -5,11 +5,11 @@ import CreatorDocs.Site.Records
 import CreatorDocs.Checks.Site
 
 /-!
-# Open Cloud checks (MILESTONE.md M7: O0–O7)
+# Open Cloud checks (O0–O7)
 
-Each check is `scan` of a per-record function over the `SpecRec`s of one OpenAPI document
-(D10); O7 runs over the site records (M6), whose links include those of the documents' text.
-Every result element is an `At ⟨file, line, id⟩`. Bitmap parameters come from spec/cloud.json
+Each check is `scan` of a per-record function over the `SpecRec`s of one OpenAPI document;
+O7 runs over the site records, whose links include those of the documents' text. Every result
+element is an `At ⟨file, line, id⟩`. Bitmap parameters come from `spec/cloud.json`
 (`supportedVersion`, `validCode`, `successCode`) or are tied to the records by the theorems of
 `Results.Cloud.Bitmaps` (`definedComponent`, `opTarget`, `opAnchor`, and the O2 index
 `Gen.Cloud.Env.ops`).
@@ -69,9 +69,14 @@ def sameOp (a b : OpKey) : Bool := a.method == b.method && (endsWith a.segs b.se
 
 /-- O2: an `operationId` that another document gives to a different operation. -/
 def operationIdConflictOf (index : List OpKey) (s : SpecRec) : List At :=
-  s.opKeys.filterMap fun k =>
-    if index.any (fun j => j.opId == k.opId && j.file != k.file && !sameOp j k) then
-      some ⟨s.file, (s.ops.find? (·.key == k.key)).elim 0 (·.line), k.opId⟩ else none
+  s.ops.filterMap fun o =>
+    match o.opId with
+    | some id =>
+      let k : OpKey := ⟨s.file, id, o.key, o.method, o.segs⟩
+      if index.any (fun j => j.opId == id && j.file != s.file && !sameOp j k) then
+        some ⟨s.file, o.line, id⟩
+      else none
+    | none => none
 def operationIdConflict (index : List OpKey) := scan (operationIdConflictOf index)
 theorem operationIdConflict_append (i as bs) :
     operationIdConflict i (as ++ bs) = operationIdConflict i as ++ operationIdConflict i bs := scan_append ..
@@ -160,11 +165,6 @@ theorem successResponseMissing_append (v as bs) :
 
 /-! ## O6: examples -/
 
-/-- `a ≤ b` for decimals. -/
-def _root_.CreatorDocs.Cloud.Dec.le (a b : Dec) : Bool :=
-  let e := min a.e b.e
-  a.m * 10 ^ (a.e - e).toNat ≤ b.m * 10 ^ (b.e - e).toNat
-
 /-- The type codes a value has: an integral number is both `number` and `integer`. -/
 def _root_.CreatorDocs.Cloud.JVal.typeCodes : JVal → List Nat
   | .scalar .null => []
@@ -212,10 +212,8 @@ theorem exampleInvalid_append (as bs) :
 
 /-- O7: links with a fragment that resolve to an Open Cloud reference page or OpenAPI document
 (`opTarget`) whose operations have no such anchor (`opAnchor`). -/
-def opAnchorUnresolvedOf (defined opTarget opAnchor : Nat) (r : SiteRec) : List At :=
-  r.links.filterMap fun l => match anchorOf defined l with
-    | some (t, a) => if Bitmap.mem opTarget t && !Bitmap.mem opAnchor a then some ⟨r.file, l.line, a⟩ else none
-    | none => none
+def opAnchorUnresolvedOf (defined opTarget opAnchor : Nat) : SiteRec → List At :=
+  anchorUnresolvedOf defined opTarget opAnchor
 def opAnchorUnresolved (defined opTarget opAnchor : Nat) := scan (opAnchorUnresolvedOf defined opTarget opAnchor)
 theorem opAnchorUnresolved_append (d t a as bs) :
     opAnchorUnresolved d t a (as ++ bs) = opAnchorUnresolved d t a as ++ opAnchorUnresolved d t a bs :=

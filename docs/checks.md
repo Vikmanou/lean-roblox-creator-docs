@@ -14,7 +14,7 @@ theorem linkUnresolved_Root :
   decide +kernel
 ```
 
-([`Results.Site.Files.linkUnresolved_Root`](../Results/Site/Files/Root.lean#L18); each `⟨file, line, target⟩` is a row of the report, with names interned as numbers.) An empty list is a proved invariant over that shard; a non-empty list is a certified finding.
+([`Results.Site.Files.linkUnresolved_Root`](../Results/Site/Files/Root.lean#L17); each `⟨file, line, target⟩` is a row of the report, with names interned as numbers.) An empty list is a proved invariant over that shard; a non-empty list is a certified finding.
 
 For each check below:
 
@@ -44,7 +44,7 @@ Records checked: 647 ([what a record is](../report/SCHEMA.md#summaryjson)). [Fin
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `inheritsMissing` | The class inherits from a class that is not defined. | [`inheritsMissing`](../CreatorDocs/Checks/Api.lean#L51) | none |
+| `inheritsMissing` | The class inherits from a class that is not defined. | [`inheritsMissing`](../CreatorDocs/Checks/Api.lean#L48) | none |
 
 **Theorems:** 22 shard theorems, such as [`Results.Api.inheritsMissing_Class_A`](../Results/Api/Types/Class/A.lean#L14).
 
@@ -58,11 +58,11 @@ Records checked: 647 ([what a record is](../report/SCHEMA.md#summaryjson)). [Fin
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `multiParent` | The class lists more than one superclass. | [`multiParent`](../CreatorDocs/Checks/Api.lean#L78) | none |
-| `rankViolation` | The class's rank is not above its superclass's rank, so inheritance could loop. | [`rankViolation`](../CreatorDocs/Checks/Api.lean#L87) | none |
-| `extraRoot` | A class other than `Object` has no superclass. | [`extraRoot`](../CreatorDocs/Checks/Api.lean#L94) | none |
+| `multiParent` | The class lists more than one superclass. | [`multiParent`](../CreatorDocs/Checks/Api.lean#L75) | none |
+| `rankViolation` | The class's rank is not above its superclass's rank, so inheritance could loop. | [`rankViolation`](../CreatorDocs/Checks/Api.lean#L84) | none |
+| `extraRoot` | A class other than `Object` has no superclass. | [`extraRoot`](../CreatorDocs/Checks/Api.lean#L91) | none |
 
-**Meaning:** [`acyclic_of_rankViolation_nil`](../CreatorDocs/Checks/Api.lean#L120), [`Results.Api.classes_acyclic`](../Results/Api/Corpus.lean#L1374).
+**Meaning:** [`acyclic_of_rankViolation_nil`](../CreatorDocs/Checks/Api.lean#L117), [`Results.Api.classes_acyclic`](../Results/Api/Corpus.lean#L1374).
 
 **Theorems:** 66 shard theorems, such as [`Results.Api.multiParent_Class_A`](../Results/Api/Types/Class/A.lean#L20).
 
@@ -76,8 +76,8 @@ Records checked: 647 ([what a record is](../report/SCHEMA.md#summaryjson)). [Fin
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `descendantNotChild` | A class listed under `descendants` does not inherit from this class. | [`descendantNotChild`](../CreatorDocs/Checks/Api.lean#L142) | none |
-| `childNotListed` | A class that inherits from this class is missing from `descendants`. | [`childNotListed`](../CreatorDocs/Checks/Api.lean#L149) | none |
+| `descendantNotChild` | A class listed under `descendants` does not inherit from this class. | [`descendantNotChild`](../CreatorDocs/Checks/Api.lean#L139) | none |
+| `childNotListed` | A class that inherits from this class is missing from `descendants`. | [`childNotListed`](../CreatorDocs/Checks/Api.lean#L146) | none |
 
 **Theorems:** 44 shard theorems, such as [`Results.Api.descendantNotChild_Class_A`](../Results/Api/Types/Class/A.lean#L38).
 
@@ -91,7 +91,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `typeUnresolved` | A member's type names no engine type and no primitive of `spec/engine.json`. | [`typeUnresolved`](../CreatorDocs/Checks/Api.lean#L163) | 252 defects |
+| `typeUnresolved` | A member's type names no engine type and no primitive of `spec/engine.json`. | [`typeUnresolved`](../CreatorDocs/Checks/Api.lean#L182) | 252 defects |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.typeUnresolved_Class_A`](../Results/Api/Types/Class/A.lean#L50).
 
@@ -107,8 +107,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `deprecatedNoMessage` | Tagged `Deprecated` without a `deprecation_message`. | [`deprecatedNoMessage`](../CreatorDocs/Checks/Api.lean#L176) | 210 defects |
-| `messageNotDeprecated` | Has a `deprecation_message` but no `Deprecated` tag. | [`messageNotDeprecated`](../CreatorDocs/Checks/Api.lean#L182) | 178 defects |
+| `deprecatedNoMessage` | Tagged `Deprecated` without a `deprecation_message`. | [`deprecatedNoMessage`](../CreatorDocs/Checks/Api.lean#L195) | 210 defects |
+| `messageNotDeprecated` | Has a `deprecation_message` but no `Deprecated` tag. | [`messageNotDeprecated`](../CreatorDocs/Checks/Api.lean#L201) | 178 defects |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.deprecatedNoMessage_Class_A`](../Results/Api/Types/Class/A.lean#L74).
 
@@ -124,7 +124,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `memberPrefix` | A member's name lacks its owner's prefix (`.` or `:` by kind; enum items, globals and math operations are unprefixed). | [`memberPrefix`](../CreatorDocs/Checks/Api.lean#L204) | none |
+| `memberPrefix` | A member's name lacks its owner's prefix (`.` or `:` by kind; enum items, globals and math operations are unprefixed). | [`memberPrefix`](../CreatorDocs/Checks/Api.lean#L223) | none |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.memberPrefix_Class_A`](../Results/Api/Types/Class/A.lean#L110).
 
@@ -138,8 +138,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `duplicateMember` | The same member is defined twice in its file. | [`duplicateMember`](../CreatorDocs/Checks/Api.lean#L215) | 2 defects |
-| `memberOverride` (conjecture) | A class redefines a member of one of its superclasses (conjecture: no class does). | [`memberOverride`](../CreatorDocs/Checks/Api.lean#L224) | 20 counterexamples |
+| `duplicateMember` | The same member is defined twice in its file. | [`duplicateMember`](../CreatorDocs/Checks/Api.lean#L234) | 2 defects |
+| `memberOverride` (conjecture) | A class redefines a member of one of its superclasses (conjecture: no class does). | [`memberOverride`](../CreatorDocs/Checks/Api.lean#L243) | 20 counterexamples |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.duplicateMember_Class_A`](../Results/Api/Types/Class/A.lean#L116).
 
@@ -155,8 +155,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `duplicateItemName` | Two items of one enum share a name. | [`duplicateItemName`](../CreatorDocs/Checks/Api.lean#L234) | none |
-| `duplicateItemValue` | Two items of one enum share a value. | [`duplicateItemValue`](../CreatorDocs/Checks/Api.lean#L245) | none |
+| `duplicateItemName` | Two items of one enum share a name. | [`duplicateItemName`](../CreatorDocs/Checks/Api.lean#L253) | none |
+| `duplicateItemValue` | Two items of one enum share a value. | [`duplicateItemValue`](../CreatorDocs/Checks/Api.lean#L264) | none |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.duplicateItemName_Class_A`](../Results/Api/Types/Class/A.lean#L128).
 
@@ -170,7 +170,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `emptySummary` | The `summary` is empty. | [`emptySummary`](../CreatorDocs/Checks/Api.lean#L254) | 166 defects |
+| `emptySummary` | The `summary` is empty. | [`emptySummary`](../CreatorDocs/Checks/Api.lean#L273) | 166 defects |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.emptySummary_Class_A`](../Results/Api/Types/Class/A.lean#L140).
 
@@ -186,7 +186,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `fileNameMismatch` | The declared `name` differs from the file name. | [`fileNameMismatch`](../CreatorDocs/Checks/Api.lean#L261) | 2 by design |
+| `fileNameMismatch` | The declared `name` differs from the file name. | [`fileNameMismatch`](../CreatorDocs/Checks/Api.lean#L280) | 2 by design |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.fileNameMismatch_Class_A`](../Results/Api/Types/Class/A.lean#L157).
 
@@ -202,7 +202,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `schemaValueInvalid` | A value at a closed `enum` of the schema is not one of its allowed values. | [`schemaValueInvalid`](../CreatorDocs/Checks/Api.lean#L272) | none |
+| `schemaValueInvalid` | A value at a closed `enum` of the schema is not one of its allowed values. | [`schemaValueInvalid`](../CreatorDocs/Checks/Api.lean#L291) | none |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.schemaValueInvalid_Class_A`](../Results/Api/Types/Class/A.lean#L163).
 
@@ -216,8 +216,8 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `deprecationRefUnresolved` | The deprecation message names an API that is not defined. | [`deprecationRefUnresolved`](../CreatorDocs/Checks/Api.lean#L291) | none |
-| `deprecationRefDeprecated` | The deprecation message points to a replacement that is itself deprecated. | [`deprecationRefDeprecated`](../CreatorDocs/Checks/Api.lean#L305) | 42 (24 defects, 18 by design) |
+| `deprecationRefUnresolved` | The deprecation message names an API that is not defined. | [`deprecationRefUnresolved`](../CreatorDocs/Checks/Api.lean#L310) | none |
+| `deprecationRefDeprecated` | The deprecation message points to a replacement that is itself deprecated. | [`deprecationRefDeprecated`](../CreatorDocs/Checks/Api.lean#L324) | 42 (24 defects, 18 by design) |
 
 **Theorems:** 144 shard theorems, such as [`Results.Api.deprecationRefUnresolved_Class_A`](../Results/Api/Types/Class/A.lean#L169).
 
@@ -233,7 +233,7 @@ Records checked: 1,228 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `refUnresolved` | An inline reference in the engine reference names no defined API. | [`refUnresolved`](../CreatorDocs/Checks/Api.lean#L285) | 114 defects |
+| `refUnresolved` | An inline reference in the engine reference names no defined API. | [`refUnresolved`](../CreatorDocs/Checks/Api.lean#L304) | 114 defects |
 
 **Theorems:** 72 shard theorems, such as [`Results.Api.refUnresolved_Class_A`](../Results/Api/Types/Class/A.lean#L181).
 
@@ -249,9 +249,9 @@ Records checked: 647 / 1,228 ([what a record is](../report/SCHEMA.md#summaryjson
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `serviceCreatable` (conjecture) | A service is creatable with `Instance.new` (conjecture: services are not). | [`serviceCreatable`](../CreatorDocs/Checks/Api.lean#L322) | 5 counterexamples |
-| `serviceSubclassed` (conjecture) | A class inherits from a service (conjecture: none does). | [`serviceSubclassed`](../CreatorDocs/Checks/Api.lean#L330) | 4 counterexamples |
-| `deprecatedTypeLiveMember` (conjecture) | A deprecated type has a member that is not deprecated (conjecture: none has). | [`deprecatedTypeLiveMember`](../CreatorDocs/Checks/Api.lean#L340) | 115 counterexamples |
+| `serviceCreatable` (conjecture) | A service is creatable with `Instance.new` (conjecture: services are not). | [`serviceCreatable`](../CreatorDocs/Checks/Api.lean#L334) | 5 counterexamples |
+| `serviceSubclassed` (conjecture) | A class inherits from a service (conjecture: none does). | [`serviceSubclassed`](../CreatorDocs/Checks/Api.lean#L342) | 4 counterexamples |
+| `deprecatedTypeLiveMember` (conjecture) | A deprecated type has a member that is not deprecated (conjecture: none has). | [`deprecatedTypeLiveMember`](../CreatorDocs/Checks/Api.lean#L352) | 115 counterexamples |
 
 **Theorems:** 116 shard theorems, such as [`Results.Api.serviceCreatable_Class_A`](../Results/Api/Types/Class/A.lean#L199).
 
@@ -269,9 +269,9 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `pageRefUnresolved` | An inline API reference on a page names no defined API. | [`pageRefUnresolved`](../CreatorDocs/Checks/Pages.lean#L32) | 122 (121 defects, 1 by design) |
+| `pageRefUnresolved` | An inline API reference on a page names no defined API. | [`pageRefUnresolved`](../CreatorDocs/Checks/Pages.lean#L29) | 122 (121 defects, 1 by design) |
 
-**Meaning:** [`mem_pageRefUnresolved`](../CreatorDocs/Checks/Pages.lean#L107), [`Results.Pages.pageRefUnresolved_all`](../Results/Pages/Corpus.lean#L54).
+**Meaning:** [`mem_pageRefUnresolved`](../CreatorDocs/Checks/Pages.lean#L91), [`Results.Pages.pageRefUnresolved_all`](../Results/Pages/Corpus.lean#L54).
 
 **Theorems:** 42 shard theorems, such as [`Results.Pages.pageRefUnresolved_Ai`](../Results/Pages/Ai.lean#L12).
 
@@ -287,7 +287,7 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `pageRefDeprecated` | A page refers to a deprecated API outside a deprecation context. | [`pageRefDeprecated`](../CreatorDocs/Checks/Pages.lean#L44) | 45 (28 defects, 17 by design) |
+| `pageRefDeprecated` | A page refers to a deprecated API outside a deprecation context. | [`pageRefDeprecated`](../CreatorDocs/Checks/Pages.lean#L41) | 45 (28 defects, 17 by design) |
 
 **Theorems:** 42 shard theorems, such as [`Results.Pages.pageRefDeprecated_Ai`](../Results/Pages/Ai.lean#L18).
 
@@ -305,7 +305,7 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `getServiceNotService` | `GetService` or `FindService` names a class that is not a service. | [`getServiceNotService`](../CreatorDocs/Checks/Pages.lean#L53) | none |
+| `getServiceNotService` | `GetService` or `FindService` names a class that is not a service. | [`getServiceNotService`](../CreatorDocs/Checks/Pages.lean#L50) | none |
 
 **Theorems:** 42 shard theorems, such as [`Results.Pages.getServiceNotService_Ai`](../Results/Pages/Ai.lean#L24).
 
@@ -319,7 +319,7 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `instanceNewNotCreatable` | `Instance.new` names a class that is undefined or tagged `NotCreatable`. | [`instanceNewNotCreatable`](../CreatorDocs/Checks/Pages.lean#L61) | none |
+| `instanceNewNotCreatable` | `Instance.new` names a class that is undefined or tagged `NotCreatable`. | [`instanceNewNotCreatable`](../CreatorDocs/Checks/Pages.lean#L58) | none |
 
 **Theorems:** 42 shard theorems, such as [`Results.Pages.instanceNewNotCreatable_Ai`](../Results/Pages/Ai.lean#L30).
 
@@ -333,7 +333,7 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `enumUnresolved` | Code uses an enum or enum item that does not exist. | [`enumUnresolved`](../CreatorDocs/Checks/Pages.lean#L68) | 1 defect |
+| `enumUnresolved` | Code uses an enum or enum item that does not exist. | [`enumUnresolved`](../CreatorDocs/Checks/Pages.lean#L65) | 1 defect |
 
 **Meaning:** [`Results.Pages.enumUnresolved_all`](../Results/Pages/Corpus.lean#L251).
 
@@ -351,7 +351,7 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `codeMemberUnresolved` | Code calls a member that the receiver's class does not have. | [`codeMemberUnresolved`](../CreatorDocs/Checks/Pages.lean#L74) | 1 defect |
+| `codeMemberUnresolved` | Code calls a member that the receiver's class does not have. | [`codeMemberUnresolved`](../CreatorDocs/Checks/Pages.lean#L71) | 1 defect |
 
 **Theorems:** 42 shard theorems, such as [`Results.Pages.codeMemberUnresolved_Ai`](../Results/Pages/Ai.lean#L42).
 
@@ -367,7 +367,7 @@ Records checked: 1,123 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `codeDeprecated` | Code uses a deprecated API. | [`codeDeprecated`](../CreatorDocs/Checks/Pages.lean#L86) | 16 (15 defects, 1 by design) |
+| `codeDeprecated` | Code uses a deprecated API. | [`codeDeprecated`](../CreatorDocs/Checks/Pages.lean#L83) | 16 (15 defects, 1 by design) |
 
 **Theorems:** 42 shard theorems, such as [`Results.Pages.codeDeprecated_Ai`](../Results/Pages/Ai.lean#L48).
 
@@ -385,11 +385,11 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `linkUnresolved` | A link resolves to no file and no route. | [`linkUnresolved`](../CreatorDocs/Checks/Site.lean#L33) | 39 (35 defects, 4 by design) |
+| `linkUnresolved` | A link resolves to no file and no route. | [`linkUnresolved`](../CreatorDocs/Checks/Site.lean#L30) | 39 (35 defects, 4 by design) |
 
-**Meaning:** [`mem_linkUnresolved`](../CreatorDocs/Checks/Site.lean#L229).
+**Meaning:** [`mem_linkUnresolved`](../CreatorDocs/Checks/Site.lean#L213).
 
-**Theorems:** 49 shard theorems, such as [`Results.Site.Files.linkUnresolved_Ai`](../Results/Site/Files/Ai.lean#L18).
+**Theorems:** 49 shard theorems, such as [`Results.Site.Files.linkUnresolved_Ai`](../Results/Site/Files/Ai.lean#L17).
 
 **Mutants:** `s1-link`, `s1-logic`.
 
@@ -403,9 +403,9 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `anchorUnresolved` | A link's `#fragment` is no heading or id of its target. | [`anchorUnresolved`](../CreatorDocs/Checks/Site.lean#L47) | 87 (83 defects, 4 by design) |
+| `anchorUnresolved` | A link's `#fragment` is no heading or id of its target. | [`anchorUnresolved`](../CreatorDocs/Checks/Site.lean#L44) | 87 (83 defects, 4 by design) |
 
-**Theorems:** 49 shard theorems, such as [`Results.Site.Files.anchorUnresolved_Ai`](../Results/Site/Files/Ai.lean#L26).
+**Theorems:** 49 shard theorems, such as [`Results.Site.Files.anchorUnresolved_Ai`](../Results/Site/Files/Ai.lean#L25).
 
 **Mutants:** `s2-anchor`.
 
@@ -419,9 +419,9 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `assetMissing` | An image or media file that is not in the repository. | [`assetMissing`](../CreatorDocs/Checks/Site.lean#L56) | 13 (10 defects, 3 by design) |
+| `assetMissing` | An image or media file that is not in the repository. | [`assetMissing`](../CreatorDocs/Checks/Site.lean#L53) | 13 (10 defects, 3 by design) |
 
-**Theorems:** 49 shard theorems, such as [`Results.Site.Files.assetMissing_Ai`](../Results/Site/Files/Ai.lean#L34).
+**Theorems:** 49 shard theorems, such as [`Results.Site.Files.assetMissing_Ai`](../Results/Site/Files/Ai.lean#L33).
 
 **Mutants:** `s3-asset`.
 
@@ -435,12 +435,12 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `importMissing` | An import names a file that does not exist. | [`importMissing`](../CreatorDocs/Checks/Site.lean#L64) | none |
-| `importCycle` | An import whose rank witness does not grow, so imports could loop. | [`importCycle`](../CreatorDocs/Checks/Site.lean#L76) | none |
+| `importMissing` | An import names a file that does not exist. | [`importMissing`](../CreatorDocs/Checks/Site.lean#L61) | none |
+| `importCycle` | An import whose rank witness does not grow, so imports could loop. | [`importCycle`](../CreatorDocs/Checks/Site.lean#L73) | none |
 
-**Meaning:** [`imports_acyclic`](../CreatorDocs/Checks/Site.lean#L274), [`Results.Site.imports_acyclic`](../Results/Site/Corpus.lean#L633).
+**Meaning:** [`imports_acyclic`](../CreatorDocs/Checks/Site.lean#L258), [`Results.Site.imports_acyclic`](../Results/Site/Corpus.lean#L633).
 
-**Theorems:** 98 shard theorems, such as [`Results.Site.Files.importMissing_Ai`](../Results/Site/Files/Ai.lean#L40).
+**Theorems:** 98 shard theorems, such as [`Results.Site.Files.importMissing_Ai`](../Results/Site/Files/Ai.lean#L39).
 
 **Mutants:** `s4-import`, `s4-cycle`.
 
@@ -452,11 +452,11 @@ Records checked: 31 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `navPathMissing` | A navigation entry's path is no page and no route. | [`navPathMissing`](../CreatorDocs/Checks/Site.lean#L84) | 7 by design |
-| `navSourceMissing` | A navigation entry's `source:` file does not exist. | [`navSourceMissing`](../CreatorDocs/Checks/Site.lean#L90) | none |
-| `navFileMissing` | A navigation file names another navigation file that does not exist. | [`navFileMissing`](../CreatorDocs/Checks/Site.lean#L96) | 1 by design |
+| `navPathMissing` | A navigation entry's path is no page and no route. | [`navPathMissing`](../CreatorDocs/Checks/Site.lean#L81) | 7 by design |
+| `navSourceMissing` | A navigation entry's `source:` file does not exist. | [`navSourceMissing`](../CreatorDocs/Checks/Site.lean#L87) | none |
+| `navFileMissing` | A navigation file names another navigation file that does not exist. | [`navFileMissing`](../CreatorDocs/Checks/Site.lean#L93) | 1 by design |
 
-**Theorems:** 93 shard theorems, such as [`Results.Nav.navPathMissing_Analytics`](../Results/Nav/Analytics.lean#L18).
+**Theorems:** 93 shard theorems, such as [`Results.Nav.navPathMissing_Analytics`](../Results/Nav/Analytics.lean#L12).
 
 **Mutants:** `s5-path`, `s5-source`, `s5-file`.
 
@@ -470,9 +470,9 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `orphanPage` (conjecture) | A page or engine reference file that no navigation entry reaches (conjecture: none). | [`orphanPage`](../CreatorDocs/Checks/Site.lean#L107) | 139 counterexamples |
+| `orphanPage` (conjecture) | A page or engine reference file that no navigation entry reaches (conjecture: none). | [`orphanPage`](../CreatorDocs/Checks/Site.lean#L104) | 139 counterexamples |
 
-**Theorems:** 49 shard theorems, such as [`Results.Site.Files.orphanPage_Ai`](../Results/Site/Files/Ai.lean#L52).
+**Theorems:** 49 shard theorems, such as [`Results.Site.Files.orphanPage_Ai`](../Results/Site/Files/Ai.lean#L51).
 
 **Mutants:** `s6-orphan`.
 
@@ -486,13 +486,13 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `prevNextMissing` | A `prev:`/`next:` link to a page that does not exist. | [`prevNextMissing`](../CreatorDocs/Checks/Site.lean#L115) | 1 defect |
-| `prevNextNotMutual` (conjecture) | A page's `next:` does not name it as `prev:` in return, or the reverse (conjecture: they always match). | [`prevNextNotMutual`](../CreatorDocs/Checks/Site.lean#L137) | 60 counterexamples |
-| `sequenceCycle` | Following `next:` from this page returns to it. | [`sequenceCycle`](../CreatorDocs/Checks/Site.lean#L157) | 30 defects |
+| `prevNextMissing` | A `prev:`/`next:` link to a page that does not exist. | [`prevNextMissing`](../CreatorDocs/Checks/Site.lean#L112) | 1 defect |
+| `prevNextNotMutual` (conjecture) | A page's `next:` does not name it as `prev:` in return, or the reverse (conjecture: they always match). | [`prevNextNotMutual`](../CreatorDocs/Checks/Site.lean#L134) | 60 counterexamples |
+| `sequenceCycle` | Following `next:` from this page returns to it. | [`sequenceCycle`](../CreatorDocs/Checks/Site.lean#L154) | 30 defects |
 
-**Meaning:** [`sequence_acyclic`](../CreatorDocs/Checks/Site.lean#L305).
+**Meaning:** [`sequence_acyclic`](../CreatorDocs/Checks/Site.lean#L289).
 
-**Theorems:** 147 shard theorems, such as [`Results.Site.Files.prevNextMissing_Ai`](../Results/Site/Files/Ai.lean#L58).
+**Theorems:** 147 shard theorems, such as [`Results.Site.Files.prevNextMissing_Ai`](../Results/Site/Files/Ai.lean#L57).
 
 **Mutants:** `s7-missing`, `s7-mutual`, `s7-cycle`.
 
@@ -506,12 +506,12 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `titleMissing` | The page has no front-matter `title`. | [`titleMissing`](../CreatorDocs/Checks/Site.lean#L170) | 2 by design |
-| `descriptionMissing` | The page has no front-matter `description`. | [`descriptionMissing`](../CreatorDocs/Checks/Site.lean#L177) | 4 (2 defects, 2 by design) |
-| `fmKeyUnknown` | A front-matter key that `spec/site.json` does not list. | [`fmKeyUnknown`](../CreatorDocs/Checks/Site.lean#L185) | none |
-| `fmTypeInvalid` | A front-matter value of the wrong type. | [`fmTypeInvalid`](../CreatorDocs/Checks/Site.lean#L194) | none |
+| `titleMissing` | The page has no front-matter `title`. | [`titleMissing`](../CreatorDocs/Checks/Site.lean#L167) | 2 by design |
+| `descriptionMissing` | The page has no front-matter `description`. | [`descriptionMissing`](../CreatorDocs/Checks/Site.lean#L174) | 4 (2 defects, 2 by design) |
+| `fmKeyUnknown` | A front-matter key that `spec/site.json` does not list. | [`fmKeyUnknown`](../CreatorDocs/Checks/Site.lean#L182) | none |
+| `fmTypeInvalid` | A front-matter value of the wrong type. | [`fmTypeInvalid`](../CreatorDocs/Checks/Site.lean#L191) | none |
 
-**Theorems:** 196 shard theorems, such as [`Results.Site.Files.titleMissing_Ai`](../Results/Site/Files/Ai.lean#L76).
+**Theorems:** 196 shard theorems, such as [`Results.Site.Files.titleMissing_Ai`](../Results/Site/Files/Ai.lean#L75).
 
 **Mutants:** `s8-title`, `s8-description`, `s8-key`, `s8-type`.
 
@@ -525,9 +525,9 @@ Records checked: 31 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `navTitleDuplicate` (conjecture) | Two entries under one navigation parent share a title (conjecture: none do). | [`navTitleDuplicate`](../CreatorDocs/Checks/Site.lean#L208) | 10 counterexamples |
+| `navTitleDuplicate` (conjecture) | Two entries under one navigation parent share a title (conjecture: none do). | [`navTitleDuplicate`](../CreatorDocs/Checks/Site.lean#L205) | 10 counterexamples |
 
-**Theorems:** 31 shard theorems, such as [`Results.Nav.navTitleDuplicate_Analytics`](../Results/Nav/Analytics.lean#L36).
+**Theorems:** 31 shard theorems, such as [`Results.Nav.navTitleDuplicate_Analytics`](../Results/Nav/Analytics.lean#L30).
 
 **Mutants:** `s9-title`.
 
@@ -560,7 +560,7 @@ Records checked: 13 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 | `specRefUnresolved` | A `$ref` names no defined component. | [`specRefUnresolved`](../CreatorDocs/Checks/Cloud.lean#L35) | none |
 | `specRefKindMismatch` | A `$ref` names a component of a kind its position does not allow. | [`specRefKindMismatch`](../CreatorDocs/Checks/Cloud.lean#L43) | none |
 
-**Meaning:** [`specRefUnresolved_nil`](../CreatorDocs/Checks/Cloud.lean#L228), [`Results.Cloud.refs_resolve`](../Results/Cloud/Corpus.lean#L442).
+**Meaning:** [`specRefUnresolved_nil`](../CreatorDocs/Checks/Cloud.lean#L226), [`Results.Cloud.refs_resolve`](../Results/Cloud/Corpus.lean#L442).
 
 **Theorems:** 26 shard theorems, such as [`Results.Cloud.specRefUnresolved_AssetPermissionsApiV1`](../Results/Cloud/AssetPermissionsApiV1.lean#L19).
 
@@ -575,8 +575,8 @@ Records checked: 13 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 | kind | rule | Lean | result |
 |---|---|---|---|
 | `operationIdDuplicate` | Two operations of one document share an `operationId`. | [`operationIdDuplicate`](../CreatorDocs/Checks/Cloud.lean#L59) | none |
-| `operationIdConflict` | One `operationId` names different operations in different documents. | [`operationIdConflict`](../CreatorDocs/Checks/Cloud.lean#L75) | none |
-| `tagOrderingMismatch` | A tag's ordering lists an operation it does not have, or misses one it has. | [`tagOrderingMismatch`](../CreatorDocs/Checks/Cloud.lean#L89) | none |
+| `operationIdConflict` | One `operationId` names different operations in different documents. | [`operationIdConflict`](../CreatorDocs/Checks/Cloud.lean#L80) | none |
+| `tagOrderingMismatch` | A tag's ordering lists an operation it does not have, or misses one it has. | [`tagOrderingMismatch`](../CreatorDocs/Checks/Cloud.lean#L94) | none |
 
 **Theorems:** 39 shard theorems, such as [`Results.Cloud.operationIdDuplicate_AssetPermissionsApiV1`](../Results/Cloud/AssetPermissionsApiV1.lean#L31).
 
@@ -590,10 +590,10 @@ Records checked: 13 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `pathParamUndeclared` | A path template parameter that the operation does not declare `in: path`. | [`pathParamUndeclared`](../CreatorDocs/Checks/Cloud.lean#L98) | 3 defects |
-| `pathParamUnused` | A declared `in: path` parameter that is not in the path template. | [`pathParamUnused`](../CreatorDocs/Checks/Cloud.lean#L105) | 1 defect |
+| `pathParamUndeclared` | A path template parameter that the operation does not declare `in: path`. | [`pathParamUndeclared`](../CreatorDocs/Checks/Cloud.lean#L103) | 3 defects |
+| `pathParamUnused` | A declared `in: path` parameter that is not in the path template. | [`pathParamUnused`](../CreatorDocs/Checks/Cloud.lean#L110) | 1 defect |
 
-**Meaning:** [`pathParams_match`](../CreatorDocs/Checks/Cloud.lean#L237).
+**Meaning:** [`pathParams_match`](../CreatorDocs/Checks/Cloud.lean#L235).
 
 **Theorems:** 26 shard theorems, such as [`Results.Cloud.pathParamUndeclared_AssetPermissionsApiV1`](../Results/Cloud/AssetPermissionsApiV1.lean#L49).
 
@@ -609,9 +609,9 @@ Records checked: 13 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `securitySchemeUndefined` | A security requirement names a scheme that is not defined. | [`securitySchemeUndefined`](../CreatorDocs/Checks/Cloud.lean#L118) | none |
-| `securityScopeInvalid` | Scopes listed for a security scheme that is not OAuth 2 (OpenAPI 3.0: must be empty). | [`securityScopeInvalid`](../CreatorDocs/Checks/Cloud.lean#L129) | 34 defects |
-| `securityScopeUndeclared` (conjecture) | An OAuth 2 scope that the scheme's flows do not declare (conjecture: all are declared). | [`securityScopeUndeclared`](../CreatorDocs/Checks/Cloud.lean#L138) | 241 counterexamples |
+| `securitySchemeUndefined` | A security requirement names a scheme that is not defined. | [`securitySchemeUndefined`](../CreatorDocs/Checks/Cloud.lean#L123) | none |
+| `securityScopeInvalid` | Scopes listed for a security scheme that is not OAuth 2 (OpenAPI 3.0: must be empty). | [`securityScopeInvalid`](../CreatorDocs/Checks/Cloud.lean#L134) | 34 defects |
+| `securityScopeUndeclared` (conjecture) | An OAuth 2 scope that the scheme's flows do not declare (conjecture: all are declared). | [`securityScopeUndeclared`](../CreatorDocs/Checks/Cloud.lean#L143) | 241 counterexamples |
 
 **Theorems:** 39 shard theorems, such as [`Results.Cloud.securitySchemeUndefined_AssetPermissionsApiV1`](../Results/Cloud/AssetPermissionsApiV1.lean#L61).
 
@@ -627,8 +627,8 @@ Records checked: 13 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `responseCodeInvalid` | A response code that is not a valid HTTP status code or range. | [`responseCodeInvalid`](../CreatorDocs/Checks/Cloud.lean#L149) | none |
-| `successResponseMissing` (conjecture) | An operation without a 2xx response (conjecture: every operation has one). | [`successResponseMissing`](../CreatorDocs/Checks/Cloud.lean#L156) | 4 counterexamples |
+| `responseCodeInvalid` | A response code that is not a valid HTTP status code or range. | [`responseCodeInvalid`](../CreatorDocs/Checks/Cloud.lean#L154) | none |
+| `successResponseMissing` (conjecture) | An operation without a 2xx response (conjecture: every operation has one). | [`successResponseMissing`](../CreatorDocs/Checks/Cloud.lean#L161) | 4 counterexamples |
 
 **Theorems:** 26 shard theorems, such as [`Results.Cloud.responseCodeInvalid_AssetPermissionsApiV1`](../Results/Cloud/AssetPermissionsApiV1.lean#L79).
 
@@ -660,9 +660,9 @@ Records checked: 2,280 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `opAnchorUnresolved` | A link to an Open Cloud operation anchor that the reference does not generate. | [`opAnchorUnresolved`](../CreatorDocs/Checks/Cloud.lean#L219) | 7 defects |
+| `opAnchorUnresolved` | A link to an Open Cloud operation anchor that the reference does not generate. | [`opAnchorUnresolved`](../CreatorDocs/Checks/Cloud.lean#L217) | 7 defects |
 
-**Theorems:** 49 shard theorems, such as [`Results.Site.Files.opAnchorUnresolved_Ai`](../Results/Site/Files/Ai.lean#L100).
+**Theorems:** 49 shard theorems, such as [`Results.Site.Files.opAnchorUnresolved_Ai`](../Results/Site/Files/Ai.lean#L99).
 
 **Mutants:** `o7-anchor`.
 
@@ -678,9 +678,9 @@ Records checked: 2,095 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `mentionUnclassified` | A numeric mention that no rule of `spec/facts.json` classifies (a reading, not a fault). | [`mentionUnclassified`](../CreatorDocs/Checks/Facts.lean#L20) | 1,854 readings |
+| `mentionUnclassified` | A numeric mention that no rule of `spec/facts.json` classifies (a reading, not a fault). | [`mentionUnclassified`](../CreatorDocs/Checks/Facts.lean#L19) | 1,854 readings |
 
-**Theorems:** 1 shard theorem, such as [`Results.Facts.mentionUnclassified_Mentions`](../Results/Facts/Mentions.lean#L15).
+**Theorems:** 1 shard theorem, such as [`Results.Facts.mentionUnclassified_Mentions`](../Results/Facts/Mentions.lean#L13).
 
 **Mutants:** `f1-unclassified`.
 
@@ -692,11 +692,11 @@ Records checked: 2,095 ([what a record is](../report/SCHEMA.md#summaryjson)). [F
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `factDisagree` | A mention gives a subject a value other than its first mention on the page. | [`factDisagree`](../CreatorDocs/Checks/Facts.lean#L41) | none |
+| `factDisagree` | A mention gives a subject a value other than its first mention on the page. | [`factDisagree`](../CreatorDocs/Checks/Facts.lean#L40) | none |
 
 **Meaning:** [`Results.Facts.facts_agree`](../Results/Facts/Corpus.lean#L1986).
 
-**Theorems:** 1 shard theorem, such as [`Results.Facts.factDisagree_Mentions`](../Results/Facts/Mentions.lean#L1876).
+**Theorems:** 1 shard theorem, such as [`Results.Facts.factDisagree_Mentions`](../Results/Facts/Mentions.lean#L1874).
 
 **Mutants:** `f2-disagree`, `f2-logic`.
 
@@ -710,9 +710,9 @@ Records checked: 23 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `quoteMissing` | A quote that a model transcribes is not on the page it cites. | [`quoteMissing`](../CreatorDocs/Checks/Facts.lean#L97) | none |
+| `quoteMissing` | A quote that a model transcribes is not on the page it cites. | [`quoteMissing`](../CreatorDocs/Checks/Facts.lean#L114) | none |
 
-**Theorems:** 1 shard theorem, such as [`Results.Facts.quoteMissing_Quotes`](../Results/Facts/Quotes.lean#L15).
+**Theorems:** 1 shard theorem, such as [`Results.Facts.quoteMissing_Quotes`](../Results/Facts/Quotes.lean#L11).
 
 **Mutants:** `r0-quote`.
 
@@ -724,14 +724,14 @@ Records checked: 2,095 / 70 ([what a record is](../report/SCHEMA.md#summaryjson)
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `marketplaceValue` | A page states a fee or commission that differs from the model's. | [`marketplaceValue`](../CreatorDocs/Checks/Facts.lean#L84) | none |
-| `marketplaceExample` | A worked example whose numbers the model rejects. | [`marketplaceExample`](../CreatorDocs/Checks/Facts.lean#L89) | none |
+| `marketplaceValue` | A page states a fee or commission that differs from the model's. | [`marketplaceValue`](../CreatorDocs/Checks/Facts.lean#L101) | none |
+| `marketplaceExample` | A worked example whose numbers the model rejects. | [`marketplaceExample`](../CreatorDocs/Checks/Facts.lean#L106) | none |
 
 **Model:** [`CreatorDocs/Models/Marketplace.lean`](../CreatorDocs/Models/Marketplace.lean).
 
-**Proved about the model:** [`splits_total`](../CreatorDocs/Models/Marketplace.lean#L45), [`payout_mono_price`](../CreatorDocs/Models/Marketplace.lean#L66), [`payout_mono_pct`](../CreatorDocs/Models/Marketplace.lean#L69), [`payout_le`](../CreatorDocs/Models/Marketplace.lean#L73), [`split_payouts_le`](../CreatorDocs/Models/Marketplace.lean#L84), [`progressive_monotone`](../CreatorDocs/Models/Marketplace.lean#L117).
+**Proved about the model:** [`splits_total`](../CreatorDocs/Models/Marketplace.lean#L44), [`payout_mono_price`](../CreatorDocs/Models/Marketplace.lean#L65), [`payout_mono_pct`](../CreatorDocs/Models/Marketplace.lean#L68), [`payout_le`](../CreatorDocs/Models/Marketplace.lean#L72), [`split_payouts_le`](../CreatorDocs/Models/Marketplace.lean#L83), [`progressive_monotone`](../CreatorDocs/Models/Marketplace.lean#L116).
 
-**Theorems:** 2 shard theorems, such as [`Results.Facts.marketplaceValue_Mentions`](../Results/Facts/Mentions.lean#L1882).
+**Theorems:** 2 shard theorems, such as [`Results.Facts.marketplaceValue_Mentions`](../Results/Facts/Mentions.lean#L1880).
 
 **Mutants:** `r1-value`, `r1-example`, `r1-constant`.
 
@@ -743,14 +743,14 @@ Records checked: 2,095 / 70 ([what a record is](../report/SCHEMA.md#summaryjson)
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `devexValue` | A page states a rate or threshold that differs from the model's. | [`devexValue`](../CreatorDocs/Checks/Facts.lean#L85) | none |
-| `devexExample` | A worked example whose numbers the model rejects. | [`devexExample`](../CreatorDocs/Checks/Facts.lean#L90) | none |
+| `devexValue` | A page states a rate or threshold that differs from the model's. | [`devexValue`](../CreatorDocs/Checks/Facts.lean#L102) | none |
+| `devexExample` | A worked example whose numbers the model rejects. | [`devexExample`](../CreatorDocs/Checks/Facts.lean#L107) | none |
 
 **Model:** [`CreatorDocs/Models/DevEx.lean`](../CreatorDocs/Models/DevEx.lean).
 
-**Proved about the model:** [`rates_ordered`](../CreatorDocs/Models/DevEx.lean#L29), [`eligible_mono`](../CreatorDocs/Models/DevEx.lean#L41), [`us18_age_eligible`](../CreatorDocs/Models/DevEx.lean#L47).
+**Proved about the model:** [`rates_ordered`](../CreatorDocs/Models/DevEx.lean#L28), [`eligible_mono`](../CreatorDocs/Models/DevEx.lean#L37), [`us18_age_eligible`](../CreatorDocs/Models/DevEx.lean#L43).
 
-**Theorems:** 2 shard theorems, such as [`Results.Facts.devexValue_Mentions`](../Results/Facts/Mentions.lean#L1888).
+**Theorems:** 2 shard theorems, such as [`Results.Facts.devexValue_Mentions`](../Results/Facts/Mentions.lean#L1886).
 
 **Mutants:** `r2-value`, `r2-example`.
 
@@ -762,15 +762,15 @@ Records checked: 2,095 / 70 / 1 ([what a record is](../report/SCHEMA.md#summaryj
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `paidRandomValue` | A page states a value that differs from the model's. | [`paidRandomValue`](../CreatorDocs/Checks/Facts.lean#L86) | none |
-| `paidRandomExample` | An example that the model rejects. | [`paidRandomExample`](../CreatorDocs/Checks/Facts.lean#L91) | none |
-| `paidRandomApi` | An API the policy requires is undefined, deprecated or lacks a documented field. | [`paidRandomApi`](../CreatorDocs/Checks/Facts.lean#L114) | none |
+| `paidRandomValue` | A page states a value that differs from the model's. | [`paidRandomValue`](../CreatorDocs/Checks/Facts.lean#L103) | none |
+| `paidRandomExample` | An example that the model rejects. | [`paidRandomExample`](../CreatorDocs/Checks/Facts.lean#L108) | none |
+| `paidRandomApi` | An API the policy requires is undefined, deprecated or lacks a documented field. | [`paidRandomApi`](../CreatorDocs/Checks/Facts.lean#L130) | none |
 
 **Model:** [`CreatorDocs/Models/PaidRandom.lean`](../CreatorDocs/Models/PaidRandom.lean).
 
-**Proved about the model:** [`treatments_comply`](../CreatorDocs/Models/PaidRandom.lean#L47).
+**Proved about the model:** [`treatments_comply`](../CreatorDocs/Models/PaidRandom.lean#L43).
 
-**Theorems:** 3 shard theorems, such as [`Results.Facts.paidRandomValue_Mentions`](../Results/Facts/Mentions.lean#L1894).
+**Theorems:** 3 shard theorems, such as [`Results.Facts.paidRandomValue_Mentions`](../Results/Facts/Mentions.lean#L1892).
 
 **Mutants:** `r3-value`, `r3-example`, `r3-api`.
 
@@ -782,13 +782,13 @@ Records checked: 6 ([what a record is](../report/SCHEMA.md#summaryjson)). [Findi
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `maturityAudience` (conjecture) | A more mature rating reaches an age that a less mature rating does not (conjecture: it never does). | [`maturityAudience`](../CreatorDocs/Checks/Models.lean#L20) | 4 counterexamples |
+| `maturityAudience` (conjecture) | A more mature rating reaches an age that a less mature rating does not (conjecture: it never does). | [`maturityAudience`](../CreatorDocs/Checks/Models.lean#L22) | 4 counterexamples |
 
 **Model:** [`CreatorDocs/Models/Maturity.lean`](../CreatorDocs/Models/Maturity.lean).
 
-**Proved about the model:** [`rating_attained`](../CreatorDocs/Models/Maturity.lean#L59), [`rating_ge`](../CreatorDocs/Models/Maturity.lean#L40), [`rating_le`](../CreatorDocs/Models/Maturity.lean#L50), [`rating_mono`](../CreatorDocs/Models/Maturity.lean#L71), [`records_spec`](../CreatorDocs/Models/Maturity.lean#L90).
+**Proved about the model:** [`rating_attained`](../CreatorDocs/Models/Maturity.lean#L59), [`rating_ge`](../CreatorDocs/Models/Maturity.lean#L40), [`rating_le`](../CreatorDocs/Models/Maturity.lean#L50), [`rating_mono`](../CreatorDocs/Models/Maturity.lean#L71), [`records_spec`](../CreatorDocs/Models/Maturity.lean#L97).
 
-**Theorems:** 1 shard theorem, such as [`Results.Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L15).
+**Theorems:** 1 shard theorem, such as [`Results.Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L10).
 
 **Mutants:** `r4-audience`.
 
@@ -802,14 +802,14 @@ Records checked: 2,095 / 70 ([what a record is](../report/SCHEMA.md#summaryjson)
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `accessValue` | A page states a split, price or payout that differs from the model's. | [`accessValue`](../CreatorDocs/Checks/Facts.lean#L87) | none |
-| `accessExample` | A worked example that contradicts the Paid Access model (R5). | [`accessExample`](../CreatorDocs/Checks/Facts.lean#L92) | 1 defect |
+| `accessValue` | A page states a split, price or payout that differs from the model's. | [`accessValue`](../CreatorDocs/Checks/Facts.lean#L104) | none |
+| `accessExample` | A worked example that contradicts the Paid Access model (R5). | [`accessExample`](../CreatorDocs/Checks/Facts.lean#L109) | 1 defect |
 
 **Model:** [`CreatorDocs/Models/Access.lean`](../CreatorDocs/Models/Access.lean).
 
-**Proved about the model:** [`experience_split`](../CreatorDocs/Models/Access.lean#L19), [`paidAccess_range`](../CreatorDocs/Models/Access.lean#L26), [`localShare_monotone`](../CreatorDocs/Models/Access.lean#L32), [`subscription_local_ge`](../CreatorDocs/Models/Access.lean#L59), [`regionalBounds_le`](../CreatorDocs/Models/Access.lean#L85), [`audienceExpansion_le`](../CreatorDocs/Models/Access.lean#L113), [`privateServerPayout_mono`](../CreatorDocs/Models/Access.lean#L133).
+**Proved about the model:** [`experience_split`](../CreatorDocs/Models/Access.lean#L18), [`paidAccess_range`](../CreatorDocs/Models/Access.lean#L25), [`localShare_monotone`](../CreatorDocs/Models/Access.lean#L31), [`subscription_local_ge`](../CreatorDocs/Models/Access.lean#L58), [`regionalBounds_le`](../CreatorDocs/Models/Access.lean#L84), [`audienceExpansion_le`](../CreatorDocs/Models/Access.lean#L112), [`privateServerPayout_mono`](../CreatorDocs/Models/Access.lean#L132).
 
-**Theorems:** 2 shard theorems, such as [`Results.Facts.accessValue_Mentions`](../Results/Facts/Mentions.lean#L1900).
+**Theorems:** 2 shard theorems, such as [`Results.Facts.accessValue_Mentions`](../Results/Facts/Mentions.lean#L1898).
 
 **Mutants:** `r5-value`, `r5-example`.
 
@@ -823,11 +823,11 @@ Records checked: 10 ([what a record is](../report/SCHEMA.md#summaryjson)). [Find
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `policyConflict` | An item that one rule permits in a category while others forbid it, or that no category allows. | [`policyConflict`](../CreatorDocs/Checks/Models.lean#L31) | 2 by design |
+| `policyConflict` | An item that one rule permits in a category while others forbid it, or that no category allows. | [`policyConflict`](../CreatorDocs/Checks/Models.lean#L57) | 2 by design |
 
 **Model:** [`CreatorDocs/Models/Policy.lean`](../CreatorDocs/Models/Policy.lean).
 
-**Theorems:** 1 shard theorem, such as [`Results.Facts.policyConflict_Policy`](../Results/Facts/Models.lean#L26).
+**Theorems:** 1 shard theorem, such as [`Results.Facts.policyConflict_Policy`](../Results/Facts/Models.lean#L21).
 
 **Mutants:** `r6-catalog`.
 
@@ -841,14 +841,14 @@ Records checked: 2,095 / 9 ([what a record is](../report/SCHEMA.md#summaryjson))
 
 | kind | rule | Lean | result |
 |---|---|---|---|
-| `ageValue` | A page states an age threshold that differs from the model's. | [`ageValue`](../CreatorDocs/Checks/Facts.lean#L88) | none |
-| `ageGateOffBracket` (conjecture) | A feature's minimum age is not an account-type boundary (conjecture: every age gate is one). | [`ageGateOffBracket`](../CreatorDocs/Checks/Models.lean#L38) | 4 counterexamples |
+| `ageValue` | A page states an age threshold that differs from the model's. | [`ageValue`](../CreatorDocs/Checks/Facts.lean#L105) | none |
+| `ageGateOffBracket` (conjecture) | A feature's minimum age is not an account-type boundary (conjecture: every age gate is one). | [`ageGateOffBracket`](../CreatorDocs/Checks/Models.lean#L64) | 4 counterexamples |
 
 **Model:** [`CreatorDocs/Models/Age.lean`](../CreatorDocs/Models/Age.lean).
 
 **Proved about the model:** [`brackets_contiguous`](../CreatorDocs/Models/Age.lean#L34), [`accountType_total`](../CreatorDocs/Models/Age.lean#L37), [`accountType_restricted`](../CreatorDocs/Models/Age.lean#L42).
 
-**Theorems:** 2 shard theorems, such as [`Results.Facts.ageValue_Mentions`](../Results/Facts/Mentions.lean#L1906).
+**Theorems:** 2 shard theorems, such as [`Results.Facts.ageValue_Mentions`](../Results/Facts/Mentions.lean#L1904).
 
 **Mutants:** `r7-value`, `r7-gate`.
 

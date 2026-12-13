@@ -1,14 +1,13 @@
-import CreatorDocs.Cloud.Records
+import CreatorDocs.Kernel.Dec
 
 /-!
-# Fact records (M8, D35)
+# Fact records
 
 What `tools/extract` reads from the pages for F1/F2 and the rule models R1–R7. Names are
 interned in the `fact` table (`subject:<id>`, `relation:<id>`, `quote:<id>`, `unit:<name>`,
-`field:<name>`); files are `target` ids (M6); numbers are exact decimals `m·10^e` (M7).
+`field:<name>`); files are `target` ids; numbers are exact decimals `m·10^e` (`CreatorDocs.Dec`).
 -/
 namespace CreatorDocs.Facts
-open CreatorDocs.Cloud (Dec)
 
 /-- A number with a unit in the prose of a page: `30%`, `80 Robux`, `$9.99`, `ages 9–15`, `13+`,
 `30 days`. `subject` is set when a rule of spec/facts.json classifies it. -/
@@ -62,6 +61,14 @@ structure FactAt where
   line : Nat
   id : Nat
   value : Option Dec
+  deriving DecidableEq, Repr
+
+/-- An API requirement fault (R3): `problem` is 0 if the member is not defined, 1 if it is
+deprecated, or 2 if its reference does not document `field` (a `fact` id). -/
+structure ApiFault where
+  key : Nat
+  problem : Nat
+  field : Nat
   deriving DecidableEq, Repr
 
 end CreatorDocs.Facts

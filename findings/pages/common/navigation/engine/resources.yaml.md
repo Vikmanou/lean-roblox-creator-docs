@@ -12,8 +12,8 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [4](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L4) | `content/en-us/samples` | by design | [`Nav.navPathMissing_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L18) |
-| [45](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L45) | `content/en-us/resources/scripting-libraries` | by design | [`Nav.navPathMissing_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L18) |
+| [4](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L4) | `content/en-us/samples` | by design | [`Nav.navPathMissing_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L12) |
+| [45](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L45) | `content/en-us/resources/scripting-libraries` | by design | [`Nav.navPathMissing_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L12) |
 
 ## S9: Are sibling navigation titles unique? (conjecture)
 
@@ -21,8 +21,8 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [19](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L19) | `Overview` | counterexample | [`Nav.navTitleDuplicate_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L39) |
-| [44](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L44) | `Overview` | counterexample | [`Nav.navTitleDuplicate_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L39) |
-| [6](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L6) | `Overview` | counterexample | [`Nav.navTitleDuplicate_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L39) |
+| [19](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L19) | `Overview` | counterexample | [`Nav.navTitleDuplicate_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L33) |
+| [44](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L44) | `Overview` | counterexample | [`Nav.navTitleDuplicate_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L33) |
+| [6](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/resources.yaml#L6) | `Overview` | counterexample | [`Nav.navTitleDuplicate_EngineResources`](../../../../../Results/Nav/EngineResources.lean#L33) |
 
 [What the checks ask](../../../../../docs/checks.md) · [How to read this page](../../../../README.md#how-to-read-a-row)

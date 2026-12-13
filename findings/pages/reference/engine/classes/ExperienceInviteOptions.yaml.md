@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [30](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/ExperienceInviteOptions.yaml#L30) | `content/en-us/production/promotion/invite-prompts.md#setting-notification-options` | defect | [`Site.Files.anchorUnresolved_EngineRef_1`](../../../../../Results/Site/Files/EngineRef_1.lean#L27) |
+| [30](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/ExperienceInviteOptions.yaml#L30) | `content/en-us/production/promotion/invite-prompts.md#setting-notification-options` | defect | [`Site.Files.anchorUnresolved_EngineRef_1`](../../../../../Results/Site/Files/EngineRef_1.lean#L26) |
 
 [What the checks ask](../../../../../docs/checks.md) · [How to read this page](../../../../README.md#how-to-read-a-row)

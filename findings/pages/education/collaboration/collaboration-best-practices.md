@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/collaboration/collaboration-best-practices.md?plain=1#L5) | `content/en-us/education/collaboration/None` | defect | [`Site.Files.assetMissing_Education`](../../../../Results/Site/Files/Education.lean#L37) |
+| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/collaboration/collaboration-best-practices.md?plain=1#L5) | `content/en-us/education/collaboration/None` | defect | [`Site.Files.assetMissing_Education`](../../../../Results/Site/Files/Education.lean#L36) |
 
 ## S6: Is every page in the navigation? (conjecture)
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/collaboration/collaboration-best-practices.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L67) |
+| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/collaboration/collaboration-best-practices.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L66) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

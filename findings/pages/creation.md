@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [4](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/creation.md?plain=1#L4) | `content/en-us/tutorials/curriculums/core/index.md` | counterexample | [`Site.Files.prevNextNotMutual_Root`](../../Results/Site/Files/Root.lean#L70) |
-| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/creation.md?plain=1#L5) | `content/en-us/platform.md` | counterexample | [`Site.Files.prevNextNotMutual_Root`](../../Results/Site/Files/Root.lean#L70) |
+| [4](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/creation.md?plain=1#L4) | `content/en-us/tutorials/curriculums/core/index.md` | counterexample | [`Site.Files.prevNextNotMutual_Root`](../../Results/Site/Files/Root.lean#L69) |
+| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/creation.md?plain=1#L5) | `content/en-us/platform.md` | counterexample | [`Site.Files.prevNextNotMutual_Root`](../../Results/Site/Files/Root.lean#L69) |
 
 [What the checks ask](../../docs/checks.md) · [How to read this page](../README.md#how-to-read-a-row)

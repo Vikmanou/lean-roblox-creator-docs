@@ -19,6 +19,9 @@ inductive Category where
 
 def Category.all : List Category := [.hair, .hat, .face, .shoulder, .tops, .bottoms, .other]
 
+/-- `Category.all` contains every category. -/
+theorem Category.mem_all (c : Category) : c ∈ Category.all := by cases c <;> decide
+
 inductive Modality where
   | must | may | mustNot
   deriving DecidableEq, Repr
@@ -63,6 +66,10 @@ def Item.features : Item → List Feature
 def records : List Item :=
   [.baseballCap, .beanieWithHair, .mohawkWithHeadphones, .bangs, .fullHairstyle, .mustache,
    .eyeshadow, .shoulderPet, .tShirt, .shorts]
+
+/-- `records` contains every item. -/
+theorem Item.mem_records (i : Item) : i ∈ records := by cases i <;> decide
+
 def all : List Item := records
 
 /-- The norms that apply to an item. -/

@@ -45,7 +45,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [307](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/TeleportService.yaml#L307) | `content/en-us/projects/teleport.md#enable-cross-experience-teleportation` | defect | [`Site.Files.anchorUnresolved_EngineRef_2`](../../../../../Results/Site/Files/EngineRef_2.lean#L35) |
-| [762](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/TeleportService.yaml#L762) | `content/en-us/projects/teleport.md#sending-user-data-along-with-teleports` | defect | [`Site.Files.anchorUnresolved_EngineRef_2`](../../../../../Results/Site/Files/EngineRef_2.lean#L35) |
+| [307](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/TeleportService.yaml#L307) | `content/en-us/projects/teleport.md#enable-cross-experience-teleportation` | defect | [`Site.Files.anchorUnresolved_EngineRef_2`](../../../../../Results/Site/Files/EngineRef_2.lean#L34) |
+| [762](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/engine/classes/TeleportService.yaml#L762) | `content/en-us/projects/teleport.md#sending-user-data-along-with-teleports` | defect | [`Site.Files.anchorUnresolved_EngineRef_2`](../../../../../Results/Site/Files/EngineRef_2.lean#L34) |
 
 [What the checks ask](../../../../../docs/checks.md) · [How to read this page](../../../../README.md#how-to-read-a-row)

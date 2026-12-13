@@ -8,24 +8,22 @@ import CreatorDocs.Checks.Models
 import Gen.Facts.Bindings
 
 /-!
-# `lake exe compute` (MILESTONE.md §3 step 2)
+# `lake exe compute`
 
 **Untrusted.** Runs the compiled checks of `CreatorDocs.Checks` on `build/facts/facts.json`
 (the same facts the extractor emitted to `Gen/`) and writes `Results/**`:
 
-* `Results/Api/Bitmaps.lean`: every bitmap derived from the records equals the bitmap of the
-  ids it claims to encode;
-* `Results/Api/Types/<Kind>/<Shard>.lean`: one theorem per (check, shard) whose right-hand
-  side is the list computed here;
-* `Results/Api/Corpus.lean`: one theorem per check over the whole corpus, assembled from the
-  shard theorems, and the meaning corollaries that hold.
-* `Results/Pages/<Shard>.lean` and `Results/Pages/Corpus.lean`: the same for the page and code
-  checks P1–P7 over `Gen/Pages/**` (M5).
-* `Results/Site/Bitmaps.lean`, `Results/Site/Files/<Shard>.lean`, `Results/Nav/<Shard>.lean` and
-  `Results/Site/Corpus.lean`: the same for the site structure checks S1–S9 over `Gen/Site/**`
-  and `Gen/Nav/**` (M6), and O7 over the site files (M7).
-* `Results/Cloud/Bitmaps.lean`, `Results/Cloud/<Spec>.lean` and `Results/Cloud/Corpus.lean`: the
-  same for the Open Cloud checks O0–O6 over `Gen/Cloud/**` (M7).
+* `Results/Api/Bitmaps.lean`, `Results/Api/Types/<Kind>/<Shard>.lean`, `Results/Api/Corpus.lean`:
+  Engine API checks A1–A14 over `Gen/Api/**`;
+* `Results/Pages/<Shard>.lean` and `Results/Pages/Corpus.lean`:
+  page and code checks P1–P7 over `Gen/Pages/**`;
+* `Results/Site/Bitmaps.lean`, `Results/Site/Files/<Shard>.lean`, `Results/Nav/<Shard>.lean`,
+  `Results/Site/Corpus.lean`:
+  site structure checks S1–S9 over `Gen/Site/**` and `Gen/Nav/**`, plus O7 over site files;
+* `Results/Cloud/Bitmaps.lean`, `Results/Cloud/<Spec>.lean`, `Results/Cloud/Corpus.lean`:
+  Open Cloud checks O0–O6 over `Gen/Cloud/**`;
+* `Results/Facts/{Mentions,Relations,Quotes,Apis,Models}.lean` and `Results/Facts/Corpus.lean`:
+  numeric fact checks F1–F2 and rule-model checks R0–R7 over `Gen/Facts/**` and `CreatorDocs.Models`.
 
 The kernel re-evaluates every check on the `Gen` data during `lake build`; a wrong list here is
 a failed build, never a wrong result.
@@ -36,7 +34,8 @@ open Lean CreatorDocs CreatorDocs.Api CreatorDocs.Pages CreatorDocs.Site Creator
 
 namespace Compute
 
-def fail {α} (msg : String) : IO α := throw (IO.userError s!"compute: {msg}")
+/-- Abort with an `IO.userError` (prefixed with `"compute: "` by `main`). -/
+def fail {α} (msg : String) : IO α := throw (IO.userError msg)
 
 def ok {α} : Except String α → IO α
   | .ok a => pure a
@@ -109,7 +108,7 @@ def navRec (j : Json) : IO NavRec := do
     sections := ← (← arr (← f "sections")).mapM fun s => do
       (← arr s).mapM fun e => do return ⟨← nat (← at! e 0), ← nat (← at! e 1)⟩ }
 
-/-! ### Open Cloud (M7) -/
+/-! ### Open Cloud & Facts -/
 
 def int (j : Json) : IO Int := do
   let s ← str j
@@ -175,23 +174,13 @@ def specRec (j : Json) : IO SpecRec := do
         minimum := ← optDec (← g "minimum"), maximum := ← optDec (← g "maximum"),
         allOf := ← nats (← g "allOf"), anyOf := ← nats (← g "anyOf"), oneOf := ← nats (← g "oneOf") } }
 
-structure SiteShard where
+/-- A named shard of records (pages, site files, nav files, or OpenAPI specs). -/
+structure NamedShard (α : Type) where
   name : String
-  records : List SiteRec
+  records : List α
 
-structure CloudShard where
-  name : String
-  records : List SpecRec
-
-structure NavShard where
-  name : String
-  records : List NavRec
-
-structure PageShard where
-  name : String
-  records : List PageRec
-
-structure Shard where
+/-- An engine API shard, grouped by kind (`Class`, `Datatype`, `Enum`, `Global`, `Library`). -/
+structure ApiShard where
   kind : String
   name : String
   records : List TypeRec
@@ -209,8 +198,56 @@ def intLit : Int → String
 def decLit (d : Dec) : String := s!"⟨{intLit d.m}, {intLit d.e}⟩"
 def factAtLit (a : Facts.FactAt) : String :=
   s!"⟨{natLit a.file}, {natLit a.line}, {natLit a.id}, {match a.value with | none => "none" | some d => s!"some {decLit d}"}⟩"
-def apiFaultLit (f : Checks.ApiFault) : String := s!"⟨{natLit f.key}, {natLit f.problem}, {natLit f.field}⟩"
+def apiFaultLit (f : Facts.ApiFault) : String := s!"⟨{natLit f.key}, {natLit f.problem}, {natLit f.field}⟩"
 def atLit (a : At) : String := s!"⟨{natLit a.file}, {natLit a.line}, {natLit a.target}⟩"
+
+def maturityLevelLit : Models.Maturity.Level → String
+  | .minimal => "CreatorDocs.Models.Maturity.Level.minimal"
+  | .mild => "CreatorDocs.Models.Maturity.Level.mild"
+  | .moderate => "CreatorDocs.Models.Maturity.Level.moderate"
+  | .restricted => "CreatorDocs.Models.Maturity.Level.restricted"
+
+def maturityAudienceLit (p : Models.Maturity.Level × Models.Maturity.Level × Nat) : String :=
+  s!"({maturityLevelLit p.1}, {maturityLevelLit p.2.1}, {natLit p.2.2})"
+
+def policyItemLit : Models.Policy.Item → String
+  | .baseballCap => "CreatorDocs.Models.Policy.Item.baseballCap"
+  | .beanieWithHair => "CreatorDocs.Models.Policy.Item.beanieWithHair"
+  | .mohawkWithHeadphones => "CreatorDocs.Models.Policy.Item.mohawkWithHeadphones"
+  | .bangs => "CreatorDocs.Models.Policy.Item.bangs"
+  | .fullHairstyle => "CreatorDocs.Models.Policy.Item.fullHairstyle"
+  | .mustache => "CreatorDocs.Models.Policy.Item.mustache"
+  | .eyeshadow => "CreatorDocs.Models.Policy.Item.eyeshadow"
+  | .shoulderPet => "CreatorDocs.Models.Policy.Item.shoulderPet"
+  | .tShirt => "CreatorDocs.Models.Policy.Item.tShirt"
+  | .shorts => "CreatorDocs.Models.Policy.Item.shorts"
+
+def policyCategoryLit : Models.Policy.Category → String
+  | .hair => "CreatorDocs.Models.Policy.Category.hair"
+  | .hat => "CreatorDocs.Models.Policy.Category.hat"
+  | .face => "CreatorDocs.Models.Policy.Category.face"
+  | .shoulder => "CreatorDocs.Models.Policy.Category.shoulder"
+  | .tops => "CreatorDocs.Models.Policy.Category.tops"
+  | .bottoms => "CreatorDocs.Models.Policy.Category.bottoms"
+  | .other => "CreatorDocs.Models.Policy.Category.other"
+
+def policyConflictLit (p : Models.Policy.Item × Option Models.Policy.Category) : String :=
+  let cat := match p.2 with | none => "none" | some c => s!"some {policyCategoryLit c}"
+  s!"({policyItemLit p.1}, {cat})"
+
+def ageGateLit : Models.Age.Gate → String
+  | .socialHangout => "CreatorDocs.Models.Age.Gate.socialHangout"
+  | .freeFormCreation => "CreatorDocs.Models.Age.Gate.freeFormCreation"
+  | .sensitiveIssue => "CreatorDocs.Models.Age.Gate.sensitiveIssue"
+  | .mediaSharing => "CreatorDocs.Models.Age.Gate.mediaSharing"
+  | .unplayableGambling => "CreatorDocs.Models.Age.Gate.unplayableGambling"
+  | .crossExperience => "CreatorDocs.Models.Age.Gate.crossExperience"
+  | .voiceChat => "CreatorDocs.Models.Age.Gate.voiceChat"
+  | .notifications => "CreatorDocs.Models.Age.Gate.notifications"
+  | .socialMediaLinks => "CreatorDocs.Models.Age.Gate.socialMediaLinks"
+
+def ageGateOffBracketLit (p : Models.Age.Gate × Nat) : String :=
+  s!"({ageGateLit p.1}, {natLit p.2})"
 
 /-- A list literal, one element per line. -/
 def listLit (xs : List String) : String :=
@@ -218,10 +255,10 @@ def listLit (xs : List String) : String :=
 
 def recDepth (n : Nat) : Nat := max 512 (64 + 8 * n)
 
-/-! ## The checks -/
+/-! ## Per-family environments and checks -/
 
-/-- Values of the `Gen` constants the checks take, computed from the facts. -/
-structure Env where
+/-- Engine API bitmaps, constants, and class list (used by API, Pages, and R3 checks). -/
+structure ApiEnv where
   definedClass : Nat
   definedDatatype : Nat
   definedEnum : Nat
@@ -236,41 +273,52 @@ structure Env where
   tagService : Nat
   tagNotCreatable : Nat
   classes : List TypeRec
-  definedTarget : Nat := 0
-  sourceFile : Nat := 0
-  definedAnchor : Nat := 0
-  navTarget : Nat := 0
-  fmKnown : Nat := 0
-  fmAllowed : List Nat := []
-  titleKey : Nat := 0
-  descriptionKey : Nat := 0
-  typeString : Nat := 0
-  siteEnv : List SeqRec := []
-  supportedVersion : Nat := 0
-  validCode : Nat := 0
-  successCode : Nat := 0
-  definedComponent : Nat := 0
-  opTarget : Nat := 0
-  opAnchor : Nat := 0
-  opIndex : List OpKey := []
 
-structure Check where
-  /-- MILESTONE.md code. -/
+/-- Site structure bitmaps, constants, and lookup env (plus O7 targets/anchors). -/
+structure SiteEnv where
+  definedTarget : Nat
+  sourceFile : Nat
+  definedAnchor : Nat
+  navTarget : Nat
+  fmKnown : Nat
+  fmAllowed : List Nat
+  titleKey : Nat
+  descriptionKey : Nat
+  typeString : Nat
+  siteEnv : List SeqRec
+  opTarget : Nat
+  opAnchor : Nat
+
+/-- Open Cloud bitmaps and operation index. -/
+structure CloudEnv where
+  supportedVersion : Nat
+  validCode : Nat
+  successCode : Nat
+  definedComponent : Nat
+  opTarget : Nat
+  opAnchor : Nat
+  opIndex : List OpKey
+
+/-- A check over engine API shards. -/
+structure ApiCheck where
   code : String
-  /-- The `CreatorDocs.Checks` definition, also the theorem-name prefix. -/
   name : String
-  /-- Lean source of the arguments before the data. -/
   args : String
-  /-- Runs on class shards only. -/
   classOnly : Bool
-  /-- The fault list of one shard, as element literals. -/
-  run : Env → List TypeRec → List String
+  run : ApiEnv → List TypeRec → List String
+
+/-- A check over a named shard of type `α` using environment `ε`. -/
+structure ShardCheck (ε α : Type) where
+  code : String
+  name : String
+  args : String
+  run : ε → List α → List String
 
 def B := "Gen.Api.Bitmaps."
 def C := "Gen.Api.Consts."
 def E := "Gen.Api.Types.classEnv"
 
-def checks : List Check := [
+def apiChecks : List ApiCheck := [
   ⟨"A1", "inheritsMissing", B ++ "definedClass", true,
     fun e d => (Checks.inheritsMissing e.definedClass d).map refLit⟩,
   ⟨"A2", "multiParent", "", true, fun _ d => (Checks.multiParent d).map natLit⟩,
@@ -309,14 +357,7 @@ def checks : List Check := [
     fun e d => (Checks.deprecatedTypeLiveMember e.tagDeprecated d).map refLit⟩
 ]
 
-/-- A check over page shards (M5). -/
-structure PageCheck where
-  code : String
-  name : String
-  args : String
-  run : Env → List PageRec → List String
-
-def pageChecks : List PageCheck := [
+def pageChecks : List (ShardCheck ApiEnv PageRec) := [
   ⟨"P1", "pageRefUnresolved", B ++ "definedKey", fun e d => (Checks.pageRefUnresolved e.definedKey d).map locLit⟩,
   ⟨"P2", "pageRefDeprecated", s!"{B}definedKey {B}deprecatedKey",
     fun e d => (Checks.pageRefDeprecated e.definedKey e.deprecatedKey d).map locLit⟩,
@@ -331,17 +372,10 @@ def pageChecks : List PageCheck := [
     fun e d => (Checks.codeDeprecated e.definedKey e.deprecatedKey d).map locLit⟩
 ]
 
-/-- A check over site shards or navigation files (M6). -/
-structure SiteCheck (α : Type) where
-  code : String
-  name : String
-  args : String
-  run : Env → List α → List String
-
 def SB := "Gen.Site.Bitmaps."
 def SC := "Gen.Site.Consts."
 
-def siteChecks : List (SiteCheck SiteRec) := [
+def siteChecks : List (ShardCheck SiteEnv SiteRec) := [
   ⟨"S1", "linkUnresolved", SB ++ "definedTarget", fun e d => (Checks.linkUnresolved e.definedTarget d).map atLit⟩,
   ⟨"S2", "anchorUnresolved", s!"{SB}definedTarget {SB}sourceFile {SB}definedAnchor",
     fun e d => (Checks.anchorUnresolved e.definedTarget e.sourceFile e.definedAnchor d).map atLit⟩,
@@ -368,7 +402,7 @@ def siteChecks : List (SiteCheck SiteRec) := [
 
 def CB := "Gen.Cloud.Bitmaps."
 
-def cloudChecks : List (SiteCheck SpecRec) := [
+def cloudChecks : List (ShardCheck CloudEnv SpecRec) := [
   ⟨"O0", "specVersionUnsupported", CB ++ "supportedVersion",
     fun e d => (Checks.specVersionUnsupported e.supportedVersion d).map atLit⟩,
   ⟨"O1", "specRefUnresolved", CB ++ "definedComponent", fun e d => (Checks.specRefUnresolved e.definedComponent d).map atLit⟩,
@@ -387,14 +421,14 @@ def cloudChecks : List (SiteCheck SpecRec) := [
   ⟨"O6", "exampleInvalid", "", fun _ d => (Checks.exampleInvalid d).map atLit⟩
 ]
 
-def navChecks : List (SiteCheck NavRec) := [
+def navChecks : List (ShardCheck SiteEnv NavRec) := [
   ⟨"S5", "navPathMissing", SB ++ "definedTarget", fun e d => (Checks.navPathMissing e.definedTarget d).map atLit⟩,
   ⟨"S5", "navSourceMissing", SB ++ "definedTarget", fun e d => (Checks.navSourceMissing e.definedTarget d).map atLit⟩,
   ⟨"S5", "navFileMissing", SB ++ "definedTarget", fun e d => (Checks.navFileMissing e.definedTarget d).map atLit⟩,
   ⟨"S9", "navTitleDuplicate", "", fun _ d => (Checks.navTitleDuplicate d).map atLit⟩
 ]
 
-/-! ## Output -/
+/-! ## Output helpers -/
 
 def header (commit extractor : String) : String :=
   s!"-- GENERATED by lake exe compute from build/facts/facts.json " ++
@@ -409,30 +443,52 @@ def write (root : System.FilePath) (rel : String) (content : String) : IO Unit :
   if let some d := p.parent then IO.FS.createDirAll d
   IO.FS.writeFile p content
 
+/-- Normalize a path string to `/` separators without trailing `/`. -/
+def normBase (p : System.FilePath) : String :=
+  let s := p.toString.replace "\\" "/"
+  if s.endsWith "/" then (s.dropEnd 1).toString else s
+
 /-- Every `.lean` file under `dir`, relative to `root` with `/` separators. -/
 partial def leanFiles (root dir : System.FilePath) : IO (List String) := do
   if !(← dir.pathExists) then return []
-  let mut out := []
-  for e in ← dir.readDir do
-    if ← e.path.isDir then out := out ++ (← leanFiles root e.path)
-    else if e.path.extension == some "lean" then
-      out := (e.path.toString.drop (root.toString.length + 1)).toString.replace "\\" "/" :: out
-  return out
+  let pfx := normBase root ++ "/"
+  let rec go (d : System.FilePath) : IO (List String) := do
+    let mut out := []
+    for e in ← d.readDir do
+      if ← e.path.isDir then out := out ++ (← go e.path)
+      else if e.path.extension == some "lean" then
+        let s := e.path.toString.replace "\\" "/"
+        let rel := if s.startsWith pfx then (s.drop pfx.length).toString else s
+        out := rel :: out
+    return out
+  go dir
 
 def app (f args : String) : String := if args.isEmpty then f else s!"{f} {args}"
 
-def run (root : System.FilePath) : IO Unit := do
-  let facts ← ok (Json.parse (← IO.FS.readFile (root / "build" / "facts" / "facts.json")))
-  let info ← field facts "meta"
-  let hdr := header (← str (← field info "commit")) (← str (← field info "extractor"))
+/-- Format a corpus theorem assembling shard theorems by rewriting (no recomputation). -/
+def corpusThm {ε α} (c : ShardCheck ε α) (total : List String) (data ns : String)
+    (names : List String) (n : Nat) : String := s!"\
+/-- {c.code} `{c.name}` over all {n} records. -/
+theorem {c.name}_all :
+    Checks.{app c.name c.args} {data} =
+  {listLit total} := by
+  simp only [{data}, Checks.{c.name}_append, {", ".intercalate (names.map fun s => s!"{ns}.{c.name}_{s}")},
+    List.append_assoc, List.nil_append, List.cons_append, List.append_nil] <;> rfl
+"
+
+/-! ## Per-family emitters -/
+
+/-- Emit `Results/Api/**`, returning `(apiEnv, shardCount, modules, summaryLines)`. -/
+def runApi (root : System.FilePath) (hdr : String) (facts : Json) :
+    IO (ApiEnv × Nat × Array String × List String) := do
   let api ← field facts "api"
   let shards ← (← arr (← field api "shards")).mapM fun s => do
     return ({ kind := ← str (← field s "kind"), name := ← str (← field s "name"),
-              records := ← (← arr (← field s "records")).mapM typeRec } : Shard)
+              records := ← (← arr (← field s "records")).mapM typeRec } : ApiShard)
   let defd ← field api "defined"
   let consts ← field api "consts"
   let bm (k : String) : IO Nat := do return Bitmap.ofList (← nats (← field defd k))
-  let env : Env := {
+  let env : ApiEnv := {
     definedClass := ← bm "class", definedDatatype := ← bm "datatype", definedEnum := ← bm "enum",
     primitiveType := ← bm "primitive", definedKey := ← bm "key", deprecatedKey := ← bm "deprecatedKey",
     serviceKey := ← bm "serviceKey", notCreatableKey := ← bm "notCreatableKey",
@@ -440,10 +496,7 @@ def run (root : System.FilePath) : IO Unit := do
     rootClass := ← nat (← field consts "rootClass"), tagDeprecated := ← nat (← field consts "tagDeprecated"),
     tagService := ← nat (← field consts "tagService"), tagNotCreatable := ← nat (← field consts "tagNotCreatable"),
     classes := (shards.filter (·.kind == "Class")).flatMap (·.records) }
-  let before ← leanFiles root (root / "Results")
   let mut modules : Array String := #[]
-
-  -- Bitmaps derived from the records.
   write root "Results/Api/Bitmaps.lean" <| hdr ++ "\
 import Gen.Api.Bitmaps
 import Gen.Api.Consts
@@ -494,13 +547,11 @@ theorem notCreatableKey_eq :
 end Results.Api
 "
   modules := modules.push "Results.Api.Bitmaps"
-
-  -- One file per shard, one theorem per applicable check.
-  let mut totals : Array (List String) := checks.toArray.map fun _ => []
+  let mut totals : Array (List String) := apiChecks.toArray.map fun _ => []
   for s in shards do
     let mut thms : Array String := #[]
     let mut depth := 0
-    for (c, i) in checks.zipIdx do
+    for (c, i) in apiChecks.zipIdx do
       if c.classOnly && s.kind != "Class" then continue
       let faults := c.run env s.records
       totals := totals.modify i (· ++ faults)
@@ -514,8 +565,6 @@ theorem {c.name}_{s.kind}_{s.name} :
   decide +kernel
 "
     let mod := s!"Results.Api.Types.{s.kind}.{s.name}"
-    -- Only class shards need every class (`classEnv`); the others import just their own shard,
-    -- so a change to one shard rebuilds few modules.
     let dataImport := if s.kind == "Class" then "Gen.Api.Types" else s!"Gen.Api.Types.{s.kind}.{s.name}"
     write root s!"Results/Api/Types/{s.kind}/{s.name}.lean" <| hdr ++ s!"\
 import Gen.Api.Bitmaps
@@ -531,11 +580,9 @@ open CreatorDocs CreatorDocs.Api
 
 " ++ "\n".intercalate thms.toList ++ "\nend Results.Api\n"
     modules := modules.push mod
-
-  -- Corpus theorems, assembled from the shard theorems by rewriting (no recomputation).
   let mut corpus : Array String := #[]
   let mut depth := 0
-  for (c, i) in checks.zipIdx do
+  for (c, i) in apiChecks.zipIdx do
     let ss := if c.classOnly then shards.filter (·.kind == "Class") else shards
     let total := totals[i]!
     depth := max depth total.length
@@ -549,7 +596,7 @@ theorem {c.name}_all :
   simp only [{data}, Checks.{c.name}_append, {", ".intercalate lemmas},
     List.append_assoc, List.nil_append, List.cons_append, List.append_nil] <;> rfl
 "
-  let clean : List String := (checks.zip totals.toList).filterMap fun (c, t) => if t.isEmpty then some c.name else none
+  let clean : List String := (apiChecks.zip totals.toList).filterMap fun (c, t) => if t.isEmpty then some c.name else none
   if clean.contains "inheritsMissing" then corpus := corpus.push "\
 /-- A1, meaning: every `inherits` target of every class is a defined class. -/
 theorem inherits_defined :
@@ -577,11 +624,15 @@ open CreatorDocs CreatorDocs.Api
 
 " ++ "\n".intercalate corpus.toList ++ "\nend Results.Api\n"
   modules := modules.push "Results.Api.Corpus"
+  let summary := apiChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={totals[i]!.length}"
+  return (env, shards.length, modules, summary)
 
-  -- Pages and code (M5): one file per page shard, one theorem per check; corpus theorems.
+/-- Emit `Results/Pages/**`, returning `(modules, summaryLines)`. -/
+def runPages (root : System.FilePath) (hdr : String) (facts : Json) (env : ApiEnv) :
+    IO (Array String × List String) := do
   let pshards ← (← arr (← field (← field facts "pages") "shards")).mapM fun s => do
     return ({ name := ← str (← field s "name"),
-              records := ← (← arr (← field s "records")).mapM pageRec } : PageShard)
+              records := ← (← arr (← field s "records")).mapM pageRec } : NamedShard PageRec)
   let mut ptotals : Array (List String) := pageChecks.toArray.map fun _ => []
   let mut pmods : Array String := #[]
   for s in pshards do
@@ -612,12 +663,13 @@ open CreatorDocs CreatorDocs.Pages
     pmods := pmods.push s!"Results.Pages.{s.name}"
   let mut pcorpus : Array String := #[]
   let mut pdepth := 0
+  let nPages := pshards.foldl (· + ·.records.length) 0
   for (c, i) in pageChecks.zipIdx do
     let total := ptotals[i]!
     pdepth := max pdepth total.length
     let lemmas := pshards.map fun s => s!"{c.name}_{s.name}"
     pcorpus := pcorpus.push s!"\
-/-- {c.code} `{c.name}` over every source ({pshards.foldl (· + ·.records.length) 0}). -/
+/-- {c.code} `{c.name}` over all {nPages} sources. -/
 theorem {c.name}_all :
     Checks.{app c.name c.args} Gen.Pages.all =
   {listLit total} := by
@@ -635,39 +687,54 @@ namespace Results.Pages
 open CreatorDocs CreatorDocs.Pages
 
 " ++ "\n".intercalate pcorpus.toList ++ "\nend Results.Pages\n"
-  modules := (modules ++ pmods).push "Results.Pages.Corpus"
+  let summary := pageChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}"
+  return (pmods.push "Results.Pages.Corpus", summary)
 
-  -- Open Cloud facts (M7), needed by O7 in the site files too.
+/-- Load Open Cloud shards and build `CloudEnv` (needed by both Site O7 and Cloud O0–O6). -/
+def loadCloud (facts : Json) : IO (CloudEnv × List (NamedShard SpecRec)) := do
   let cloud ← field facts "cloud"
   let cshards ← (← arr (← field cloud "shards")).mapM fun s => do
-    return ({ name := ← str (← field s "name"), records := ← (← arr (← field s "records")).mapM specRec } : CloudShard)
+    return ({ name := ← str (← field s "name"),
+              records := ← (← arr (← field s "records")).mapM specRec } : NamedShard SpecRec)
   let cloudAll := cshards.flatMap (·.records)
   let cbm (k : String) : IO Nat := do return Bitmap.ofList (← nats (← field cloud k))
-  let env : Env := { env with
-    supportedVersion := ← cbm "supportedVersion", validCode := ← cbm "validCode", successCode := ← cbm "successCode",
+  let env : CloudEnv := {
+    supportedVersion := ← cbm "supportedVersion",
+    validCode := ← cbm "validCode",
+    successCode := ← cbm "successCode",
     definedComponent := Bitmap.ofList (cloudAll.flatMap (·.components)),
     opTarget := Bitmap.ofList (cloudAll.flatMap fun s => s.file :: s.pages),
     opAnchor := Bitmap.ofList (cloudAll.flatMap fun s => s.ops.flatMap (·.anchors)),
     opIndex := cloudAll.flatMap SpecRec.opKeys }
+  return (env, cshards)
 
-  -- Site structure (M6): bitmap ties, one file per site shard and per navigation file, corpus.
+/-- Emit `Results/Site/**` and `Results/Nav/**`, returning `(modules, summaryLines)`. -/
+def runSite (root : System.FilePath) (hdr : String) (facts : Json) (cenv : CloudEnv) :
+    IO (Array String × List String) := do
   let site ← field facts "site"
   let sshards ← (← arr (← field site "shards")).mapM fun s => do
-    return ({ name := ← str (← field s "name"), records := ← (← arr (← field s "records")).mapM siteRec } : SiteShard)
+    return ({ name := ← str (← field s "name"),
+              records := ← (← arr (← field s "records")).mapM siteRec } : NamedShard SiteRec)
   let nshards ← (← arr (← field (← field facts "nav") "shards")).mapM fun s => do
-    return ({ name := ← str (← field s "name"), records := ← (← arr (← field s "records")).mapM navRec } : NavShard)
+    return ({ name := ← str (← field s "name"),
+              records := ← (← arr (← field s "records")).mapM navRec } : NamedShard NavRec)
   let sconsts ← field site "consts"
   let siteAll := sshards.flatMap (·.records)
   let navAll := nshards.flatMap (·.records)
   let definedTarget := Bitmap.ofList (← nats (← field site "targets"))
-  let senv : Env := { env with
-    definedTarget, sourceFile := Bitmap.ofList ((siteAll.filter (·.kind != 3)).map (·.file)),
+  let senv : SiteEnv := {
+    definedTarget,
+    sourceFile := Bitmap.ofList ((siteAll.filter (·.kind != 3)).map (·.file)),
     definedAnchor := Bitmap.ofList (siteAll.flatMap (·.anchors)),
     navTarget := Bitmap.ofList (Checks.navTargets definedTarget navAll),
     fmKnown := Bitmap.ofList (← nats (← field site "fmKnown")),
     fmAllowed := ← (← arr (← field site "fmAllowed")).mapM fun a => do return Bitmap.ofList (← nats a),
-    titleKey := ← nat (← field sconsts "titleKey"), descriptionKey := ← nat (← field sconsts "descriptionKey"),
-    typeString := ← nat (← field sconsts "typeString"), siteEnv := siteAll.map SiteRec.seq }
+    titleKey := ← nat (← field sconsts "titleKey"),
+    descriptionKey := ← nat (← field sconsts "descriptionKey"),
+    typeString := ← nat (← field sconsts "typeString"),
+    siteEnv := siteAll.map SiteRec.seq,
+    opTarget := cenv.opTarget,
+    opAnchor := cenv.opAnchor }
   write root "Results/Site/Bitmaps.lean" <| hdr ++ "\
 import Gen.Site.Bitmaps
 import Gen.Site.Schema
@@ -707,9 +774,8 @@ theorem fmKnown_eq : Bitmaps.fmKnown = Bitmap.ofList Schema.known := by
 
 end Results.Site
 "
-  modules := modules.push "Results.Site.Bitmaps"
-  -- Shard files: `dir` is `Site/Files` or `Nav`, `gen` the data module prefix.
-  let shardFile {α} (dir gen : String) (cs : List (SiteCheck α)) (name : String) (records : List α)
+  let shardFile {α} (dir gen : String) (imports : List String) (opens : String)
+      (cs : List (ShardCheck SiteEnv α)) (name : String) (records : List α)
       (totals : Array (List String)) : IO (Array (List String)) := do
     let mut thms : Array String := #[]
     let mut sdepth := 0
@@ -726,42 +792,33 @@ theorem {c.name}_{name} :
   decide +kernel
 "
     let ns := "Results." ++ dir.replace "/" "."
+    let impLines := "\n".intercalate (imports.map ("import " ++ ·))
     write root s!"Results/{dir}/{name}.lean" <| hdr ++ s!"\
-import Gen.Site.Bitmaps
-import Gen.Site.Consts
-import Gen.Site.Schema
-import Gen.Site.Env
-import Gen.Cloud.Bitmaps
-import Gen.Cloud.Env
-import {gen}.{name}
-import CreatorDocs.Checks.Site
-import CreatorDocs.Checks.Cloud
+{impLines}
 
 set_option maxRecDepth {recDepth sdepth}
 
 namespace {ns}
-open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
+open {opens}
 
 " ++ "\n".intercalate thms.toList ++ s!"\nend {ns}\n"
     return totals
   let mut stotals : Array (List String) := siteChecks.toArray.map fun _ => []
   let mut smods : Array String := #[]
   for s in sshards do
-    stotals ← shardFile "Site/Files" "Gen.Site.Files" siteChecks s.name s.records stotals
+    let imps := [
+      "Gen.Site.Bitmaps", "Gen.Site.Consts", "Gen.Site.Schema", "Gen.Site.Env",
+      "Gen.Cloud.Bitmaps", s!"Gen.Site.Files.{s.name}",
+      "CreatorDocs.Checks.Site", "CreatorDocs.Checks.Cloud"]
+    stotals ← shardFile "Site/Files" "Gen.Site.Files" imps "CreatorDocs CreatorDocs.Site CreatorDocs.Cloud"
+      siteChecks s.name s.records stotals
     smods := smods.push s!"Results.Site.Files.{s.name}"
   let mut ntotals : Array (List String) := navChecks.toArray.map fun _ => []
   for s in nshards do
-    ntotals ← shardFile "Nav" "Gen.Nav" navChecks s.name s.records ntotals
+    let imps := ["Gen.Site.Bitmaps", s!"Gen.Nav.{s.name}", "CreatorDocs.Checks.Site"]
+    ntotals ← shardFile "Nav" "Gen.Nav" imps "CreatorDocs CreatorDocs.Site"
+      navChecks s.name s.records ntotals
     smods := smods.push s!"Results.Nav.{s.name}"
-  let corpusThm {α} (c : SiteCheck α) (total : List String) (data : String) (ns : String) (names : List String)
-      (n : Nat) : String := s!"\
-/-- {c.code} `{c.name}` over every {n} records. -/
-theorem {c.name}_all :
-    Checks.{app c.name c.args} {data} =
-  {listLit total} := by
-  simp only [{data}, Checks.{c.name}_append, {", ".intercalate (names.map fun s => s!"{ns}.{c.name}_{s}")},
-    List.append_assoc, List.nil_append, List.cons_append, List.append_nil] <;> rfl
-"
   let mut scorpus : Array String := #[]
   let mut sdepth := 0
   for (c, i) in siteChecks.zipIdx do
@@ -794,9 +851,15 @@ namespace Results.Site
 open CreatorDocs CreatorDocs.Site
 
 " ++ "\n".intercalate scorpus.toList ++ "\nend Results.Site\n"
-  modules := (modules ++ smods).push "Results.Site.Corpus"
+  let modules := (#["Results.Site.Bitmaps"] ++ smods).push "Results.Site.Corpus"
+  let summary := siteChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={stotals[i]!.length}") ++
+    navChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ntotals[i]!.length}")
+  return (modules, summary)
 
-  -- Open Cloud (M7): bitmap ties, one file per OpenAPI document, corpus.
+/-- Emit `Results/Cloud/**`, returning `(modules, summaryLines)`. -/
+def runCloud (root : System.FilePath) (hdr : String) (cenv : CloudEnv) (cshards : List (NamedShard SpecRec)) :
+    IO (Array String × List String) := do
+  let cloudAll := cshards.flatMap (·.records)
   write root "Results/Cloud/Bitmaps.lean" <| hdr ++ "\
 import Gen.Cloud.Bitmaps
 import Gen.Cloud.Env
@@ -824,14 +887,13 @@ theorem ops_eq : Env.ops = Gen.Cloud.all.flatMap SpecRec.opKeys := by
 
 end Results.Cloud
 "
-  modules := modules.push "Results.Cloud.Bitmaps"
   let mut ctotals : Array (List String) := cloudChecks.toArray.map fun _ => []
   let mut cmods : Array String := #[]
   for s in cshards do
     let mut thms : Array String := #[]
     let mut cdepth := 0
     for (c, i) in cloudChecks.zipIdx do
-      let faults := c.run env s.records
+      let faults := c.run cenv s.records
       ctotals := ctotals.modify i (· ++ faults)
       cdepth := max cdepth faults.length
       thms := thms.push s!"\
@@ -883,10 +945,13 @@ namespace Results.Cloud
 open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
 
 " ++ "\n".intercalate ccorpus.toList ++ "\nend Results.Cloud\n"
-  modules := (modules ++ cmods).push "Results.Cloud.Corpus"
+  let modules := (#["Results.Cloud.Bitmaps"] ++ cmods).push "Results.Cloud.Corpus"
+  let summary := cloudChecks.zipIdx.map fun (c, i) => s!"{c.code} {c.name}={ctotals[i]!.length}"
+  return (modules, summary)
 
-  -- Facts and rule models (M8): one shard per data kind, so each check has one shard theorem and
-  -- a corpus theorem over the same data (`all`).
+/-- Emit `Results/Facts/**`, returning `(modules, summaryLines)`. -/
+def runFacts (root : System.FilePath) (hdr : String) (facts : Json) (env : ApiEnv) :
+    IO (Array String × List String) := do
   let ff ← field facts "facts"
   let mentions ← (← arr (← field ff "mentions")).mapM mention
   let relations ← (← arr (← field ff "relations")).mapM relation
@@ -896,7 +961,6 @@ open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
   let refs := Checks.references sources mentions
   let bindings := Gen.Facts.Bindings.bindings
   let preds := Gen.Facts.Bindings.predicates
-  -- (code, check, args, data constant prefix, Results module, fault literals)
   let BB := "Gen.Facts.Bindings."
   let factRuns : List (String × String × String × String × String × List String) := [
     ("F1", "mentionUnclassified", "", "Gen.Facts.Mentions", "Mentions", (Checks.mentionUnclassified mentions).map factAtLit),
@@ -914,9 +978,11 @@ open CreatorDocs CreatorDocs.Site CreatorDocs.Cloud
     ("R3", "paidRandomApi", "Gen.Api.Bitmaps.definedKey Gen.Api.Bitmaps.deprecatedKey", "Gen.Facts.Apis", "Apis",
       (Checks.paidRandomApi env.definedKey env.deprecatedKey apis).map apiFaultLit),
     ("R4", "maturityAudience", "", "CreatorDocs.Models.Maturity", "Models",
-      (Checks.maturityAudience Models.Maturity.records).map reprStr),
-    ("R6", "policyConflict", "", "CreatorDocs.Models.Policy", "Models", (Checks.policyConflict Models.Policy.records).map reprStr),
-    ("R7", "ageGateOffBracket", "", "CreatorDocs.Models.Age", "Models", (Checks.ageGateOffBracket Models.Age.records).map reprStr) ]
+      (Checks.maturityAudience Models.Maturity.records).map maturityAudienceLit),
+    ("R6", "policyConflict", "", "CreatorDocs.Models.Policy", "Models",
+      (Checks.policyConflict Models.Policy.records).map policyConflictLit),
+    ("R7", "ageGateOffBracket", "", "CreatorDocs.Models.Age", "Models",
+      (Checks.ageGateOffBracket Models.Age.records).map ageGateOffBracketLit) ]
   let mut fthms : Std.HashMap String (Array String) := {}
   let mut fdepth : Std.HashMap String Nat := {}
   let mut fcorpus : Array String := #[]
@@ -937,22 +1003,25 @@ theorem {name}_all :
   {listLit faults} := by
   exact Results.Facts.{name}_{shardName}
 "
-  let fmods := ["Mentions", "Relations", "Quotes", "Apis", "Models"]
-  for m in fmods do
+  let factModules : List (String × List String) := [
+    ("Mentions", ["Gen.Facts.Mentions", "Gen.Facts.Env", "Gen.Facts.Bindings", "CreatorDocs.Checks.Facts"]),
+    ("Relations", ["Gen.Facts.Relations", "Gen.Facts.Bindings", "CreatorDocs.Checks.Facts"]),
+    ("Quotes", ["Gen.Facts.Quotes", "CreatorDocs.Checks.Facts"]),
+    ("Apis", ["Gen.Facts.Apis", "Gen.Api.Bitmaps", "CreatorDocs.Checks.Facts"]),
+    ("Models", ["CreatorDocs.Checks.Models"]) ]
+  for (m, imps) in factModules do
+    let impLines := "\n".intercalate (imps.map ("import " ++ ·))
+    let openLine := if m == "Models" then "open CreatorDocs" else "open CreatorDocs CreatorDocs.Facts"
     write root s!"Results/Facts/{m}.lean" <| hdr ++ s!"\
-import Gen.Facts.{if m == "Models" then "Bindings" else m}
-import Gen.Facts.Env
-import Gen.Facts.Bindings
-import Gen.Api.Bitmaps
-import CreatorDocs.Checks.Facts
-import CreatorDocs.Checks.Models
+{impLines}
 
 set_option maxRecDepth {recDepth (fdepth.getD m 0)}
 
 namespace Results.Facts
-open CreatorDocs CreatorDocs.Facts
+{openLine}
 
 " ++ "\n".intercalate (fthms.getD m #[]).toList ++ "\nend Results.Facts\n"
+  let fmods := factModules.map (·.1)
   write root "Results/Facts/Corpus.lean" <| hdr ++
     "\n".intercalate ((fmods.map fun m => s!"Results.Facts.{m}") ++ ["Gen.Facts.Subjects"] |>.map ("import " ++ ·)) ++ s!"
 
@@ -970,24 +1039,34 @@ theorem references_eq :
     (if (Checks.factDisagree refs mentions).isEmpty then "
 /-- F2, meaning: every mention of a subject without a model has its subject's reference value. -/
 theorem facts_agree {m : Mention} (hm : m ∈ Gen.Facts.Mentions.records) {s : Nat} (hs : m.subject = some s)
-    {v : CreatorDocs.Cloud.Dec} (hv : Checks.lookupRef s Gen.Facts.Env.references = some v) :
-    Models.Dec.eqv v m.value = true :=
+    {v : Dec} (hv : Checks.lookupRef s Gen.Facts.Env.references = some v) :
+    Dec.eqv v m.value = true :=
   Checks.factDisagree_nil factDisagree_Mentions hm hs hv
 " else "") ++ "\nend Results.Facts\n"
-  modules := (modules ++ (fmods.map fun m => s!"Results.Facts.{m}").toArray).push "Results.Facts.Corpus"
+  let modules := (fmods.map fun m => s!"Results.Facts.{m}").toArray.push "Results.Facts.Corpus"
+  let summary := factRuns.map fun (code, name, _, _, _, faults) => s!"{code} {name}={faults.length}"
+  return (modules, summary)
 
+/-- Entry point: read `build/facts/facts.json` and emit all `Results/**` modules. -/
+def run (root : System.FilePath) : IO Unit := do
+  let facts ← ok (Json.parse (← IO.FS.readFile (root / "build" / "facts" / "facts.json")))
+  let info ← field facts "meta"
+  let hdr := header (← str (← field info "commit")) (← str (← field info "extractor"))
+  let before ← leanFiles root (root / "Results")
+  let (apiEnv, apiShardCount, apiMods, apiSummary) ← runApi root hdr facts
+  let (pageMods, pageSummary) ← runPages root hdr facts apiEnv
+  let (cloudEnv, cloudShards) ← loadCloud facts
+  let (siteMods, siteSummary) ← runSite root hdr facts cloudEnv
+  let (cloudMods, cloudSummary) ← runCloud root hdr cloudEnv cloudShards
+  let (factMods, factSummary) ← runFacts root hdr facts apiEnv
+  let modules := apiMods ++ pageMods ++ siteMods ++ cloudMods ++ factMods
   -- Remove Results files that were not written this time (e.g. a shard that disappeared).
   let keep := modules.toList.map fun m => (m.replace "." "/") ++ ".lean"
   for f in before do
     unless keep.contains f do IO.FS.removeFile (root / f)
   write root "Results.lean" <| hdr ++ "\n".intercalate (modules.toList.map ("import " ++ ·)) ++ "\n"
-  let summary := checks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={totals[i]!.length}") ++
-    pageChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ptotals[i]!.length}") ++
-    siteChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={stotals[i]!.length}") ++
-    navChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ntotals[i]!.length}") ++
-    cloudChecks.zipIdx.map (fun (c, i) => s!"{c.code} {c.name}={ctotals[i]!.length}") ++
-    factRuns.map fun (code, name, _, _, _, faults) => s!"{code} {name}={faults.length}"
-  IO.println s!"compute: {shards.length} shards, {modules.size} Results modules\n  {"\n  ".intercalate summary}"
+  let summary := apiSummary ++ pageSummary ++ siteSummary ++ cloudSummary ++ factSummary
+  IO.println s!"compute: {apiShardCount} shards, {modules.size} Results modules\n  {"\n  ".intercalate summary}"
 
 end Compute
 
@@ -996,5 +1075,5 @@ def main (args : List String) : IO UInt32 := do
     Compute.run (args.headD ".")
     return 0
   catch e =>
-    IO.eprintln e
+    IO.eprintln s!"compute: {e}"
     return 1

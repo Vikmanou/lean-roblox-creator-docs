@@ -31,7 +31,7 @@ function emitFacts(facts, emitted, hdr) {
   factModule('Subjects', 'The subjects without a model and their source pages (F2).',
     `noncomputable def sources : List (Nat × Nat) := [${ff.sources.map(([sb, f]) => `(${N(sb)}, ${N(f)})`).join(', ')}]`, ff.sources.length);
   factModule('Env', 'F2 reference values: the first mention of each subject in its source page (`Results.Facts.references_eq`).',
-    `noncomputable def references : List (Nat × CreatorDocs.Cloud.Dec) := [${ff.references.map(([sb, v]) => `(${N(sb)}, ${decLit(v)})`).join(', ')}]`, ff.references.length);
+    `noncomputable def references : List (Nat × CreatorDocs.Dec) := [${ff.references.map(([sb, v]) => `(${N(sb)}, ${decLit(v)})`).join(', ')}]`, ff.references.length);
   const modelModules = [...new Set([...ff.bindings, ...ff.predicates].map(b => b[2].split('.').slice(0, -1).join('.')))].sort();
   factModule('Bindings', 'The model constant of each subject and the model predicate of each relation (spec/facts.json `model`).', [
     '-- Computable: `lake exe compute` runs the model predicates compiled.',

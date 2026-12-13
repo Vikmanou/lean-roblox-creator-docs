@@ -7,7 +7,6 @@ Transcribed from `production/monetization/developer-exchange.md` and
 `production/monetization/18-plus-devex-rate.md`. Rates are USD per Earned Robux.
 -/
 namespace CreatorDocs.Models.DevEx
-open CreatorDocs.Cloud (Dec)
 
 /-- "The standard exchange rate for the DevEx program is `0.0038` per 1 Earned Robux". -/
 def standardRate : Dec := ⟨38, -4⟩
@@ -30,9 +29,6 @@ theorem rates_ordered :
     Dec.le legacyRate standardRate && !Dec.eqv legacyRate standardRate &&
       Dec.le standardRate us18Rate && !Dec.eqv standardRate us18Rate &&
       Dec.eqv walletRobuxPrice standardRate = true := by decide
-
-/-- USD for cashing out `robux` Earned Robux at `rate`. -/
-def cashOut (rate : Dec) (robux : Nat) : Dec := Dec.mul rate (Dec.ofNat robux)
 
 /-- Who may cash out (the stated thresholds; the other requirements are not numeric). -/
 def eligible (age earned : Nat) : Bool := minAge ≤ age && minimumRobux ≤ earned

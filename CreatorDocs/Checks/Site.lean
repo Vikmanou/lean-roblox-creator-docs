@@ -3,25 +3,22 @@ import CreatorDocs.Kernel.Scan
 import CreatorDocs.Site.Records
 
 /-!
-# Site structure checks (MILESTONE.md M6: S1–S9)
+# Site structure checks (S1–S9)
 
 Each check is `scan` of a per-record function over the `SiteRec`s of one shard, or over the
-`NavRec`s of one navigation file (D10). A link *resolves* to its first candidate that is a
-defined target (`Gen.Site.Bitmaps.definedTarget`: the files under `content/` and the generated
-routes). The bitmap parameters are tied to the records by the theorems of `Results.Site.Bitmaps`.
-Checks that look at another file (S4 import ranks, S7 `prev`/`next`) take the lookup
-environment `Gen.Site.Env.env` (`SeqRec`s, tied to the records by `Results.Site.env_eq`) and
-find the file by `target` id.
+`NavRec`s of one navigation file. A link *resolves* to its first candidate that is a defined
+target (`Gen.Site.Bitmaps.definedTarget`: the files under `content/` and the generated routes).
+The bitmap parameters are tied to the records by the theorems of `Results.Site.Bitmaps`. Checks
+that look at another file (S4 import ranks, S7 `prev`/`next`) take the lookup environment
+`Gen.Site.Env.env` (`SeqRec`s, tied to the records by `Results.Site.env_eq`) and find the file
+by `target` id.
 -/
 namespace CreatorDocs.Checks
 open CreatorDocs.Site
 
-/-- The target a link resolves to: its first candidate that is defined. -/
-def resolveLink (defined : Nat) (l : Link) : Option Nat := l.cands.find? (Bitmap.mem defined ·)
-
 /-- The links of `ls` that resolve to nothing, reported with their first candidate. -/
 def unresolvedIn (defined file : Nat) (ls : List Link) : List At :=
-  (ls.filter fun l => (resolveLink defined l).isNone).map fun l => ⟨file, l.line, l.cands.headD 0⟩
+  (ls.filter fun l => (Bitmap.findFirst defined l.cands).isNone).map fun l => ⟨file, l.line, l.cands.headD 0⟩
 
 /-- The record of a file. -/
 def lookupFile (env : List SeqRec) (t : Nat) : Option SeqRec := env.find? (·.file == t)
@@ -67,7 +64,7 @@ theorem importMissing_append (d as bs) :
 
 /-- S4: imports whose rank witness does not decrease (an edge of an import cycle is always one). -/
 def importCycleIn (defined : Nat) (env : List SeqRec) (r : SeqRec) : List At :=
-  r.imports.filterMap fun l => match resolveLink defined l with
+  r.imports.filterMap fun l => match Bitmap.findFirst defined l.cands with
     | some t => match lookupFile env t with
       | some g => if r.rank ≤ g.rank then some ⟨r.file, l.line, t⟩ else none
       | none => none
@@ -99,7 +96,7 @@ theorem navFileMissing_append (d as bs) :
 
 /-- The targets that navigation entries resolve to (`path:` and `source:`). -/
 def navTargets (defined : Nat) (navs : List NavRec) : List Nat :=
-  navs.flatMap fun n => (n.paths ++ n.sources).filterMap (resolveLink defined)
+  navs.flatMap fun n => (n.paths ++ n.sources).filterMap fun l => Bitmap.findFirst defined l.cands
 
 /-- S6 (conjecture, D22): pages and engine reference pages that no navigation entry reaches. -/
 def orphanPageOf (navTarget : Nat) (r : SiteRec) : List Nat :=
@@ -120,14 +117,14 @@ theorem prevNextMissing_append (d as bs) :
 def backOf (defined : Nat) (env : List SeqRec) (sel : SeqRec → List Link) (t : Nat) : Option Nat :=
   match lookupFile env t with
   | some b => match sel b with
-    | l :: _ => resolveLink defined l
+    | l :: _ => Bitmap.findFirst defined l.cands
     | [] => none
   | none => none
 
 /-- The links of `ls` that resolve to a file `t` whose `sel` link does not lead back to `file`. -/
 def notBackIn (defined : Nat) (env : List SeqRec) (sel : SeqRec → List Link) (file : Nat)
     (ls : List Link) : List At :=
-  ls.filterMap fun l => match resolveLink defined l with
+  ls.filterMap fun l => match Bitmap.findFirst defined l.cands with
     | some t => if backOf defined env sel t == some file then none else some ⟨file, l.line, t⟩
     | none => none
 
@@ -143,12 +140,12 @@ theorem prevNextNotMutual_append (d e as bs) :
 (an edge of a cycle is always one). The generator ranks strongly connected components, so the
 pages of a cycle share a rank and the list is exactly the edges that lie on a cycle (M10). -/
 def sequenceCycleIn (defined : Nat) (env : List SeqRec) (r : SeqRec) : List At :=
-  (r.next.filterMap fun l => match resolveLink defined l with
+  (r.next.filterMap fun l => match Bitmap.findFirst defined l.cands with
     | some t => match lookupFile env t with
       | some b => if b.seqRank ≤ r.seqRank then some ⟨r.file, l.line, t⟩ else none
       | none => none
     | none => none) ++
-  (r.prev.filterMap fun l => match resolveLink defined l with
+  (r.prev.filterMap fun l => match Bitmap.findFirst defined l.cands with
     | some t => match lookupFile env t with
       | some b => if r.seqRank ≤ b.seqRank then some ⟨r.file, l.line, t⟩ else none
       | none => none
@@ -211,19 +208,6 @@ theorem navTitleDuplicate_append (as bs) :
 
 /-! ## Meaning -/
 
-/-- A resolved target is a defined candidate. -/
-theorem resolveLink_some {defined : Nat} {l : Link} {t : Nat} (h : resolveLink defined l = some t) :
-    t ∈ l.cands ∧ Bitmap.mem defined t = true := by
-  simp only [resolveLink] at h
-  exact ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
-
-/-- An unresolved link has no defined candidate. -/
-theorem resolveLink_none {defined : Nat} {l : Link} (h : resolveLink defined l = none) :
-    ∀ t ∈ l.cands, Bitmap.mem defined t = false := by
-  intro t ht
-  simp only [resolveLink, List.find?_eq_none] at h
-  simpa using h t ht
-
 /-- **S1, meaning.** Every reported location is a link of that file and line none of whose
 candidates is defined. -/
 theorem mem_linkUnresolved {defined : Nat} {rs : List SiteRec} {x : At}
@@ -233,14 +217,14 @@ theorem mem_linkUnresolved {defined : Nat} {rs : List SiteRec} {x : At}
   obtain ⟨r, hr, hx⟩ := mem_scan.1 h
   simp only [linkUnresolvedOf, unresolvedIn, List.mem_map, List.mem_filter, Option.isNone_iff_eq_none] at hx
   obtain ⟨l, ⟨hl, hn⟩, rfl⟩ := hx
-  exact ⟨r, hr, l, hl, rfl, resolveLink_none hn⟩
+  exact ⟨r, hr, l, hl, rfl, Bitmap.findFirst_none hn⟩
 
 /-- An empty S1 result means every link of every file resolves. -/
 theorem linkUnresolved_nil {defined : Nat} {rs : List SiteRec} (h : linkUnresolved defined rs = []) :
-    ∀ r ∈ rs, ∀ l ∈ r.links, (resolveLink defined l).isSome := by
+    ∀ r ∈ rs, ∀ l ∈ r.links, (Bitmap.findFirst defined l.cands).isSome := by
   intro r hr l hl
   have hr' := scan_eq_nil h r hr
-  cases hc : resolveLink defined l with
+  cases hc : Bitmap.findFirst defined l.cands with
   | some _ => rfl
   | none =>
     have : (⟨r.file, l.line, l.cands.headD 0⟩ : At) ∈ linkUnresolvedOf defined r := by
@@ -250,7 +234,7 @@ theorem linkUnresolved_nil {defined : Nat} {rs : List SiteRec} (h : linkUnresolv
 
 /-- `r` imports `g`: an import of `r` resolves to the file of the entry `g`. -/
 def Imports (defined : Nat) (env : List SeqRec) (r g : SeqRec) : Prop :=
-  r ∈ env ∧ ∃ l ∈ r.imports, ∃ t, resolveLink defined l = some t ∧ lookupFile env t = some g
+  r ∈ env ∧ ∃ l ∈ r.imports, ∃ t, Bitmap.findFirst defined l.cands = some t ∧ lookupFile env t = some g
 
 /-- A check over the records is empty on every entry of the environment they map to. -/
 theorem nil_on_env {defined : Nat} {rs : List SiteRec} {f : Nat → List SeqRec → SeqRec → List At}
@@ -285,8 +269,8 @@ theorem imports_acyclic {defined : Nat} {rs : List SiteRec}
 
 /-- `a` comes right before `b` in reading order: `a.next` is `b`, or `b.prev` is `a`. -/
 def Before (defined : Nat) (env : List SeqRec) (a b : SeqRec) : Prop :=
-  (a ∈ env ∧ ∃ l ∈ a.next, ∃ t, resolveLink defined l = some t ∧ lookupFile env t = some b) ∨
-  (b ∈ env ∧ ∃ l ∈ b.prev, ∃ t, resolveLink defined l = some t ∧ lookupFile env t = some a)
+  (a ∈ env ∧ ∃ l ∈ a.next, ∃ t, Bitmap.findFirst defined l.cands = some t ∧ lookupFile env t = some b) ∨
+  (b ∈ env ∧ ∃ l ∈ b.prev, ∃ t, Bitmap.findFirst defined l.cands = some t ∧ lookupFile env t = some a)
 
 theorem before_rank {defined : Nat} {env : List SeqRec} (h : ∀ a ∈ env, sequenceCycleIn defined env a = [])
     {a b : SeqRec} (hb : Before defined env a b) : a.seqRank < b.seqRank := by

@@ -12,8 +12,8 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [37](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/lesson-plans/roblox-developer-lesson.md?plain=1#L37) | `content/en-us/education/lesson-plans/roblox-developer-lesson.md#3-adventure-game-pt-1` | defect | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L24) |
-| [45](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/lesson-plans/roblox-developer-lesson.md?plain=1#L45) | `content/en-us/education/lesson-plans/roblox-developer-lesson.md#5---adventure-game-pt-3` | defect | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L24) |
+| [37](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/lesson-plans/roblox-developer-lesson.md?plain=1#L37) | `content/en-us/education/lesson-plans/roblox-developer-lesson.md#3-adventure-game-pt-1` | defect | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L23) |
+| [45](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/lesson-plans/roblox-developer-lesson.md?plain=1#L45) | `content/en-us/education/lesson-plans/roblox-developer-lesson.md#5---adventure-game-pt-3` | defect | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L23) |
 
 ## S6: Is every page in the navigation? (conjecture)
 
@@ -21,6 +21,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/lesson-plans/roblox-developer-lesson.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L67) |
+| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/lesson-plans/roblox-developer-lesson.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L66) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

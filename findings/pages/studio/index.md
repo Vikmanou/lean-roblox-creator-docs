@@ -12,8 +12,8 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [91](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L91) | `content/en-us/studio/art/modeling/avatar-setup` | defect | [`Site.Files.linkUnresolved_Studio`](../../../Results/Site/Files/Studio.lean#L18) |
-| [100](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L100) | `content/en-us/studio/monetize` | by design | [`Site.Files.linkUnresolved_Studio`](../../../Results/Site/Files/Studio.lean#L18) |
+| [91](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L91) | `content/en-us/studio/art/modeling/avatar-setup` | defect | [`Site.Files.linkUnresolved_Studio`](../../../Results/Site/Files/Studio.lean#L17) |
+| [100](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L100) | `content/en-us/studio/monetize` | by design | [`Site.Files.linkUnresolved_Studio`](../../../Results/Site/Files/Studio.lean#L17) |
 
 ## S2: Do link anchors resolve?
 
@@ -21,7 +21,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [76](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L76) | `content/en-us/assistant/guide.md#insert-and-modify-scripts` | defect | [`Site.Files.anchorUnresolved_Studio`](../../../Results/Site/Files/Studio.lean#L27) |
+| [76](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L76) | `content/en-us/assistant/guide.md#insert-and-modify-scripts` | defect | [`Site.Files.anchorUnresolved_Studio`](../../../Results/Site/Files/Studio.lean#L26) |
 
 ## S3: Do images and other assets exist?
 
@@ -29,6 +29,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [81](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L81) | `content/en-us/studio/assets/studio/texture-generator/Texture-Applied.jpg` | defect | [`Site.Files.assetMissing_Studio`](../../../Results/Site/Files/Studio.lean#L35) |
+| [81](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/studio/index.md?plain=1#L81) | `content/en-us/studio/assets/studio/texture-generator/Texture-Applied.jpg` | defect | [`Site.Files.assetMissing_Studio`](../../../Results/Site/Files/Studio.lean#L34) |
 
 [What the checks ask](../../../docs/checks.md) · [How to read this page](../../README.md#how-to-read-a-row)

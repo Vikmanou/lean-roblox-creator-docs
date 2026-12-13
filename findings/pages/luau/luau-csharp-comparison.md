@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/luau/luau-csharp-comparison.md) |  | counterexample | [`Site.Files.orphanPage_Luau`](../../../Results/Site/Files/Luau.lean#L48) |
+| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/luau/luau-csharp-comparison.md) |  | counterexample | [`Site.Files.orphanPage_Luau`](../../../Results/Site/Files/Luau.lean#L47) |
 
 [What the checks ask](../../../docs/checks.md) · [How to read this page](../../README.md#how-to-read-a-row)

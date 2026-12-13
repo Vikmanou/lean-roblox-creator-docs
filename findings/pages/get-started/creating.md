@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [112](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/get-started/creating.md?plain=1#L112) | `content/en-us/art/accessories` | defect | [`Site.Files.linkUnresolved_GetStarted`](../../../Results/Site/Files/GetStarted.lean#L18) |
+| [112](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/get-started/creating.md?plain=1#L112) | `content/en-us/art/accessories` | defect | [`Site.Files.linkUnresolved_GetStarted`](../../../Results/Site/Files/GetStarted.lean#L17) |
 
 ## S3: Do images and other assets exist?
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [58](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/get-started/creating.md?plain=1#L58) | `content/en-us/get-started/.../assets/landing/core-experience.png` | defect | [`Site.Files.assetMissing_GetStarted`](../../../Results/Site/Files/GetStarted.lean#L32) |
+| [58](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/get-started/creating.md?plain=1#L58) | `content/en-us/get-started/.../assets/landing/core-experience.png` | defect | [`Site.Files.assetMissing_GetStarted`](../../../Results/Site/Files/GetStarted.lean#L31) |
 
 [What the checks ask](../../../docs/checks.md) · [How to read this page](../../README.md#how-to-read-a-row)

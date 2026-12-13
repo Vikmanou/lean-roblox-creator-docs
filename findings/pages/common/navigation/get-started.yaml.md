@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [36](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/get-started.yaml#L36) | `content/en-us/monetize` | by design | [`Nav.navPathMissing_GetStarted`](../../../../Results/Nav/GetStarted.lean#L18) |
+| [36](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/get-started.yaml#L36) | `content/en-us/monetize` | by design | [`Nav.navPathMissing_GetStarted`](../../../../Results/Nav/GetStarted.lean#L12) |
 
 ## S9: Are sibling navigation titles unique? (conjecture)
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [20](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/get-started.yaml#L20) | `Overview` | counterexample | [`Nav.navTitleDuplicate_GetStarted`](../../../../Results/Nav/GetStarted.lean#L38) |
+| [20](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/get-started.yaml#L20) | `Overview` | counterexample | [`Nav.navTitleDuplicate_GetStarted`](../../../../Results/Nav/GetStarted.lean#L32) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

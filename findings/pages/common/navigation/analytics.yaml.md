@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [27](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/analytics.yaml#L27) | `Overview` | counterexample | [`Nav.navTitleDuplicate_Analytics`](../../../../Results/Nav/Analytics.lean#L36) |
+| [27](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/analytics.yaml#L27) | `Overview` | counterexample | [`Nav.navTitleDuplicate_Analytics`](../../../../Results/Nav/Analytics.lean#L30) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

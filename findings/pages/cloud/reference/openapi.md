@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [14](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/reference/openapi.md?plain=1#L14) | `content/en-us/cloud/openapi.json` | by design | [`Site.Files.linkUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L18) |
+| [14](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/reference/openapi.md?plain=1#L14) | `content/en-us/cloud/openapi.json` | by design | [`Site.Files.linkUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L17) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

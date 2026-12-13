@@ -150,7 +150,7 @@ source_mutant defined-bitmap Gen/Api/Bitmaps.lean \
   Results/Api/Bitmaps
 # P1 check logic: report resolving references instead. Its meaning lemma fails first.
 source_mutant p1-logic CreatorDocs/Checks/Pages.lean \
-  's.replace("filter fun r => (resolveKeys defined r.cands).isNone", "filter fun r => (resolveKeys defined r.cands).isSome")' \
+  's.replace("filter fun r => (Bitmap.findFirst defined r.cands).isNone", "filter fun r => (Bitmap.findFirst defined r.cands).isSome")' \
   CreatorDocs/Checks/
 # Service bitmap: clear its highest set bit (serviceKey_eq must fail).
 source_mutant service-bitmap Gen/Api/Bitmaps.lean \
@@ -158,7 +158,7 @@ source_mutant service-bitmap Gen/Api/Bitmaps.lean \
   Results/Api/Bitmaps
 # S1 check logic: report resolving links instead. Its meaning lemma fails first.
 source_mutant s1-logic CreatorDocs/Checks/Site.lean \
-  's.replace("filter fun l => (resolveLink defined l).isNone", "filter fun l => (resolveLink defined l).isSome")' \
+  's.replace("filter fun l => (Bitmap.findFirst defined l.cands).isNone", "filter fun l => (Bitmap.findFirst defined l.cands).isSome")' \
   CreatorDocs/Checks/
 # Defined-target bitmap: clear its highest set bit (definedTarget_eq must fail).
 source_mutant target-bitmap Gen/Site/Bitmaps.lean \
@@ -178,7 +178,7 @@ source_mutant anchor-bitmap Gen/Cloud/Bitmaps.lean \
   Results/Cloud/Bitmaps
 # F2 logic: report agreeing mentions instead. Its meaning lemma fails first.
 source_mutant f2-logic CreatorDocs/Checks/Facts.lean \
-  's.replace("if Models.Dec.eqv r m.value then [] else", "if !Models.Dec.eqv r m.value then [] else")' \
+  's.replace("if Dec.eqv r m.value then [] else", "if !Dec.eqv r m.value then [] else")' \
   CreatorDocs/Checks/
 # R1 model constant: the emissive upload fee changes; the pages no longer agree with the model.
 source_mutant r1-constant CreatorDocs/Models/Marketplace.lean \

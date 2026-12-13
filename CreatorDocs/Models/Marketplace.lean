@@ -9,7 +9,6 @@ constants (`marketplaceValue`), and the page's worked examples and tables with t
 (`marketplaceExample`).
 -/
 namespace CreatorDocs.Models.Marketplace
-open CreatorDocs.Cloud (Dec)
 
 /-! ## Upload fees (Robux) -/
 
@@ -123,17 +122,17 @@ theorem progressive_monotone :
 
 /-- A row of the multiple → share table agrees with `progressive`. -/
 def progressiveRow : List (Option Dec) → Bool
-  | [some m, some s] => progressiveShare m == (Dec.toInt? s).map Int.toNat
+  | [some m, some s] => progressiveShare m == Dec.toNat? s
   | _ => false
 
 /-- A row of the example (price floor 100): price, share %, creator share. The share is the
 table's at `price / 100`; the creator share is `price × share %`, rounded half to even. -/
 def progressiveExampleRow : List (Option Dec) → Bool
   | [some price, some pct, some share] =>
-    match Dec.toInt? price, Dec.toInt? pct, Dec.toInt? share with
+    match Dec.toNat? price, Dec.toNat? pct, Dec.toNat? share with
     | some p, some s, some c =>
-      progressiveShare ⟨price.m, price.e - 2⟩ == some s.toNat &&
-        roundHalfEven (p.toNat * s.toNat) 100 == c.toNat
+      progressiveShare ⟨price.m, price.e - 2⟩ == some s &&
+        roundHalfEven (p * s) 100 == c
     | _, _, _ => false
   | _ => false
 
@@ -151,9 +150,9 @@ all of it is "given to creator"), affiliate commission. The header row has no un
 def advanceExampleRow : List (Option Dec) → Bool
   | [none, _, _, _, _] => true
   | [some n, some c, some r, roblox, some a] =>
-    match Dec.toInt? n with
+    match Dec.toNat? n with
     | some n =>
-      let rb := rebate n.toNat
+      let rb := rebate n
       Dec.eqv c (Dec.ofNat (payout advancePrice creatorPct)) && Dec.eqv r (Dec.ofNat rb) &&
         Dec.eqv a (Dec.ofNat (payout advancePrice affiliatePct)) &&
         (match roblox with
@@ -167,8 +166,7 @@ def advanceExampleRow : List (Option Dec) → Bool
 /-- "From the T Robux: the license owner receives a (p%) … the rest, or b (q%)". -/
 def licenseSplit : List (Option Dec) → Bool
   | [some t, some a, some p, some b, some q] =>
-    Dec.eqv (Dec.pctOf p t) a && Dec.eqv (Dec.pctOf q t) b &&
-      Dec.eqv ⟨a.m * 10 ^ (a.e - min a.e b.e).toNat + b.m * 10 ^ (b.e - min a.e b.e).toNat, min a.e b.e⟩ t
+    Dec.eqv (Dec.pctOf p t) a && Dec.eqv (Dec.pctOf q t) b && Dec.eqv (Dec.add a b) t
   | _ => false
 
 /-- "earns T Robux, the three members receive x, y, and z Robux respectively (p%–q%–r%)". -/

@@ -12,8 +12,8 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [219](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/guides/usage-assets.md?plain=1#L219) | `content/en-us/reference/cloud/assets/v1.json#POST-v1-assets` | defect | [`Site.Files.opAnchorUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L100) |
-| [254](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/guides/usage-assets.md?plain=1#L254) | `content/en-us/reference/cloud/assets/v1.json#PATCH-v1-assets-_asset_` | defect | [`Site.Files.opAnchorUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L100) |
-| [331](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/guides/usage-assets.md?plain=1#L331) | `content/en-us/reference/cloud/assets/v1.json#GET-v1-operations-_operationId_` | defect | [`Site.Files.opAnchorUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L100) |
+| [219](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/guides/usage-assets.md?plain=1#L219) | `content/en-us/reference/cloud/assets/v1.json#POST-v1-assets` | defect | [`Site.Files.opAnchorUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L99) |
+| [254](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/guides/usage-assets.md?plain=1#L254) | `content/en-us/reference/cloud/assets/v1.json#PATCH-v1-assets-_asset_` | defect | [`Site.Files.opAnchorUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L99) |
+| [331](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/cloud/guides/usage-assets.md?plain=1#L331) | `content/en-us/reference/cloud/assets/v1.json#GET-v1-operations-_operationId_` | defect | [`Site.Files.opAnchorUnresolved_Cloud`](../../../../Results/Site/Files/Cloud.lean#L99) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

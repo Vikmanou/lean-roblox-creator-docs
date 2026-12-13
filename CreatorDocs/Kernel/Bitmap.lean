@@ -30,4 +30,20 @@ theorem mem_ofList (ids : List Nat) (i : Nat) : mem (ofList ids) i = true ↔ i 
 theorem mem_ofList_false (ids : List Nat) (i : Nat) : mem (ofList ids) i = false ↔ i ∉ ids := by
   rw [← mem_ofList]; simp
 
+/-- The first id in `ids` whose bit is set in `bm`. -/
+def findFirst (bm : Nat) (ids : List Nat) : Option Nat := ids.find? (mem bm ·)
+
+/-- A found id is a member of `ids` and has its bit set in `bm`. -/
+theorem findFirst_some {bm : Nat} {ids : List Nat} {k : Nat} (h : findFirst bm ids = some k) :
+    k ∈ ids ∧ mem bm k = true := by
+  simp only [findFirst] at h
+  exact ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
+
+/-- When no id is found, no member of `ids` has its bit set in `bm`. -/
+theorem findFirst_none {bm : Nat} {ids : List Nat} (h : findFirst bm ids = none) :
+    ∀ k ∈ ids, mem bm k = false := by
+  intro k hk
+  simp only [findFirst, List.find?_eq_none] at h
+  simpa using h k hk
+
 end CreatorDocs.Bitmap

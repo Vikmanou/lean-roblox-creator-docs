@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [456](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/ordered-v1.json#L456) | `content/en-us/cloud/guides/data-stores/request-handling.md.md` | defect | [`Site.Files.linkUnresolved_Reference_1`](../../../../../Results/Site/Files/Reference_1.lean#L18) |
+| [456](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/datastores-api/ordered-v1.json#L456) | `content/en-us/cloud/guides/data-stores/request-handling.md.md` | defect | [`Site.Files.linkUnresolved_Reference_1`](../../../../../Results/Site/Files/Reference_1.lean#L17) |
 
 ## O4: Are security schemes and scopes defined and declared?
 

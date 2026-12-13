@@ -1,6 +1,8 @@
-/-
-  The creator-docs commit every result in this project is tied to (D17).
-  Bumping it is a deliberate act: update the submodule, regenerate `Gen`, re-run everything.
+/-!
+# Pinned upstream commit
+
+The `vendor/creator-docs` commit every result in this project is tied to.
+Bumping it is a deliberate act: update the submodule, regenerate `Gen` and `Results`, and re-run CI.
 -/
 namespace CreatorDocs
 

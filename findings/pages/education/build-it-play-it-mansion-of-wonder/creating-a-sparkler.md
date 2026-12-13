@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/creating-a-sparkler.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L67) |
+| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/creating-a-sparkler.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L66) |
 
 ## S7: Do `prev`/`next` links exist, match each other and avoid loops?
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [3](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/creating-a-sparkler.md?plain=1#L3) | `content/en-us/tutorials/curriculums/artist/next-steps.md` | counterexample | [`Site.Files.prevNextNotMutual_Education`](../../../../Results/Site/Files/Education.lean#L143) |
+| [3](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/build-it-play-it-mansion-of-wonder/creating-a-sparkler.md?plain=1#L3) | `content/en-us/tutorials/curriculums/artist/next-steps.md` | counterexample | [`Site.Files.prevNextNotMutual_Education`](../../../../Results/Site/Files/Education.lean#L142) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

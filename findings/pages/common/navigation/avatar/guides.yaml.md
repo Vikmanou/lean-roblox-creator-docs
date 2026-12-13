@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [121](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/avatar/guides.yaml#L121) | `content/en-us/monetize-avatar` | by design | [`Nav.navPathMissing_AvatarGuides`](../../../../../Results/Nav/AvatarGuides.lean#L18) |
+| [121](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/avatar/guides.yaml#L121) | `content/en-us/monetize-avatar` | by design | [`Nav.navPathMissing_AvatarGuides`](../../../../../Results/Nav/AvatarGuides.lean#L12) |
 
 ## S9: Are sibling navigation titles unique? (conjecture)
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [151](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/avatar/guides.yaml#L151) | `Marketplace` | counterexample | [`Nav.navTitleDuplicate_AvatarGuides`](../../../../../Results/Nav/AvatarGuides.lean#L38) |
+| [151](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/avatar/guides.yaml#L151) | `Marketplace` | counterexample | [`Nav.navTitleDuplicate_AvatarGuides`](../../../../../Results/Nav/AvatarGuides.lean#L32) |
 
 [What the checks ask](../../../../../docs/checks.md) · [How to read this page](../../../../README.md#how-to-read-a-row)

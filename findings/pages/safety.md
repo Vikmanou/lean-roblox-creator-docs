@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [47](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/safety.md?plain=1#L47) | `content/en-us/[create.roblox.com](https:/create.roblox.com)` | defect | [`Site.Files.linkUnresolved_Root`](../../Results/Site/Files/Root.lean#L18) |
+| [47](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/safety.md?plain=1#L47) | `content/en-us/[create.roblox.com](https:/create.roblox.com)` | defect | [`Site.Files.linkUnresolved_Root`](../../Results/Site/Files/Root.lean#L17) |
 
 [What the checks ask](../../docs/checks.md) · [How to read this page](../README.md#how-to-read-a-row)

@@ -8,13 +8,9 @@ the policy relies on (`PolicyService:GetPolicyInfoForPlayerAsync` and the dictio
 names) is checked against the engine reference by `Checks.paidRandomApi`.
 -/
 namespace CreatorDocs.Models.PaidRandom
-open CreatorDocs.Cloud (Dec)
 
 /-- "the probability percentages of all final outcomes must sum to exactly 100%". -/
 def oddsTotalPct : Nat := 100
-
-/-- A disclosure: the percentages of the final outcomes. -/
-def disclosed (odds : List Nat) : Bool := odds.foldl (· + ·) 0 == oddsTotalPct
 
 /-- What a user flagged `ArePaidRandomItemsRestricted` can do in a game. -/
 structure Access where

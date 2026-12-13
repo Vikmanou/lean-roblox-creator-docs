@@ -944,14 +944,14 @@ These rows concern a Lean model of a policy page, not a line of the documentatio
 
 | check | kind | subject | points at | status | proved by |
 |---|---|---|---|---|---|
-| [R4](checks/R4.md) | `maturityAudience` | `mild` | `moderate, 16` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L15) |
-| [R4](checks/R4.md) | `maturityAudience` | `mild` | `restricted, 18` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L15) |
-| [R4](checks/R4.md) | `maturityAudience` | `minimal` | `moderate, 16` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L15) |
-| [R4](checks/R4.md) | `maturityAudience` | `minimal` | `restricted, 18` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L15) |
-| [R6](checks/R6.md) | `policyConflict` | `beanieWithHair` | `hair` | by design | [`Facts.policyConflict_Policy`](../Results/Facts/Models.lean#L26) |
-| [R6](checks/R6.md) | `policyConflict` | `mohawkWithHeadphones` | `hair` | by design | [`Facts.policyConflict_Policy`](../Results/Facts/Models.lean#L26) |
-| [R7](checks/R7.md) | `ageGateOffBracket` | `crossExperience` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L35) |
-| [R7](checks/R7.md) | `ageGateOffBracket` | `notifications` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L35) |
-| [R7](checks/R7.md) | `ageGateOffBracket` | `unplayableGambling` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L35) |
-| [R7](checks/R7.md) | `ageGateOffBracket` | `voiceChat` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L35) |
+| [R4](checks/R4.md) | `maturityAudience` | `mild` | `moderate, 16` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L10) |
+| [R4](checks/R4.md) | `maturityAudience` | `mild` | `restricted, 18` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L10) |
+| [R4](checks/R4.md) | `maturityAudience` | `minimal` | `moderate, 16` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L10) |
+| [R4](checks/R4.md) | `maturityAudience` | `minimal` | `restricted, 18` | counterexample | [`Facts.maturityAudience_Maturity`](../Results/Facts/Models.lean#L10) |
+| [R6](checks/R6.md) | `policyConflict` | `beanieWithHair` | `hair` | by design | [`Facts.policyConflict_Policy`](../Results/Facts/Models.lean#L21) |
+| [R6](checks/R6.md) | `policyConflict` | `mohawkWithHeadphones` | `hair` | by design | [`Facts.policyConflict_Policy`](../Results/Facts/Models.lean#L21) |
+| [R7](checks/R7.md) | `ageGateOffBracket` | `crossExperience` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L30) |
+| [R7](checks/R7.md) | `ageGateOffBracket` | `notifications` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L30) |
+| [R7](checks/R7.md) | `ageGateOffBracket` | `unplayableGambling` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L30) |
+| [R7](checks/R7.md) | `ageGateOffBracket` | `voiceChat` | `13` | counterexample | [`Facts.ageGateOffBracket_Age`](../Results/Facts/Models.lean#L30) |
 

@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [6040](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/cloud.docs.json#L6040) | `content/en-us/cloud/open-cloud/usage-assets` | defect | [`Site.Files.linkUnresolved_Reference_1`](../../../../Results/Site/Files/Reference_1.lean#L18) |
+| [6040](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/cloud.docs.json#L6040) | `content/en-us/cloud/open-cloud/usage-assets` | defect | [`Site.Files.linkUnresolved_Reference_1`](../../../../Results/Site/Files/Reference_1.lean#L17) |
 
 ## S2: Do link anchors resolve?
 
@@ -20,7 +20,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [2739](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/cloud.docs.json#L2739) | `content/en-us/cloud-services/data-stores/index.md#snapshots` | defect | [`Site.Files.anchorUnresolved_Reference_1`](../../../../Results/Site/Files/Reference_1.lean#L29) |
+| [2739](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/reference/cloud/cloud.docs.json#L2739) | `content/en-us/cloud-services/data-stores/index.md#snapshots` | defect | [`Site.Files.anchorUnresolved_Reference_1`](../../../../Results/Site/Files/Reference_1.lean#L28) |
 
 ## O6: Do examples and defaults conform to their schemas?
 

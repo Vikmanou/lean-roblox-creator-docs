@@ -2,7 +2,7 @@ import Lean
 import CreatorDocs.Tooling.Env
 
 /-!
-# `lake exe roundtrip` (MILESTONE.md D5, §3 step 4)
+# `lake exe roundtrip`
 
 Reads the generated data **from the Lean environment** (the elaborated `Gen` definitions, not
 compiled code) and prints it as canonical JSON with every id replaced by its name. CI diffs
@@ -38,15 +38,6 @@ def jsonArr (xs : List String) : String := "[" ++ ",".intercalate xs ++ "]"
 def jsonObj (kvs : List (String × String)) : String :=
   "{" ++ ",".intercalate (kvs.map fun (k, v) => jsonStr k ++ ":" ++ v) ++ "}"
 
-/-- A name table, possibly an append of chunk constants. -/
-def table (env : Environment) (t : Name) : IO (Array String) := do
-  let v := zeta (← value env t)
-  let parts ← appended v
-  let mut out := #[]
-  for p in parts do
-    for s in ← list (← value env p) do out := out.push (← str s)
-  return out
-
 def lookup (tbl : Array String) (what : String) (i : Nat) : IO String := do
   let some n := tbl[i]? | fail s!"{what} id {i} has no name"
   return n
@@ -57,12 +48,6 @@ partial def elems (env : Environment) (e : Expr) : IO (List Expr) := do
   if e.isAppOfArity ``HAppend.hAppend 6 then return (← elems env (e.getArg! 4)) ++ (← elems env (e.getArg! 5))
   if let .const n _ := e then return ← elems env (← value env n)
   list e
-
-def int (e : Expr) : IO Int := do
-  let e := e.consumeMData
-  if e.isAppOfArity ``Int.ofNat 1 then return Int.ofNat (← nat (e.getArg! 0))
-  if e.isAppOfArity ``Int.negSucc 1 then return Int.negSucc (← nat (e.getArg! 0))
-  fail s!"not an Int literal: {e}"
 
 def bool (e : Expr) : IO Bool := match e.consumeMData with
   | .const ``Bool.true _ => pure true
@@ -86,12 +71,12 @@ def run (root : System.FilePath) : IO Unit := do
   let counts ← (← list (← value env `Gen.Manifest.counts)).mapM fun p => do
     let a ← ctor ``Prod.mk 4 p
     return jsonArr [jsonStr (← str a[2]!), toString (← nat a[3]!)]
-  let ty ← table env `Gen.Names.apiType
-  let mem ← table env `Gen.Names.apiMember
-  let key ← table env `Gen.Names.apiKey
-  let node ← table env `Gen.Names.schemaNode
-  let val ← table env `Gen.Names.schemaValue
-  let pg ← table env `Gen.Names.page
+  let ty ← tableValues env `Gen.Names.apiType
+  let mem ← tableValues env `Gen.Names.apiMember
+  let key ← tableValues env `Gen.Names.apiKey
+  let node ← tableValues env `Gen.Names.schemaNode
+  let val ← tableValues env `Gen.Names.schemaValue
+  let pg ← tableValues env `Gen.Names.page
   let T (e : Expr) : IO String := do return jsonStr (← lookup ty "apiType" (← nat e))
   let K (e : Expr) : IO String := do return jsonStr (← lookup key "apiKey" (← nat e))
   let V (e : Expr) : IO String := do return jsonStr (← lookup val "schemaValue" (← nat e))
@@ -159,10 +144,10 @@ def run (root : System.FilePath) : IO Unit := do
       pages := pages.push (path, jsonObj [("page", jsonStr path), ("refs", refs), ("blocks", blocks)])
   let pagesSorted := pages.qsort (·.1 < ·.1)
   -- Site structure (M6), ordered by path; links by (line, serialisation).
-  let tg ← table env `Gen.Names.target
-  let an ← table env `Gen.Names.anchor
-  let fk ← table env `Gen.Names.fmKey
-  let nt ← table env `Gen.Names.navTitle
+  let tg ← tableValues env `Gen.Names.target
+  let an ← tableValues env `Gen.Names.anchor
+  let fk ← tableValues env `Gen.Names.fmKey
+  let nt ← tableValues env `Gen.Names.navTitle
   let TG (e : Expr) : IO String := do return jsonStr (← lookup tg "target" (← nat e))
   let AN (e : Expr) : IO String := do return jsonStr (← lookup an "anchor" (← nat e))
   let sortedArr (xs : List (Nat × String)) : String :=
@@ -210,8 +195,8 @@ def run (root : System.FilePath) : IO Unit := do
   for p in ← appended (zeta (← value env `Gen.Site.Targets.targets)) do
     for x in ← list (← value env p) do targets := targets.push (← TG x)
   -- Open Cloud (M7), documents by path.
-  let cn ← table env `Gen.Names.cloudName
-  let ck ← table env `Gen.Names.cloudKey
+  let cn ← tableValues env `Gen.Names.cloudName
+  let ck ← tableValues env `Gen.Names.cloudKey
   let CN (e : Expr) : IO String := do return jsonStr (← lookup cn "cloudName" (← nat e))
   let CK (e : Expr) : IO String := do return jsonStr (← lookup ck "cloudKey" (← nat e))
   let NS (e : Expr) : IO String := do return toString (← nat e)
@@ -222,16 +207,18 @@ def run (root : System.FilePath) : IO Unit := do
     fail s!"not an Option literal: {e}"
   let byId (tblN : Array String) (what : String) (e : Expr) : IO String := do
     let ids ← (← elems env e).mapM nat
-    return jsonArr ((ids.toArray.qsort (· < ·)).toList.map fun i => jsonStr (tblN.getD i s!"?{what}"))
+    let names ← (ids.toArray.qsort (· < ·)).toList.mapM fun i => do
+      return jsonStr (← lookup tblN what i)
+    return jsonArr names
   let decJ (e : Expr) : IO String := do
-    let d ← ctor `CreatorDocs.Cloud.Dec.mk 2 e
+    let d ← ctor `CreatorDocs.Dec.mk 2 e
     return jsonArr [jsonStr (toString (← int d[0]!)), jsonStr (toString (← int d[1]!))]
   let scalarJ (e : Expr) : IO String := do
     let e := e.consumeMData
     if e.isConstOf `CreatorDocs.Cloud.Scalar.null then return jsonArr [jsonStr "null"]
     if e.isAppOfArity `CreatorDocs.Cloud.Scalar.bool 1 then return jsonArr [jsonStr "bool", toString (← bool (e.getArg! 0))]
     if e.isAppOfArity `CreatorDocs.Cloud.Scalar.num 1 then
-      let d ← ctor `CreatorDocs.Cloud.Dec.mk 2 (e.getArg! 0)
+      let d ← ctor `CreatorDocs.Dec.mk 2 (e.getArg! 0)
       return jsonArr [jsonStr "num", jsonStr (toString (← int d[0]!)), jsonStr (toString (← int d[1]!))]
     if e.isAppOfArity `CreatorDocs.Cloud.Scalar.str 1 then return jsonArr [jsonStr "str", ← CN (e.getArg! 0)]
     fail s!"not a Scalar: {e}"
@@ -294,12 +281,9 @@ def run (root : System.FilePath) : IO Unit := do
         ("version", ← namedJ a[2]!), ("refs", sortedArr refs), ("components", ← byId ck "cloudKey" a[4]!),
         ("ops", sortedArr ops), ("schemes", jsonArr schemes), ("tags", jsonArr tags),
         ("examples", jsonArr examples), ("nodes", jsonArr nodes)])
-  -- Facts and rule models (M8).
-  let fa ← table env `Gen.Names.fact
+  -- Facts and rule models.
+  let fa ← tableValues env `Gen.Names.fact
   let FA (e : Expr) : IO String := do return jsonStr (← lookup fa "fact" (← nat e))
-  let optDecJ (e : Expr) : IO String := do
-    let e := e.consumeMData
-    if e.isAppOfArity ``Option.some 2 then decJ (e.getArg! 1) else pure "null"
   let constName (e : Expr) : IO String := do
     match e.consumeMData.getAppFn with
     | .const n _ =>
@@ -311,12 +295,10 @@ def run (root : System.FilePath) : IO Unit := do
     | _ => fail s!"not a constant: {e}"
   let mentionsJ ← (← elems env (← value env `Gen.Facts.Mentions.records)).mapM fun e => do
     let x ← ctor `CreatorDocs.Facts.Mention.mk 5 e
-    let sb := x[4]!.consumeMData
-    return jsonArr [← TG x[0]!, toString (← nat x[1]!), ← FA x[2]!, ← decJ x[3]!,
-      ← if sb.isAppOfArity ``Option.some 2 then FA (sb.getArg! 1) else pure "null"]
+    return jsonArr [← TG x[0]!, toString (← nat x[1]!), ← FA x[2]!, ← decJ x[3]!, ← optJ FA x[4]!]
   let relationsJ ← (← elems env (← value env `Gen.Facts.Relations.records)).mapM fun e => do
     let x ← ctor `CreatorDocs.Facts.Relation.mk 4 e
-    return jsonArr [← FA x[0]!, ← TG x[1]!, toString (← nat x[2]!), ← arrOf optDecJ x[3]!]
+    return jsonArr [← FA x[0]!, ← TG x[1]!, toString (← nat x[2]!), ← arrOf (optJ decJ) x[3]!]
   let quotesJ ← (← elems env (← value env `Gen.Facts.Quotes.records)).mapM fun e => do
     let x ← ctor `CreatorDocs.Facts.Quote.mk 3 e
     return jsonArr [← FA x[0]!, ← TG x[1]!, toString (← nat x[2]!)]

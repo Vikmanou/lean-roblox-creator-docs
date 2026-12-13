@@ -1,12 +1,13 @@
 import CreatorDocs.Kernel.Fault
 
 /-!
-# Allowlist (MILESTONE.md D11)
+# Allowlist
 
 Faults that are correct by design. Each entry names a fault exactly (kind, subject, target as
 they appear in `report/faults.csv`) and carries its justification. `lake exe report` marks a
-matching row `byDesign`; an entry that matches no row is an error, so the list cannot go stale.
-Every other fault of a rule is a `defect`; every fault of a conjecture (D22) a `counterexample`.
+matching row `byDesign`; an entry that matches no row (or targets a reading or conjecture) is an
+error, so the list cannot go stale. Every other fault of a rule is a `defect`; every fault of a
+conjecture is a `counterexample`.
 -/
 namespace CreatorDocs.Allow
 

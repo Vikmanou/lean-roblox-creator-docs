@@ -4,9 +4,9 @@ import CreatorDocs.Kernel.Scan
 import CreatorDocs.Api.Records
 
 /-!
-# Engine API checks (MILESTONE.md M3–M4: A1–A14)
+# Engine API checks (A1–A14)
 
-Each check is `scan` of a per-record function over the type records of one shard (D10).
+Each check is `scan` of a per-record function over the type records of one shard.
 `lake exe compute` runs it compiled to write the expected lists; the kernel re-evaluates it in
 every `Results` theorem. Parameters before the data are bitmaps, constants or the class list,
 all from `Gen`. Lemmas below state what the outputs mean.
@@ -31,9 +31,6 @@ def callable (mk : Nat) : Bool := mk == 1 || mk == 4 || mk == 5 || mk == 7
 /-- Every inline reference of a type and its members, with the key of where it occurs. -/
 def refsOf (t : TypeRec) : List (Nat × RefRec) :=
   t.refs.map (t.key, ·) ++ t.members.flatMap fun m => m.refs.map (m.key, ·)
-
-/-- The first candidate key that is defined: the entity a reference resolves to. -/
-def resolve (defined : Nat) (r : RefRec) : Option Nat := r.cands.find? (Bitmap.mem defined ·)
 
 /-- The reference as written (its first candidate key). -/
 def literal (r : RefRec) : Nat := r.cands.headD 0
@@ -150,6 +147,28 @@ def childNotListed (cs : List TypeRec) := scan (childNotListedOf cs)
 theorem childNotListed_append (cs as bs) :
     childNotListed cs (as ++ bs) = childNotListed cs as ++ childNotListed cs bs := scan_append ..
 
+/-- **A3, meaning.** With no `descendantNotChild` fault, every listed descendant is a direct child. -/
+theorem descendantNotChild_nil {cs ts : List TypeRec} (h : descendantNotChild cs ts = []) :
+    ∀ t ∈ ts, ∀ d ∈ t.descendants, d ∈ childrenOf cs t.id := by
+  intro t ht d hd
+  have h' := scan_eq_nil h t ht
+  simp only [descendantNotChildOf, List.map_eq_nil_iff, List.filter_eq_nil_iff] at h'
+  simpa using h' d hd
+
+/-- **A3, meaning.** With no `childNotListed` fault, every direct child is listed in `descendants`. -/
+theorem childNotListed_nil {cs ts : List TypeRec} (h : childNotListed cs ts = []) :
+    ∀ t ∈ ts, ∀ c ∈ childrenOf cs t.id, c ∈ t.descendants := by
+  intro t ht c hc
+  have h' := scan_eq_nil h t ht
+  simp only [childNotListedOf, List.map_eq_nil_iff, List.filter_eq_nil_iff] at h'
+  simpa using h' c hc
+
+/-- **A3, meaning.** With neither A3 fault, a class's `descendants` are exactly its direct children. -/
+theorem descendants_eq_children {cs ts : List TypeRec}
+    (h₁ : descendantNotChild cs ts = []) (h₂ : childNotListed cs ts = []) :
+    ∀ t ∈ ts, ∀ x, x ∈ t.descendants ↔ x ∈ childrenOf cs t.id :=
+  fun t ht x => ⟨descendantNotChild_nil h₁ t ht x, childNotListed_nil h₂ t ht x⟩
+
 /-! ## A4: every type reference resolves -/
 
 /-- A name resolves if it is a defined class, datatype or enum, or a primitive of
@@ -218,7 +237,7 @@ theorem duplicateMember_append (as bs) :
 
 /-- Class members whose name is also defined on an ancestor: (member, nearest ancestor's). -/
 def memberOverrideOf (defined : Nat) (t : TypeRec) : List Ref :=
-  t.members.flatMap fun m => match m.overrides.find? (Bitmap.mem defined ·) with
+  t.members.flatMap fun m => match Bitmap.findFirst defined m.overrides with
     | some k => [⟨m.key, k⟩]
     | none => []
 def memberOverride (defined : Nat) := scan (memberOverrideOf defined)
@@ -277,7 +296,7 @@ theorem schemaValueInvalid_append (a as bs) :
 /-! ## A12, A13: inline references resolve; replacements are not deprecated -/
 
 def unresolvedWhere (inField : Nat → Bool) (defined : Nat) (t : TypeRec) : List Ref :=
-  ((refsOf t).filter fun (_, r) => inField r.field && (resolve defined r).isNone).map
+  ((refsOf t).filter fun (_, r) => inField r.field && (Bitmap.findFirst defined r.cands).isNone).map
     fun (s, r) => ⟨s, literal r⟩
 
 /-- A13: references in summaries and descriptions that resolve to nothing. -/
@@ -298,7 +317,7 @@ one being deprecated and its own type (a message may name what it deprecates). -
 def deprecationRefDeprecatedOf (defined dep : Nat) (t : TypeRec) : List Ref :=
   (refsOf t).filterMap fun (s, r) =>
     if r.field == 2 then
-      match resolve defined r with
+      match Bitmap.findFirst defined r.cands with
       | some k => if Bitmap.mem dep k && k != s && k != t.key then some ⟨s, k⟩ else none
       | none => none
     else none
@@ -307,14 +326,7 @@ theorem deprecationRefDeprecated_append (d e as bs) :
     deprecationRefDeprecated d e (as ++ bs) = deprecationRefDeprecated d e as ++ deprecationRefDeprecated d e bs :=
   scan_append ..
 
-/-- Meaning of A12/A13 resolution: a reported reference has no defined candidate. -/
-theorem resolve_none {defined : Nat} {r : RefRec} (h : resolve defined r = none) :
-    ∀ k ∈ r.cands, Bitmap.mem defined k = false := by
-  intro k hk
-  simp only [resolve, List.find?_eq_none] at h
-  simpa using h k hk
-
-/-! ## A14: conjectures (D22: reported as holds or counterexamples, never asserted) -/
+/-! ## A14: conjectures (reported as holds or counterexamples, never asserted) -/
 
 /-- Conjecture "every `Service` is `NotCreatable`": its counterexamples. -/
 def serviceCreatableOf (svc nc : Nat) (t : TypeRec) : List Nat :=

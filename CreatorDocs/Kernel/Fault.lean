@@ -2,18 +2,19 @@
 # Typed faults
 
 A fault is produced by a named check over one shard. Its *family* groups checks by source
-area; its *kind* says which rule was broken. `Status` is assigned in triage (MILESTONE.md M9):
-a `defect` is an error in creator-docs; `byDesign` must cite a justification in `Allow.lean`;
-a `counterexample` refutes a conjecture (D22), which is not a rule Roblox states.
-Extractor bugs are fixed and re-run, never recorded.
+area; its *kind* says which rule was broken. `Status` is assigned in triage: a `defect` is an
+error in creator-docs; `byDesign` must cite a justification in `Allow.lean`; a `counterexample`
+refutes a conjecture, which is not a rule Roblox states. Extractor bugs are fixed and re-run,
+never recorded.
 -/
 namespace CreatorDocs
 
+/-- The check families, grouping checks by source area. -/
 inductive Family where
-  | api | pages | code | site | cloud | schema | facts | models
+  | api | pages | code | site | cloud | facts | models
   deriving DecidableEq, Repr
 
-/-- One constructor per rule (MILESTONE.md §5). Each is computed by the `CreatorDocs.Checks`
+/-- One constructor per check output kind. Each is computed by the `CreatorDocs.Checks`
 definition of the same name. -/
 inductive FaultKind where
   | inheritsMissing          -- A1: an `inherits` target is not a defined class
@@ -96,7 +97,15 @@ inductive FaultKind where
   | ageGateOffBracket        -- R7 conjecture: an age gate that is no account-type boundary
   deriving DecidableEq, Repr
 
+/-- The family that owns a fault kind (exhaustive: adding a constructor must assign its family). -/
 def FaultKind.family : FaultKind → Family
+  | .inheritsMissing | .multiParent | .rankViolation | .extraRoot
+  | .descendantNotChild | .childNotListed | .typeUnresolved
+  | .deprecatedNoMessage | .messageNotDeprecated | .memberPrefix
+  | .duplicateMember | .memberOverride | .duplicateItemName | .duplicateItemValue
+  | .emptySummary | .fileNameMismatch | .schemaValueInvalid
+  | .deprecationRefUnresolved | .deprecationRefDeprecated | .refUnresolved
+  | .serviceCreatable | .serviceSubclassed | .deprecatedTypeLiveMember => .api
   | .pageRefUnresolved | .pageRefDeprecated => .pages
   | .getServiceNotService | .instanceNewNotCreatable | .enumUnresolved | .codeMemberUnresolved
   | .codeDeprecated => .code
@@ -109,8 +118,9 @@ def FaultKind.family : FaultKind → Family
   | .securitySchemeUndefined | .securityScopeInvalid | .securityScopeUndeclared
   | .responseCodeInvalid | .successResponseMissing | .exampleInvalid | .opAnchorUnresolved => .cloud
   | .mentionUnclassified | .factDisagree => .facts
-  | .quoteMissing | .marketplaceValue | .marketplaceExample | .devexValue | .devexExample | .paidRandomValue | .paidRandomExample | .paidRandomApi | .maturityAudience | .accessValue | .accessExample | .policyConflict | .ageValue | .ageGateOffBracket => .models
-  | _ => .api
+  | .quoteMissing | .marketplaceValue | .marketplaceExample | .devexValue | .devexExample
+  | .paidRandomValue | .paidRandomExample | .paidRandomApi | .maturityAudience
+  | .accessValue | .accessExample | .policyConflict | .ageValue | .ageGateOffBracket => .models
 
 def FaultKind.code : FaultKind → String
   | .inheritsMissing => "A1"
@@ -255,8 +265,41 @@ structure Fault where
   status : Status := .untriaged
   deriving DecidableEq, Repr
 
+/-- Short string name of a family, used in `report/faults.*` and `report/summary.json`. -/
 def Family.label : Family → String
   | .api => "api" | .pages => "pages" | .code => "code" | .site => "site"
-  | .cloud => "cloud" | .schema => "schema" | .facts => "facts" | .models => "models"
+  | .cloud => "cloud" | .facts => "facts" | .models => "models"
+
+/-- Every fault kind in canonical report order. -/
+def FaultKind.all : List FaultKind := [
+  .inheritsMissing, .multiParent, .rankViolation, .extraRoot,
+  .descendantNotChild, .childNotListed, .typeUnresolved,
+  .deprecatedNoMessage, .messageNotDeprecated, .memberPrefix,
+  .duplicateMember, .memberOverride, .duplicateItemName, .duplicateItemValue,
+  .emptySummary, .fileNameMismatch, .schemaValueInvalid,
+  .deprecationRefUnresolved, .deprecationRefDeprecated, .refUnresolved,
+  .serviceCreatable, .serviceSubclassed, .deprecatedTypeLiveMember,
+  .pageRefUnresolved, .pageRefDeprecated,
+  .getServiceNotService, .instanceNewNotCreatable, .enumUnresolved,
+  .codeMemberUnresolved, .codeDeprecated,
+  .linkUnresolved, .anchorUnresolved, .assetMissing, .importMissing, .importCycle,
+  .navPathMissing, .navSourceMissing, .navFileMissing, .orphanPage,
+  .prevNextMissing, .prevNextNotMutual, .sequenceCycle,
+  .titleMissing, .descriptionMissing, .fmKeyUnknown, .fmTypeInvalid,
+  .navTitleDuplicate, .opAnchorUnresolved,
+  .specVersionUnsupported, .specRefUnresolved, .specRefKindMismatch,
+  .operationIdDuplicate, .operationIdConflict, .tagOrderingMismatch,
+  .pathParamUndeclared, .pathParamUnused,
+  .securitySchemeUndefined, .securityScopeInvalid, .securityScopeUndeclared,
+  .responseCodeInvalid, .successResponseMissing, .exampleInvalid,
+  .mentionUnclassified, .factDisagree,
+  .quoteMissing, .marketplaceValue, .marketplaceExample,
+  .devexValue, .devexExample, .paidRandomValue, .paidRandomExample, .paidRandomApi,
+  .maturityAudience, .accessValue, .accessExample, .policyConflict,
+  .ageValue, .ageGateOffBracket
+]
+
+/-- `FaultKind.all` contains every `FaultKind` constructor. -/
+theorem FaultKind.mem_all (k : FaultKind) : k ∈ FaultKind.all := by cases k <;> decide
 
 end CreatorDocs

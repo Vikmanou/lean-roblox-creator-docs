@@ -81,6 +81,13 @@ def admits : Level → Nat → Bool
   | .moderate, a => (selectMin ≤ a && a ≤ selectMax) || standardMin ≤ a
   | .restricted, a => restrictedMin ≤ a
 
+/-- Every rating's admission is constant from age 18 onward (no bracket boundary lies above 18),
+so checking any finite prefix covering `0..18` is sound for all `Nat`. -/
+theorem admits_ge_18 (l : Level) {a : Nat} (h : 18 ≤ a) : admits l a = admits l 18 := by
+  cases l <;>
+    simp [admits, kidsMin, kidsMax, selectMin, selectMax, standardMin, restrictedMin,
+      show ¬ a ≤ 8 by omega, show ¬ a ≤ 15 by omega, show 16 ≤ a by omega, show 18 ≤ a by omega]
+
 /-- The pairs of ratings the R4 conjecture compares (less mature first). -/
 def records : List (Level × Level) :=
   [(.minimal, .mild), (.minimal, .moderate), (.minimal, .restricted), (.mild, .moderate),

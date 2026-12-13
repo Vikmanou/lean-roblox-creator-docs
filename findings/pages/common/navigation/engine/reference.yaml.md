@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [6257](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/reference.yaml#L6257) | `content/common/navigation/engine/releaseNotes.yaml` | by design | [`Nav.navFileMissing_EngineReference`](../../../../../Results/Nav/EngineReference.lean#L30) |
+| [6257](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/engine/reference.yaml#L6257) | `content/common/navigation/engine/releaseNotes.yaml` | by design | [`Nav.navFileMissing_EngineReference`](../../../../../Results/Nav/EngineReference.lean#L24) |
 
 [What the checks ask](../../../../../docs/checks.md) · [How to read this page](../../../../README.md#how-to-read-a-row)

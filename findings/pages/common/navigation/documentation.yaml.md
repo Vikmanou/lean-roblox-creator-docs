@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [16](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/documentation.yaml#L16) | `content/en-us/samples` | by design | [`Nav.navPathMissing_Documentation`](../../../../Results/Nav/Documentation.lean#L18) |
-| [3](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/documentation.yaml#L3) | `content/en-us` | by design | [`Nav.navPathMissing_Documentation`](../../../../Results/Nav/Documentation.lean#L18) |
+| [16](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/documentation.yaml#L16) | `content/en-us/samples` | by design | [`Nav.navPathMissing_Documentation`](../../../../Results/Nav/Documentation.lean#L12) |
+| [3](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/common/navigation/documentation.yaml#L3) | `content/en-us` | by design | [`Nav.navPathMissing_Documentation`](../../../../Results/Nav/Documentation.lean#L12) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

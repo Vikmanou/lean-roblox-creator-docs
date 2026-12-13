@@ -10,7 +10,6 @@ deprecated on its page (replaced by Creator Rewards) and states no numbers; Crea
 modelled instead.
 -/
 namespace CreatorDocs.Models.Access
-open CreatorDocs.Cloud (Dec)
 
 /-! ## Passes and developer products -/
 
@@ -138,8 +137,8 @@ theorem privateServerPayout_mono {p q : Nat} (h : p ≤ q) : privateServerPayout
 /-- A row "P Robux (70% revenue share on a S Robux server price[, capped at C Robux])". -/
 def privateServerExample : List (Option Dec) → Bool
   | [some payout, some pct, some price] =>
-    match Dec.toInt? payout, Dec.toInt? price with
-    | some p, some s => Dec.eqv pct (Dec.ofNat privateServerPct) && p.toNat == privateServerPayout s.toNat
+    match Dec.toNat? payout, Dec.toNat? price with
+    | some p, some s => Dec.eqv pct (Dec.ofNat privateServerPct) && p == privateServerPayout s
     | _, _ => false
   | _ => false
 

@@ -84,10 +84,6 @@ structure TypeRec where
   members : List MemberRec
   deriving Repr
 
-end CreatorDocs.Api
-
-namespace CreatorDocs.Api
-
 /-! ## Result elements of the checks -/
 
 /-- A4: member `src` (`apiKey`) mentions a type name that does not resolve. -/

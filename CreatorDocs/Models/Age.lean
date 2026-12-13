@@ -53,9 +53,8 @@ inductive Gate where
 
 /-- The minimum age each page states for the feature. -/
 def Gate.age : Gate → Nat
-  | .socialHangout | .freeFormCreation | .sensitiveIssue | .mediaSharing => 16
+  | .socialHangout | .freeFormCreation | .sensitiveIssue | .mediaSharing | .socialMediaLinks => 16
   | .unplayableGambling | .crossExperience | .voiceChat | .notifications => 13
-  | .socialMediaLinks => 16
 
 def socialHangoutAge : Nat := Gate.socialHangout.age
 def freeFormCreationAge : Nat := Gate.freeFormCreation.age

@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/adventure-game-series/selling-items.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L67) |
+| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/adventure-game-series/selling-items.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L66) |
 
 ## S7: Do `prev`/`next` links exist, match each other and avoid loops?
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/adventure-game-series/selling-items.md?plain=1#L5) | `content/en-us/tutorials/use-case-tutorials/data-storage/save-player-data.md` | counterexample | [`Site.Files.prevNextNotMutual_Education`](../../../../Results/Site/Files/Education.lean#L143) |
+| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/adventure-game-series/selling-items.md?plain=1#L5) | `content/en-us/tutorials/use-case-tutorials/data-storage/save-player-data.md` | counterexample | [`Site.Files.prevNextNotMutual_Education`](../../../../Results/Site/Files/Education.lean#L142) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

@@ -5,8 +5,33 @@ The current numbers are in `report/summary.json` and the README. Numbers quoted 
 each version's `report/summary.json` held; `docs/CORRECTIONS.md` lists the ones that turned out to be
 wrong.
 
-## Unreleased
+## 2.0.0: 2026-12-12
 
+- **Explorer UX and search.** Multi-word tokenized search across all visible row text, inline clear
+  button, `/` and `Escape` keyboard shortcuts, rule-model findings rendered cleanly in the Pages
+  tree, direct kind jumps from "Most common problems", `show=none` URL persistence, simplified tree
+  counts, Copy link on file and check headers, sortable columns in All rows, loading state, and
+  back-to-top navigation.
+- **Documentation and Markdown views.** Removed stale paths and internal references across public
+  docs, fixed Windows PowerShell and `core.longpaths` setup steps, aligned schema and mutant
+  descriptions, added F1 readings summary to `FINDINGS.md`, and polished generated catalog wording.
+- **Scripts, generators, and CI hardening.** Centralized shared check metadata and JSONL helpers in
+  `scripts/lib/checks.js`, fixed edge cases in `scripts/lib/rows.js` and `scripts/links.js`,
+  hardened `scripts/mutate.sh` (replacing `perl` with Node.js and validating shard selection),
+  `scripts/build-budget.sh`, `scripts/ci.sh`, `scripts/audit.sh`, and `.github/workflows/mutants.yml`,
+  and normalized all tracked files to LF line endings.
+- **Extractors, verifiers, and specs.** Modularized `tools/extract/index.js` emitters under
+  `tools/extract/lib/emit/`, cached repeated git blob reads in `tools/independent/`, unified
+  `verify/json.js`, standardized CLI arguments across `verify/*.js`, read spec values directly from
+  `spec/*.json`, and fixed regex, JSON Pointer, and edge-case bugs.
+- **Lean 4 kernel, checks, and executables.** Removed dead kernel/model definitions, made
+  `FaultKind.family` and `Exe/Report.lean` decoders compile-time exhaustive, consolidated exact
+  decimal arithmetic into `CreatorDocs/Kernel/Dec.lean` with non-negative `Dec.toNat?`,
+  deduplicated bitmap candidate resolution into `Bitmap.findFirst`, added soundness and
+  completeness proofs (`Maturity.admits_ge_18`, `Policy` completeness, A3 and Facts meaning lemmas,
+  and `Kernel/SelfTest.lean` `scan` tests), refactored `Exe/Compute.lean` per family with trimmed
+  `Results/` imports and explicit literal formatters, and hardened `Exe/Report.lean` and
+  `Exe/Roundtrip.lean`. All 2,018 verified findings remain unchanged.
 - The explorer explains every fault. Each row says what was found, what was expected and how
   to fix it, in words built from the row itself (`spec/explain.json`: a plain name and three
   sentences for each of the 77 kinds of problem; the build fails if one is missing or names a value

@@ -1,3 +1,5 @@
+import CreatorDocs.Kernel.Dec
+
 /-!
 # Open Cloud records (the shape of `Gen/Cloud/**`)
 
@@ -5,8 +7,7 @@ One `SpecRec` per OpenAPI document (`content/**/*.json` with a top-level `openap
 name is an interned id: `cloudName` for operation ids, parameter, scheme, scope and tag names,
 response codes, versions, path segments and the strings of example values; `cloudKey` for
 `$ref` targets, component keys, operation keys `<METHOD> <path>` and example locations; `target`
-and `anchor` (the site tables, M6) for files, routes and operation anchors. The extraction rules
-are MILESTONE.md D33.
+and `anchor` (the site tables) for files, routes and operation anchors.
 
 Codes:
 * component types (`SpecRef.want`, `SpecRef.got`): the order of the OpenAPI 3.0 Components Object
@@ -16,12 +17,6 @@ Codes:
 * `Schema.types`: 0 string, 1 number, 2 integer, 3 boolean, 4 array, 5 object, 6 other.
 -/
 namespace CreatorDocs.Cloud
-
-/-- A JSON number `m · 10^e`, canonical (no trailing zeros in `m`; `e = 0` for zero). -/
-structure Dec where
-  m : Int
-  e : Int
-  deriving DecidableEq, Repr
 
 /-- A JSON scalar; strings by `cloudName` id. -/
 inductive Scalar where

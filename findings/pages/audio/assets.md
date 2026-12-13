@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [78](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/audio/assets.md?plain=1#L78) | `content/en-us/reference/cloud/assets/v1.json#POST-v1-assets` | defect | [`Site.Files.opAnchorUnresolved_Audio`](../../../Results/Site/Files/Audio.lean#L96) |
+| [78](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/audio/assets.md?plain=1#L78) | `content/en-us/reference/cloud/assets/v1.json#POST-v1-assets` | defect | [`Site.Files.opAnchorUnresolved_Audio`](../../../Results/Site/Files/Audio.lean#L95) |
 
 [What the checks ask](../../../docs/checks.md) · [How to read this page](../../README.md#how-to-read-a-row)

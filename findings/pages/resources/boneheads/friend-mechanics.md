@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/resources/boneheads/friend-mechanics.md?plain=1#L5) | `content/en-us/resources/boneheads/index.md` | counterexample | [`Site.Files.prevNextNotMutual_Resources`](../../../../Results/Site/Files/Resources.lean#L64) |
+| [5](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/resources/boneheads/friend-mechanics.md?plain=1#L5) | `content/en-us/resources/boneheads/index.md` | counterexample | [`Site.Files.prevNextNotMutual_Resources`](../../../../Results/Site/Files/Resources.lean#L63) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

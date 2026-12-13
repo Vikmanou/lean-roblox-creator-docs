@@ -12,6 +12,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [4](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/building/work-with-parts.md?plain=1#L4) | `content/en-us/tutorials/curriculums/building/code-with-assistant.md` | defect | [`Site.Files.sequenceCycle_Tutorials_1`](../../../../../Results/Site/Files/Tutorials_1.lean#L84) |
+| [4](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/tutorials/curriculums/building/work-with-parts.md?plain=1#L4) | `content/en-us/tutorials/curriculums/building/code-with-assistant.md` | defect | [`Site.Files.sequenceCycle_Tutorials_1`](../../../../../Results/Site/Files/Tutorials_1.lean#L83) |
 
 [What the checks ask](../../../../../docs/checks.md) · [How to read this page](../../../../README.md#how-to-read-a-row)

@@ -12,10 +12,10 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [14](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L14) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L24) |
-| [23](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L23) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L24) |
-| [32](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L32) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L24) |
-| [41](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L41) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L24) |
+| [14](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L14) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L23) |
+| [23](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L23) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L23) |
+| [32](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L32) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L23) |
+| [41](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L41) | `content/en-us/education/edu-templates/classroom-collection.md#placeholder-link` | by design | [`Site.Files.anchorUnresolved_Education`](../../../../Results/Site/Files/Education.lean#L23) |
 
 ## S3: Do images and other assets exist?
 
@@ -23,7 +23,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [6](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L6) | `content/en-us/education/edu-templates/None` | by design | [`Site.Files.assetMissing_Education`](../../../../Results/Site/Files/Education.lean#L37) |
+| [6](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md?plain=1#L6) | `content/en-us/education/edu-templates/None` | by design | [`Site.Files.assetMissing_Education`](../../../../Results/Site/Files/Education.lean#L36) |
 
 ## S6: Is every page in the navigation? (conjecture)
 
@@ -31,6 +31,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L67) |
+| [file](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/education/edu-templates/classroom-collection.md) |  | counterexample | [`Site.Files.orphanPage_Education`](../../../../Results/Site/Files/Education.lean#L66) |
 
 [What the checks ask](../../../../docs/checks.md) · [How to read this page](../../../README.md#how-to-read-a-row)

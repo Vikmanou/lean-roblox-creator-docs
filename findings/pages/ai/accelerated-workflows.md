@@ -12,7 +12,7 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [429](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/ai/accelerated-workflows.md?plain=1#L429) | `content/en-us/avatar-setup/auto-setup` | defect | [`Site.Files.linkUnresolved_Ai`](../../../Results/Site/Files/Ai.lean#L18) |
+| [429](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/ai/accelerated-workflows.md?plain=1#L429) | `content/en-us/avatar-setup/auto-setup` | defect | [`Site.Files.linkUnresolved_Ai`](../../../Results/Site/Files/Ai.lean#L17) |
 
 ## S2: Do link anchors resolve?
 
@@ -20,6 +20,6 @@
 
 | line | points at | status | proved by |
 |---:|---|---|---|
-| [441](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/ai/accelerated-workflows.md?plain=1#L441) | `content/en-us/assistant/guide.md#generate-meshes` | defect | [`Site.Files.anchorUnresolved_Ai`](../../../Results/Site/Files/Ai.lean#L26) |
+| [441](https://github.com/Roblox/creator-docs/blob/a98a0b134b52249fe64ec156ec6fe849253f5fc7/content/en-us/ai/accelerated-workflows.md?plain=1#L441) | `content/en-us/assistant/guide.md#generate-meshes` | defect | [`Site.Files.anchorUnresolved_Ai`](../../../Results/Site/Files/Ai.lean#L25) |
 
 [What the checks ask](../../../docs/checks.md) · [How to read this page](../../README.md#how-to-read-a-row)

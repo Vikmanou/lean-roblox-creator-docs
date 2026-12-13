@@ -1,7 +1,8 @@
 /-!
-# Record types of the generated data
+# Shared record types
 
-Records shared by all check families. Engine API records are in `CreatorDocs/Api/Records.lean`.
+Records shared across check families. Family-specific records live in
+`CreatorDocs/{Api,Pages,Site,Cloud,Facts}/Records.lean`.
 -/
 namespace CreatorDocs
 
