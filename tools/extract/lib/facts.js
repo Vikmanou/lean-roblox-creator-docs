@@ -1,7 +1,7 @@
-// Facts of the pages (M8, D35): numeric mentions with their units, their subjects (by the rules
-// of spec/facts.json), relations (worked examples and table rows a model must satisfy) and
-// quotes (the sentences a model transcribes). The extractor locates and classifies; it never
-// decides whether a value is right.
+// Facts of the pages (F1–F2, R0–R7): numeric mentions with their units, their subjects (by the
+// rules of spec/facts.json), relations (worked examples and table rows a model must satisfy),
+// quotes (the sentences a model transcribes), and required API member fields (R3). The extractor
+// locates and classifies; it never decides whether a value is right.
 'use strict';
 
 const { proseLines } = require('./site');
@@ -131,7 +131,8 @@ function tableRows(raw, after, where) {
 
 // Everything for the pages `files` (paths relative to content/en-us) given their texts.
 // Returns { mentions: [{file, line, col, unit, value, subject|null}], relations: [{rel, file,
-// line, args: [value|null]}], quotes: [{quote, file, line (0 = absent)}] }.
+// line, args: [value|null]}], quotes: [{quote, file, line (0 = absent)}], apis: [{api, key,
+// fields, documented}] }.
 function buildFacts(spec, pages) {
   const mentions = [], relations = [], quotes = [];
   const lines = new Map();
@@ -187,11 +188,12 @@ function buildFacts(spec, pages) {
     quotes.push({ quote: q.id, file: q.file, line: i + 1 });
   }
   // R3: the fields an API member's reference documents (code spans of its description).
+  const API_SECTIONS = ['properties', 'methods', 'events', 'callbacks', 'functions'];
   const apis = (spec.apis || []).map(r => {
     const text = pages.get(r.file);
     if (text === undefined) throw new Error(`${r.id}: no file ${r.file}`);
     const doc = yaml.load(text);
-    const mem = [...(doc.methods || []), ...(doc.properties || []), ...(doc.events || []), ...(doc.callbacks || [])].find(m => m.name === r.member);
+    const mem = API_SECTIONS.flatMap(k => doc[k] || []).find(m => m.name === r.member);
     const documented = mem ? [...new Set([...String(mem.description || '').matchAll(/<code>([A-Za-z_]\w*)<\/code>|`([A-Za-z_]\w*)`/g)].map(m => m[1] || m[2]))].sort() : [];
     return { api: r.id, key: r.key, fields: r.fields, documented };
   });

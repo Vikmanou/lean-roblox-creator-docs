@@ -2,7 +2,7 @@
 // Constant values, constructor names and catalogs are taken from CreatorDocs/Models/*.lean (the
 // recorded exception of the verifier brief); every check below is evaluated here, not copied.
 'use strict';
-const { dec, eqv, le, mul, ofNat, pctOf, toInt } = require('./facts-prose');
+const { eqv, mul, ofNat, pctOf, toInt } = require('./facts-prose');
 const D = (m, e) => ({ m: BigInt(m), e });
 
 // ---------- constants (CreatorDocs.Models.*) ----------
@@ -62,8 +62,6 @@ const AGE = { kidsMin: 5, kidsMax: 8, selectMin: 9, selectMax: 15, standardMin: 
 for (const k in AGE) M['Age.' + k] = AGE[k];
 const GATE = { socialHangout: 16, freeFormCreation: 16, sensitiveIssue: 16, mediaSharing: 16, unplayableGambling: 13, crossExperience: 13, voiceChat: 13, notifications: 13, socialMediaLinks: 16 };
 for (const g in GATE) M['Age.' + g + 'Age'] = GATE[g];
-// the spec's binding names for the two that are spelled differently
-M['Age.unplayableGamblingAge'] = GATE.unplayableGambling;
 
 function constant(name) {
   const k = name.replace(/^CreatorDocs\.Models\./, '');
@@ -78,7 +76,6 @@ const progressive = [[D(1, 0), 30], [D(13, -1), 37], [D(15, -1), 41], [D(2, 0), 
 const progressiveShare = m => { const p = progressive.find(p => eqv(p[0], m)); return p ? p[1] : null; };
 const roundHalfEven = (n, d) => { const q = Math.floor(n / d), r = n % d; return 2 * r < d ? q : d < 2 * r ? q + 1 : q % 2 === 0 ? q : q + 1; };
 const payout = (price, pct) => Math.floor(price * pct / 100);
-const N = x => (x === null ? null : Number(toInt(x)));
 const all = (l, n) => l.length === n && l.every(x => x !== null);
 const advance = 1000, advancePrice = 400;
 const rebate = n => Math.min(payout(advancePrice, M['Marketplace.robloxPct']), advance - Math.min(advance, payout(advancePrice, M['Marketplace.robloxPct']) * Math.max(0, n - 1)));

@@ -9,8 +9,8 @@
 
 const ENT = { ndash: '–', mdash: '—', nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', times: '×', minus: '−', larr: '←', rarr: '→' };
 function decodeEntities(s) {
-  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[A-Za-z]+);/g, (m, e) => {
-    if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+  return s.replace(/&(#[xX][0-9a-fA-F]+|#\d+|[A-Za-z]+);/g, (m, e) => {
+    if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
     return Object.prototype.hasOwnProperty.call(ENT, e) ? ENT[e] : m;
   });
 }
@@ -51,9 +51,9 @@ function proseLines(text) {
   const codes = new Array(lines.length).fill(null);
   let i = 0;
   // front matter
-  if (lines[0] === '---') {
+  if (lines[0].trim() === '---') {
     i = 1;
-    while (i < lines.length && lines[i] !== '---') i++;
+    while (i < lines.length && lines[i].trim() !== '---') i++;
     i++;
   }
   let fence = null, inComment = false, inJsxComment = false, inStyle = false, esm = false, expr = 0;

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const YAML = require('yaml');
 
-const root = path.resolve(process.argv[2] || '.');
+const root = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || '.');
 const docs = path.join(root, 'vendor', 'creator-docs');
 const engineDir = path.join(docs, 'content', 'en-us', 'reference', 'engine');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'engine.json'), 'utf8'));
@@ -50,7 +50,6 @@ for (const [kind, dir] of Object.entries(KIND_DIRS)) {
       if (!m || typeof m.name !== 'string') continue;
       const sn = shortName(kind, m.name);
       if (!t.members.has(sn)) t.members.set(sn, { tags: m.tags || [], type: m.type, section: s });
-      else if (hasTag(m, DEPRECATED) === false) t.members.get(sn).live = true; // an overload that is not deprecated
     }
     types.set(`${kind}:${file}`, t);
   }
@@ -187,7 +186,7 @@ function scanPage(file) {
 }
 
 // ---------------------------------------------------------------- Luau lexer
-const KEYWORDS = new Set('and break do else elseif end false for function if in local nil not or repeat return then true until while'.split(' '));
+const KEYWORDS = new Set('and break continue do else elseif end false for function if in local nil not or repeat return then true until while'.split(' '));
 function lex(lines) {
   // lines: [{n (0-based file line), text}]
   const toks = [];

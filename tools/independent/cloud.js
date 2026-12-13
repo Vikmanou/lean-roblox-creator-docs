@@ -11,7 +11,6 @@ const VERBS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trac
 const COMP = ['schemas', 'responses', 'parameters', 'examples', 'requestBodies', 'headers', 'securitySchemes', 'links', 'callbacks'];
 const NOT_MODELLED = new Set(['not', 'minLength', 'maxLength', 'minItems', 'maxItems', 'uniqueItems', 'multipleOf',
   'minProperties', 'maxProperties', 'exclusiveMinimum', 'exclusiveMaximum', 'discriminator']);
-const TYPES = ['string', 'number', 'integer', 'boolean', 'array', 'object'];
 
 // A parsed document with helpers over its AST.
 function load(text) {
@@ -53,7 +52,8 @@ function decimalOf(src) {
 }
 const numSource = n => n.srcToken.source;
 
-function cloud({ paths, readBlobs }) {
+function cloud({ paths, readBlobs, cloudSpec }) {
+  const TYPES = cloudSpec.schemaTypes.values;
   const jsonPaths = paths.filter(p => p.startsWith('content/') && p.endsWith('.json'));
   const blobs = readBlobs(jsonPaths);
   const navPaths = paths.filter(p => p.startsWith(NAV + '/') && /\.ya?ml$/.test(p));

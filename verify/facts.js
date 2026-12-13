@@ -2,7 +2,7 @@
 // F2 factDisagree, R0 quoteMissing, R1-R7. Written from the spec (D35, report/SCHEMA.md,
 // spec/facts.json); model constants from CreatorDocs/Models/*.lean (recorded exception).
 //
-// Usage (repo root): node verify/facts.js [--mutate <name>] [--stats]
+// Usage: node verify/facts.js [repoRoot=.] [--mutate <name>] [--stats] [--relations]
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -10,10 +10,10 @@ const YAML = require('yaml');
 const { proseLines, mentions, dec, eqv, NUM_SRC } = require('./facts-prose');
 const models = require('./facts-models');
 
-const ROOT = process.cwd();
+const args = process.argv.slice(2);
+const ROOT = path.resolve(args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1] === '--mutate')) || '.');
 const DOCS = path.join(ROOT, 'vendor', 'creator-docs');
 const CONTENT = 'content/en-us';
-const args = process.argv.slice(2);
 const mutate = args.includes('--mutate') ? args[args.indexOf('--mutate') + 1] : null;
 const stats = args.includes('--stats');
 const showRel = args.includes('--relations');
@@ -83,7 +83,9 @@ function eligibleLines(rel, rule) {
 const classified = new Map(); // mention -> subject
 for (const s of spec.subjects) {
   for (const rule of s.rules) {
-    const files = rule.file === '*' ? pages : pages.includes(rule.file) ? [rule.file] : (problems.push(`rule file missing ${rule.file}`), []);
+    const files = rule.file === '*' ? pages
+      : rule.file.endsWith('/') ? pages.filter(p => p.startsWith(rule.file))
+      : pages.includes(rule.file) ? [rule.file] : (problems.push(`rule file missing ${rule.file}`), []);
     for (const rel of files) {
       const { prose } = pageData.get(rel);
       const elig = eligibleLines(rel, rule);
@@ -142,7 +144,7 @@ function cellValue(text) {
 // rows of the HTML (or pipe) table that contains, or follows, line `from` (0-based): body rows only
 function tableRows(raw, from) {
   let start = -1;
-  for (let i = from; i >= 0 && i > from - 50; i--) { if (/<table\b/i.test(raw[i])) { start = i; break; } if (/<\/table>/i.test(raw[i]) && i < from) break; }
+  for (let i = from; i >= 0; i--) { if (/<table\b/i.test(raw[i])) { start = i; break; } if (/<\/table>/i.test(raw[i]) && i < from) break; }
   if (start < 0) for (let i = from; i < raw.length; i++) { if (/<table\b/i.test(raw[i])) { start = i; break; } if (/^\s*\|.*\|\s*$/.test(raw[i])) return pipeRows(raw, i); }
   if (start < 0) return [];
   let end = start; while (end < raw.length && !/<\/table>/i.test(raw[end])) end++;
@@ -150,13 +152,11 @@ function tableRows(raw, from) {
   const rows = [];
   const bodies = [...text.matchAll(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/gi)].map(m => m[1]);
   for (const b of bodies) for (const tr of b.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    const before = text.slice(0, tr.index + text.indexOf(b) );
     const lm = /\u0001(\d+)\u0002/.exec(text.slice(text.indexOf(b) + tr.index));
     const lineOfTr = lm ? Number(lm[1]) : null;
     const cells = [...tr[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(c => cellValue(c[1].replace(/\u0001\d+\u0002/g, '').replace(/<[^>]*>/g, ' ')));
     if (!cells.length) continue;
     rows.push({ line: lineOfTr, cells });
-    void before;
   }
   return rows;
 }
@@ -247,3 +247,4 @@ if (stats) {
   for (const [m, id] of classified) (per[id] = per[id] || []).push(`${m.page}:${m.line}=${m.text}`);
   for (const s of spec.subjects) console.log(s.id.padEnd(40), (per[s.id] || []).length, (per[s.id] || []).join(' '));
 }
+if (problems.length) process.exit(1);

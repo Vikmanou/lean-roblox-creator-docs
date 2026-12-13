@@ -6,6 +6,8 @@
 // for `get`, as in JSON.parse).
 'use strict';
 
+const NUM_RE = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+
 function parse(text) {
   let i = 0, line = 1;
   const err = m => { throw new Error(`json: ${m} at line ${line}`); };
@@ -25,7 +27,12 @@ function parse(text) {
       if (c === '\\') {
         const e = text[i + 1];
         const map = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
-        if (e === 'u') { s += String.fromCharCode(parseInt(text.slice(i + 2, i + 6), 16)); i += 6; } else if (e in map) { s += map[e]; i += 2; } else err('bad escape');
+        if (e === 'u') {
+          const hex = text.slice(i + 2, i + 6);
+          if (!/^[0-9a-fA-F]{4}$/.test(hex)) err('bad \\u escape');
+          s += String.fromCharCode(parseInt(hex, 16));
+          i += 6;
+        } else if (e in map) { s += map[e]; i += 2; } else err('bad escape');
       } else { s += c; i++; }
     }
   };
@@ -59,7 +66,8 @@ function parse(text) {
     for (const [w, t, v] of [['true', 'bool', true], ['false', 'bool', false], ['null', 'null', null]]) {
       if (text.startsWith(w, i)) { i += w.length; return { t, line: at, v }; }
     }
-    const m = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(text.slice(i, i + 400));
+    NUM_RE.lastIndex = i;
+    const m = NUM_RE.exec(text);
     if (!m) err('unexpected character');
     i += m[0].length;
     return { t: 'num', line: at, v: m[0] };
@@ -90,6 +98,7 @@ const plain = n => n.t === 'arr' ? n.v.map(plain) : n.t === 'obj' ? Object.fromE
 // trailing zeros (and e = 0 for zero).
 function decimal(src) {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(src);
+  if (!m) throw new Error(`json: invalid decimal "${src}"`);
   let digits = (m[2] + (m[3] || '')).replace(/^0+(?=\d)/, '');
   let e = BigInt(m[4] || '0') - BigInt((m[3] || '').length);
   if (/^0+$/.test(digits)) return ['0', '0'];

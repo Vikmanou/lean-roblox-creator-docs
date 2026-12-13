@@ -7,8 +7,7 @@
 //     filesystem walk;
 //   - YAML is parsed by the `yaml` package, not js-yaml;
 //   - type strings, inline references and the JSON-schema walk are re-implemented here from
-//     their specification (the comments of tools/extract/lib/{types,refs,schema}.js and
-//     MILESTONE.md D6, D28, D29), not imported. Only spec/engine.json is a shared *input*.
+//     their specification, not imported. Only spec/*.json are shared *inputs*.
 //
 // Usage: node tools/independent/index.js [repoRoot=.]
 'use strict';
@@ -16,6 +15,9 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const YAML = require('yaml');
+const { site: siteFacts } = require('./site');
+const { cloud: cloudFacts } = require('./cloud');
+const { facts: factsOf, UNITS: F_UNITS } = require('./facts');
 
 const root = path.resolve(process.argv[2] || '.');
 const src = path.join(root, 'vendor', 'creator-docs');
@@ -33,16 +35,25 @@ for (const line of git(['ls-tree', '-r', '--full-tree', 'HEAD', '--', 'content',
 }
 const paths = [...tree.keys()];
 
+const blobCache = new Map();
 function readBlobs(ps) {
-  const out = git(['cat-file', '--batch'], ps.map(p => tree.get(p)).join('\n') + '\n');
-  const res = new Map();
-  let pos = 0;
+  const missing = [];
   for (const p of ps) {
-    const nl = out.indexOf(10, pos);
-    const size = Number(out.toString('utf8', pos, nl).split(' ')[2]);
-    res.set(p, out.toString('utf8', nl + 1, nl + 1 + size));
-    pos = nl + 1 + size + 1;
+    if (!tree.has(p)) throw new Error(`independent: missing blob in git tree: ${p}`);
+    if (!blobCache.has(p)) missing.push(p);
   }
+  if (missing.length > 0) {
+    const out = git(['cat-file', '--batch'], missing.map(p => tree.get(p)).join('\n') + '\n');
+    let pos = 0;
+    for (const p of missing) {
+      const nl = out.indexOf(10, pos);
+      const size = Number(out.toString('utf8', pos, nl).split(' ')[2]);
+      blobCache.set(p, out.toString('utf8', nl + 1, nl + 1 + size));
+      pos = nl + 1 + size + 1;
+    }
+  }
+  const res = new Map();
+  for (const p of ps) res.set(p, blobCache.get(p));
   return res;
 }
 
@@ -203,7 +214,12 @@ function enumHits(file, sch, doc) {
     if (node.enum && typeof v === 'string') out.push([pth, file + ptr, v]);
     if (Array.isArray(v)) { if (node.items && !Array.isArray(node.items)) v.forEach((x, k) => visit(node.items, `${ptr}/items`, x, [...pth, k])); }
     else if (v && typeof v === 'object' && node.properties) {
-      for (const k of Object.keys(v)) if (Object.prototype.hasOwnProperty.call(node.properties, k)) visit(node.properties[k], `${ptr}/properties/${k}`, v[k], [...pth, k]);
+      for (const k of Object.keys(v)) {
+        if (Object.prototype.hasOwnProperty.call(node.properties, k)) {
+          const esc = k.replace(/~/g, '~0').replace(/\//g, '~1');
+          visit(node.properties[k], `${ptr}/properties/${esc}`, v[k], [...pth, k]);
+        }
+      }
     }
   };
   visit(sch, '#', doc, []);
@@ -394,7 +410,9 @@ function luaTokens(code, firstLine) {
       toks.push({ k: 'str', v: code.slice(start, bodyEnd), ln: at });
       p = end;
     } else if (/[A-Za-z_]/.test(ch)) {
-      const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(code.slice(p, p + 256))[0];
+      const idRe = /[A-Za-z_][A-Za-z0-9_]*/y;
+      idRe.lastIndex = p;
+      const m = idRe.exec(code)[0];
       toks.push({ k: 'id', v: m, ln }); p += m.length;
     } else if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(code[p + 1] || ''))) {
       const m = /^[0-9A-Za-z_.]+/.exec(code.slice(p))[0];
@@ -578,16 +596,14 @@ for (const t of types) {
   });
 }
 
-// ------------------------------------------------------------------ site structure (M6)
+// ------------------------------------------------------------------ site structure (S1–S9) & cloud (O0–O7)
 const siteSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'site.json'), 'utf8'));
-const { site: siteFacts, TYPES: S_TYPES } = require('./site');
-const { cloud: cloudFacts } = require('./cloud');
-const CL = cloudFacts({ paths: contentPaths, readBlobs });
-const S = siteFacts({ paths: contentPaths, readBlobs, types, siteSpec, specs: CL });
+const S_TYPES = siteSpec.types;
 const cloudSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'cloud.json'), 'utf8'));
-// ------------------------------------------------------------------ facts and rule models (M8)
+const CL = cloudFacts({ paths: contentPaths, readBlobs, cloudSpec });
+const S = siteFacts({ paths: contentPaths, readBlobs, types, siteSpec, specs: CL });
+// ------------------------------------------------------------------ facts and rule models (F1–F2, R0–R7)
 const factsSpec = JSON.parse(fs.readFileSync(path.join(root, 'spec', 'facts.json'), 'utf8'));
-const { facts: factsOf, UNITS: F_UNITS } = require('./facts');
 const EN = 'content/en-us/';
 const factPaths = contentPaths.filter(p => p.startsWith(EN) && (p.endsWith('.md') || factsSpec.apis.some(a => EN + a.file === p)));
 const FX = factsOf(factsSpec, new Map([...readBlobs(factPaths)].map(([p, t]) => [p.slice(EN.length), t])));
@@ -679,7 +695,10 @@ const navJ = n => obj([['file', str(n.file)], ['paths', linksJ(n.paths)], ['sour
   ['sections', sortedBy(n.sections.map(sec => [sec[0].line, arr(sec.map(x => arr([String(x.line), str(x.title)])))]))]]);
 // Open Cloud documents (M7). Gen orders them by shard name (PascalCase of the path).
 const shardName = f => f.replace(/^content\/en-us\/reference\/cloud\//, '').replace(/\.json$/, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
-const specsInShardOrder = [...CL].sort((a, b) => (shardName(a.file) < shardName(b.file) ? -1 : 1));
+const specsInShardOrder = [...CL].sort((a, b) => {
+  const x = shardName(a.file), y = shardName(b.file);
+  return x < y ? -1 : x > y ? 1 : 0;
+});
 const valJ = v => (v[0] === 'arr' ? arr([str('arr'), arr(v[1].map(valJ))]) : v[0] === 'obj' ? arr([str('obj'), arr(v[1].map(([k, x]) => arr([str(k), valJ(x)])))])
   : v[0] === 'num' ? arr([str('num'), str(v[1]), str(v[2])]) : v[0] === 'str' ? arr([str('str'), str(v[1])]) : v[0] === 'bool' ? arr([str('bool'), String(v[1])]) : arr([str('null')]));
 const optJ = (v, f) => (v === null ? 'null' : f(v));
@@ -733,7 +752,7 @@ process.stdout.write(obj([
     ['blocks', arr(so.blocks.map(bl => obj([['owner', strs(bl.owner)],
       ['uses', arr(bl.uses.map(u => arr([String(u.line), String(u.kind), strs(u.cands)])))]])))],
   ])))],
-  ['siteConsts', obj([['titleKey', str('title')], ['descriptionKey', str('description')], ['typeString', String(S_TYPES.indexOf('string'))]])],
+  ['siteConsts', obj([['titleKey', str(siteSpec.required[0])], ['descriptionKey', str(siteSpec.required[1])], ['typeString', String(S_TYPES.indexOf('string'))]])],
   ['siteSets', obj([
     ['definedTarget', inIdOrder(siteTargets, 'target')],
     ['sourceFile', inIdOrder(S.recs.filter(r => r.kind !== 3).map(r => r.file), 'target')],

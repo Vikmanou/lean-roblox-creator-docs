@@ -9,7 +9,6 @@ const YAML = require('yaml');
 
 const EN = 'content/en-us';
 const NAV = 'content/common/navigation';
-const TYPES = ['string', 'boolean', 'number', 'null', 'list<string>', 'list', 'object', 'date'];
 
 const splitLines = text => text.split('\n').map(l => (l.endsWith('\r') ? l.slice(0, -1) : l));
 const lineAt = text => {
@@ -400,4 +399,4 @@ function site({ paths, readBlobs, types, siteSpec, specs }) {
   return { routes, recs, navs, fmKeys, exists, target };
 }
 
-module.exports = { site, TYPES, splitSource };
+module.exports = { site, splitSource };

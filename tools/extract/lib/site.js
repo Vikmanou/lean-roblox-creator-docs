@@ -1,7 +1,7 @@
-// Site structure (M6: S1–S9). Facts only: the links, assets, imports, anchors, front matter and
+// Site structure (S1–S9). Facts only: the links, assets, imports, anchors, front matter and
 // navigation entries of the source files, each with its line and its candidate targets. Whether
-// a target exists, an anchor is defined or a sequence is consistent is decided in Lean (D4).
-// The rules are MILESTONE.md D32; tools/independent re-implements them on its own parser path.
+// a target exists, an anchor is defined or a sequence is consistent is decided in Lean.
+// tools/independent re-implements these rules on its own parser path.
 'use strict';
 const path = require('path');
 const yaml = require('js-yaml');
@@ -237,7 +237,6 @@ function upToFirst(cands, exists) {
 
 // ---------------------------------------------------------------- front matter
 
-const TYPES = ['string', 'boolean', 'number', 'null', 'list<string>', 'list', 'object', 'date'];
 function typeOf(v) {
   if (v === null || v === undefined) return 'null';
   if (Array.isArray(v)) return v.every(x => typeof x === 'string') ? 'list<string>' : 'list';
@@ -248,7 +247,7 @@ function typeOf(v) {
 const lenOf = v => (typeof v === 'string' ? [...v.trim()].length : Array.isArray(v) ? v.length : 0);
 
 // Front matter of markdown text -> { entries: [{ line, key, type, len }], value: object,
-// lineOf(key), itemLines(key) } or null.
+// line(key), nested(key, re) } or null.
 function frontMatter(text) {
   const lines = text.split('\n').map(l => l.replace(/\r$/, ''));
   const end = frontMatterEnd(lines);
@@ -278,8 +277,8 @@ function frontMatter(text) {
 // A navigation file -> { entries: [{ key, value, line }] for path/source/navigation/include,
 // sections: [[{ line, title }]] }. Lines come from the text: the n-th `key:` line holds the
 // n-th value of that key in document order (checked).
-function navigation(text) {
-  const doc = yaml.load(text);
+function navigation(text, parsedDoc) {
+  const doc = parsedDoc !== undefined ? parsedDoc : yaml.load(text);
   const keys = ['path', 'source', 'navigation', 'include', 'title'];
   const lines = text.split('\n');
   const lineQueue = Object.fromEntries(keys.map(k => [k, []]));
@@ -325,5 +324,5 @@ function navigation(text) {
 
 module.exports = {
   EN, NAV, proseLines, frontMatterEnd, references, anchorsOf, slug, parseUrl, candidates, upToFirst,
-  TYPES, frontMatter, navigation,
+  frontMatter, navigation,
 };

@@ -107,6 +107,7 @@ function rows(text, after) {
     else if (i < at && /<\/table>/i.test(ls[i])) break;
   }
   if (start < 0) for (let i = at + 1; i < ls.length && start < 0; i++) if (/<table\b/i.test(ls[i])) start = i;
+  if (start < 0) throw new Error(`no table after ${after}`);
   const out = [];
   let row = null, cell = null;
   for (let i = start; i < ls.length; i++) {
@@ -137,6 +138,7 @@ function facts(spec, pages) {
   const key = (f, l, c) => `${f}\u0000${l}\u0000${c}`;
   const byKey = new Map(all.map(m => [key(m.file, m.line, m.col), m]));
   for (const s of spec.subjects) {
+    let hits = 0;
     for (const r of s.rules) {
       const rx = numberRx(r.re);
       for (const [file, ls] of L) {
@@ -151,27 +153,41 @@ function facts(spec, pages) {
           const m = byKey.get(key(file, i + 1, col));
           if (!m) throw new Error(`${s.id}: ${file}:${i + 1}: ${text} is not a mention`);
           if (m.subject !== null && m.subject !== s.id) throw new Error(`${file}:${i + 1}: ${m.subject} vs ${s.id}`);
-          m.subject = s.id;
+          m.subject = s.id; hits++;
         }
       }
     }
+    if (hits === 0) throw new Error(`${s.id}: no mention matches its rules`);
+    if (!all.some(m => m.subject === s.id && m.file === s.source)) throw new Error(`${s.id}: no mention in its source ${s.source}`);
   }
   const relations = [];
   for (const r of spec.relations) {
-    if (r.table) for (const row of rows(pages.get(r.file), r.table)) relations.push({ rel: r.id, file: r.file, line: row.line, args: row.cells });
-    else {
+    let hits = 0;
+    if (r.table) {
+      const text = pages.get(r.file);
+      if (text === undefined) throw new Error(`${r.id}: no page ${r.file}`);
+      for (const row of rows(text, r.table)) { relations.push({ rel: r.id, file: r.file, line: row.line, args: row.cells }); hits++; }
+    } else {
       const rx = numberRx(r.re);
-      L.get(r.file).forEach((l, i) => { for (const caps of matchesOf(rx, l)) relations.push({ rel: r.id, file: r.file, line: i + 1, args: caps.map(c => toDec(c[1])) }); });
+      const ls = L.get(r.file);
+      if (ls === undefined) throw new Error(`${r.id}: no page ${r.file}`);
+      ls.forEach((l, i) => { for (const caps of matchesOf(rx, l)) { relations.push({ rel: r.id, file: r.file, line: i + 1, args: caps.map(c => toDec(c[1])) }); hits++; } });
     }
+    if (hits === 0) throw new Error(`${r.id}: no match`);
   }
   const squash = s => s.split(/\s+/).filter(Boolean).join(' ');
   const quotes = spec.quotes.map(q => {
-    const ls = lines(pages.get(q.file), true);
+    const text = pages.get(q.file);
+    if (text === undefined) throw new Error(`${q.id}: no page ${q.file}`);
+    const ls = lines(text, true);
     return { quote: q.id, file: q.file, line: ls.findIndex(l => squash(l).includes(squash(q.text))) + 1 };
   });
+  const API_SECTIONS = ['properties', 'methods', 'events', 'callbacks', 'functions'];
   const apis = spec.apis.map(a => {
-    const doc = YAML.parse(pages.get(a.file));
-    const members = ['properties', 'methods', 'events', 'callbacks'].flatMap(k => doc[k] || []);
+    const text = pages.get(a.file);
+    if (text === undefined) throw new Error(`${a.id}: no file ${a.file}`);
+    const doc = YAML.parse(text);
+    const members = API_SECTIONS.flatMap(k => doc[k] || []);
     const m = members.find(x => x.name === a.member);
     const desc = m ? String(m.description || '') : '';
     const names = new Set();

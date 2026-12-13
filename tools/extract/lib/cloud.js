@@ -1,8 +1,8 @@
-// Open Cloud specs (M7: O0–O7). Facts only: per OpenAPI document its version, `$ref`s, defined
+// Open Cloud specs (O0–O7). Facts only: per OpenAPI document its version, `$ref`s, defined
 // components, operations (method, path, parameters, security requirements, responses, tags,
 // anchors), security schemes, tag orderings, examples with the schema nodes they must conform
-// to, and the routes the site renders it at. Whether any of it is right is decided in Lean (D4).
-// The rules are MILESTONE.md D33; tools/independent re-implements them on its own parser path.
+// to, and the routes the site renders it at. Whether any of it is right is decided in Lean.
+// tools/independent re-implements these rules on its own parser path.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -15,12 +15,10 @@ const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'tr
 // Component types, in the order of the OpenAPI 3.0 Components Object; `any` = no expectation.
 const COMPONENTS = ['schemas', 'responses', 'parameters', 'examples', 'requestBodies', 'headers', 'securitySchemes', 'links', 'callbacks'];
 const ANY = COMPONENTS.length;
-// Schema `type` codes (spec/cloud.json `schemaTypes`).
-const SCHEMA_TYPES = ['string', 'number', 'integer', 'boolean', 'array', 'object'];
 // Schema keywords the conformance check (O6) does not model: a schema that an example must
 // conform to may not use them (the extractor stops, so a pin bump that needs them is noticed).
 // `format` and `pattern` constrain the characters of strings, which O6 does not see (strings are
-// interned); annotations (`readOnly`, `description`, `example`, `x-*`, …) constrain nothing (D33).
+// interned); annotations (`readOnly`, `description`, `example`, `x-*`, …) constrain nothing.
 const UNSUPPORTED = ['not', 'minLength', 'maxLength', 'minItems', 'maxItems',
   'uniqueItems', 'multipleOf', 'minProperties', 'maxProperties', 'exclusiveMinimum', 'exclusiveMaximum', 'discriminator'];
 
@@ -28,34 +26,40 @@ const ptrEsc = k => String(k).replace(/~/g, '~0').replace(/\//g, '~1');
 const ptrOf = keys => '#' + keys.map(k => '/' + ptrEsc(k)).join('');
 const hostLabel = url => new URL(url).hostname.split('.')[0];
 
-// OpenAPI documents: the JSON files under content/ with a top-level `openapi` key.
-function specFiles(src, files) {
-  return files.filter(f => f.startsWith('content/') && f.endsWith('.json')).filter(f => {
-    const n = J.parse(fs.readFileSync(path.join(src, f), 'utf8'));
-    return J.get(n, 'openapi') !== undefined;
-  });
-}
-
-// The cloudfeature/clouddomain navigation entries: [{ type, prefix, source }] (source: file path).
-function cloudEntries(src, files) {
+// OpenAPI documents: parsed JSON files under content/ with a top-level `openapi` key.
+function parseSpecs(src, files) {
   const out = [];
-  for (const f of files.filter(f => f.startsWith(S.NAV + '/') && /\.ya?ml$/.test(f))) {
-    const walk = v => {
-      if (Array.isArray(v)) v.forEach(walk);
-      else if (v && typeof v === 'object') {
-        if ((v.type === 'cloudfeature' || v.type === 'clouddomain') && typeof v.path === 'string' && typeof v.source === 'string') {
-          out.push({ type: v.type, prefix: P.normalize(v.path).replace(/\/$/, ''), source: P.normalize(P.join(S.EN, v.source)) });
-        }
-        Object.values(v).forEach(walk);
-      }
-    };
-    walk(yaml.load(fs.readFileSync(path.join(src, f), 'utf8')));
+  for (const f of files.filter(f => f.startsWith('content/') && f.endsWith('.json'))) {
+    const root = J.parse(fs.readFileSync(path.join(src, f), 'utf8'));
+    if (J.get(root, 'openapi') !== undefined) out.push({ file: f, root });
   }
   return out;
 }
 
+// Parse navigation YAML files once and collect cloudfeature/clouddomain entries.
+function loadNavs(src, files) {
+  const navDocs = new Map();
+  const entries = [];
+  for (const f of files.filter(f => f.startsWith(S.NAV + '/') && /\.ya?ml$/.test(f))) {
+    const text = fs.readFileSync(path.join(src, f), 'utf8');
+    const doc = yaml.load(text);
+    navDocs.set(f, { text, doc });
+    const walk = v => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === 'object') {
+        if ((v.type === 'cloudfeature' || v.type === 'clouddomain') && typeof v.path === 'string' && typeof v.source === 'string') {
+          entries.push({ type: v.type, prefix: P.normalize(v.path).replace(/\/$/, ''), source: P.normalize(P.join(S.EN, v.source)) });
+        }
+        Object.values(v).forEach(walk);
+      }
+    };
+    walk(doc);
+  }
+  return { navDocs, entries };
+}
+
 // One OpenAPI document -> facts with names (strings).
-function specFacts(file, root, entries) {
+function specFacts(file, root, entries, schemaTypes) {
   const resolvePtr = ref => {
     if (!ref.startsWith('#/')) return undefined;
     let n = root;
@@ -252,7 +256,7 @@ function specFacts(file, root, entries) {
     const ap = J.get(n, 'additionalProperties');
     const num = k => { const x = J.get(n, k); return x && x.t === 'num' ? J.decimal(x.v) : null; };
     const node = {
-      types: t === undefined ? [] : [SCHEMA_TYPES.includes(t) ? SCHEMA_TYPES.indexOf(t) : SCHEMA_TYPES.length],
+      types: t === undefined ? [] : [schemaTypes.includes(t) ? schemaTypes.indexOf(t) : schemaTypes.length],
       nullable: !!(nb && nb.v === true),
       enum: en && en.t === 'arr' ? en.v.map(scalar) : [],
       hasEnum: !!(en && en.t === 'arr'),
@@ -331,14 +335,16 @@ function specTexts(spec, root) {
   return out;
 }
 
-// -> { specs: [...facts], texts: Map(file -> [{ line, text | url, home }]) }
-function buildCloud(src, files) {
-  const entries = cloudEntries(src, files);
+// -> { specs: [...facts], texts: Map(file -> [{ line, text | url, home }]), navDocs, specDocs }
+function buildCloud(src, files, cloudSpec) {
+  const schemaTypes = cloudSpec.schemaTypes.values;
+  const { navDocs, entries } = loadNavs(src, files);
   const specs = [];
   const texts = new Map();
-  for (const f of specFiles(src, files)) {
-    const root = J.parse(fs.readFileSync(path.join(src, f), 'utf8'));
-    const spec = specFacts(f, root, entries);
+  const specDocs = new Map();
+  for (const { file: f, root } of parseSpecs(src, files)) {
+    specDocs.set(f, J.plain(root));
+    const spec = specFacts(f, root, entries, schemaTypes);
     // Feature page of each tag (first cloudfeature prefix rendering this document).
     const features = entries.filter(e => e.source === f && e.type === 'cloudfeature').map(e => e.prefix);
     spec.tagRoutes = new Map();
@@ -350,7 +356,7 @@ function buildCloud(src, files) {
     texts.set(f, specTexts(spec, root));
     specs.push(spec);
   }
-  return { specs, texts };
+  return { specs, texts, navDocs, specDocs };
 }
 
-module.exports = { buildCloud, COMPONENTS, METHODS, SCHEMA_TYPES };
+module.exports = { buildCloud, COMPONENTS, METHODS };

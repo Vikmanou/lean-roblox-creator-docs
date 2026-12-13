@@ -1,14 +1,14 @@
 // Independent verifier for the `site` family (S1–S9), MILESTONE.md M10 / D23.
 // Written from MILESTONE.md (D32, D33, §5 M6/M7), report/SCHEMA.md and spec/site.json only.
-// Usage (from the repository root): node verify/site.js  → verify/out/site.json
+// Usage: node verify/site.js [repoRoot=.]   -> writes verify/out/site.json
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const YAML = require('yaml');
 const { scan, slugs } = require('./site-md');
-const { parseJSON, get } = require('./site-json');
+const { parse: parseJSON, get } = require('./json');
 
-const REPO = path.resolve(process.argv[2] || '.');
+const REPO = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || '.');
 const VROOT = path.join(REPO, 'vendor', 'creator-docs');
 const P = path.posix;
 const EN = 'content/en-us';
@@ -30,7 +30,7 @@ const sorted = [...files].sort();
 const pages = sorted.filter(f => f.startsWith(EN + '/') && f.endsWith('.md'));
 const isInclude = f => f.startsWith(EN + '/includes/');
 const engineFiles = sorted.filter(f => ENGINE_DIRS.some(d => f.startsWith(`${EN}/reference/engine/${d}/`)) && f.endsWith('.yaml'));
-const navFiles = sorted.filter(f => f.startsWith(NAVDIR + '/') && f.endsWith('.yaml'));
+const navFiles = sorted.filter(f => f.startsWith(NAVDIR + '/') && /\.ya?ml$/.test(f));
 const jsonFiles = sorted.filter(f => f.startsWith('content/') && f.endsWith('.json'));
 
 const faults = [];
@@ -159,9 +159,9 @@ function resolveLink(b) {
 const pageInfo = new Map(); // rel -> {fm, scan, imports:[rel], anchors:Set}
 function splitFrontMatter(text) {
   const lines = text.split('\n');
-  if (lines[0] !== '---') return { fm: null, body: lines.map((t, i) => ({ text: t, line: i + 1 })) };
+  if (lines[0].trim() !== '---') return { fm: null, body: lines.map((t, i) => ({ text: t, line: i + 1 })) };
   let end = -1;
-  for (let i = 1; i < lines.length; i++) if (/^---\s*$/.test(lines[i])) { end = i; break; }
+  for (let i = 1; i < lines.length; i++) if (lines[i].trim() === '---') { end = i; break; }
   if (end < 0) return { fm: null, body: lines.map((t, i) => ({ text: t, line: i + 1 })) };
   return { fm: lines.slice(1, end).join('\n'), fmStart: 2, body: lines.slice(end + 1).map((t, i) => ({ text: t, line: end + 2 + i })) };
 }
@@ -203,66 +203,45 @@ for (const f of engineFiles) {
   };
   visit(doc.contents, null);
   const data = doc.toJS();
-  for (const sect of ['properties', 'methods', 'events', 'callbacks', 'functions', 'constructors', 'constants', 'math_operations', 'items']) {
-    for (const m of (data && data[sect]) || []) if (m && typeof m.name === 'string') members.add(m.name.split(/[.:]/).pop());
-  }
   // member names split at the last . or :
-  const mem2 = new Set();
   for (const sect of ['properties', 'methods', 'events', 'callbacks', 'functions', 'constructors', 'constants', 'math_operations', 'items']) {
-    for (const m of (data && data[sect]) || []) if (m && typeof m.name === 'string') { const n = m.name; const i = Math.max(n.lastIndexOf('.'), n.lastIndexOf(':')); mem2.add(i >= 0 ? n.slice(i + 1) : n); }
+    for (const m of (data && data[sect]) || []) if (m && typeof m.name === 'string') { const n = m.name; const i = Math.max(n.lastIndexOf('.'), n.lastIndexOf(':')); members.add(i >= 0 ? n.slice(i + 1) : n); }
   }
-  engineInfo.set(f, { scan: all, members: mem2 });
+  engineInfo.set(f, { scan: all, members });
 }
 
 // OpenAPI documents: description/summary text and URL fields
 const docInfo = new Map();
 for (const [f, d] of docs) {
-  const items = []; // {scan, renderOn}
-  const tagFeature = new Map();
+  const items = []; // {scan, on}
   const featureRoute = new Map();
   for (const [r, info] of routes) if (info.cloud === 'feature' && info.source === f) featureRoute.set(info.tag, 'route:' + r);
   const rendered = [...routes.values()].some(r => r.source === f);
-  const visit = (node, key, ctx) => {
-    if (node.t === 'obj') {
-      let c = ctx;
-      for (const [k, v] of node.entries) {
-        if (k === 'example' || k === 'examples' || k === 'default' || k === 'enum') continue;
-        visit(v, k, c);
-      }
-    } else if (node.t === 'arr') { for (const it of node.items) visit(it, key, ctx); }
-    else if (node.t === 'str') {
-      if (key === 'description' || key === 'summary') {
-        items.push({ scan: scan(node.v.split('\n').map(t => ({ text: t, line: node.line })), { mdx: false }), on: ctx });
-      } else if ((key === 'url' && ctx.externalDocs) || key === 'documentationUrl') {
-        items.push({ scan: { links: [{ url: node.v.trim(), line: node.line }], assets: [], imports: [], headings: [], ids: [] }, on: ctx });
-      }
-    }
-  };
   // walk with render context
   const root = d.root;
   const walk = (node, key, on, inExt) => {
-    if (node.t === 'obj') {
-      for (const [k, v] of node.entries) {
+    if (node.t === 'object') {
+      for (const { key: k, value: v } of node.entries) {
         if (k === 'example' || k === 'examples' || k === 'default' || k === 'enum') continue;
         walk(v, k, on, k === 'externalDocs');
       }
-    } else if (node.t === 'arr') { for (const it of node.items) walk(it, key, on, inExt); }
-    else if (node.t === 'str') {
+    } else if (node.t === 'array') { for (const it of node.items) walk(it, key, on, inExt); }
+    else if (node.t === 'string') {
       if (key === 'description' || key === 'summary') items.push({ scan: scan(node.v.split('\n').map(t => ({ text: t, line: node.line })), { mdx: false }), on });
       else if ((key === 'url' && inExt) || key === 'documentationUrl') items.push({ scan: { links: [{ url: node.v.trim(), line: node.line }], assets: [], imports: [], headings: [], ids: [] }, on });
     }
   };
-  for (const [k, v] of root.entries) {
-    if (k === 'tags' && v.t === 'arr') {
+  for (const { key: k, value: v } of root.entries) {
+    if (k === 'tags' && v.t === 'array') {
       for (const t of v.items) { const nm = get(t, 'name'); walk(t, null, rendered ? (featureRoute.get(nm && nm.v) || f) : null, false); }
-    } else if (k === 'paths' && v.t === 'obj') {
-      for (const [, pi] of v.entries) {
-        if (pi.t !== 'obj') continue;
-        for (const [m, op] of pi.entries) {
+    } else if (k === 'paths' && v.t === 'object') {
+      for (const { value: pi } of v.entries) {
+        if (pi.t !== 'object') continue;
+        for (const { key: m, value: op } of pi.entries) {
           let on = rendered ? f : null;
           if (METHODS.includes(m)) {
             const tags = get(op, 'tags');
-            const t0 = tags && tags.t === 'arr' && tags.items[0] && tags.items[0].v;
+            const t0 = tags && tags.t === 'array' && tags.items[0] && tags.items[0].v;
             if (rendered && t0 && featureRoute.get(t0)) on = featureRoute.get(t0);
           }
           walk(op, m, on, m === 'externalDocs');
@@ -270,7 +249,6 @@ for (const [f, d] of docs) {
       }
     } else walk(v, k, rendered ? f : null, k === 'externalDocs');
   }
-  void visit;
   docInfo.set(f, { items });
 }
 
@@ -525,7 +503,8 @@ for (const [f, info] of pageInfo) {
 
 // ---------- output ----------
 const KINDS = ['linkUnresolved', 'anchorUnresolved', 'assetMissing', 'importMissing', 'importCycle', 'navPathMissing', 'navSourceMissing', 'navFileMissing', 'orphanPage', 'prevNextMissing', 'prevNextNotMutual', 'sequenceCycle', 'titleMissing', 'descriptionMissing', 'fmKeyUnknown', 'fmTypeInvalid', 'navTitleDuplicate'];
-faults.sort((a, b) => (a.code + a.kind + a.subject + a.target).localeCompare(b.code + b.kind + b.subject + b.target));
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+faults.sort((a, b) => cmp(a.code, b.code) || cmp(a.kind, b.kind) || cmp(a.subject, b.subject) || cmp(a.target, b.target));
 fs.mkdirSync(path.join(REPO, 'verify', 'out'), { recursive: true });
 fs.writeFileSync(path.join(REPO, 'verify', 'out', 'site.json'), JSON.stringify({ checked: KINDS, faults }, null, 1) + '\n');
 const counts = {};

@@ -1,5 +1,5 @@
-// Stage 1 for the site structure (M6): source files -> records of names (paths, anchors, keys,
-// titles) with lines. Interning and emission happen in index.js.
+// Stage 1 for the site structure (S1–S9): source files -> records of names (paths, anchors,
+// keys, titles) with lines. Interning and emission happen in index.js / lib/emit/.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -7,16 +7,16 @@ const yaml = require('js-yaml');
 const S = require('./site');
 
 const P = path.posix;
-const OPENAPI = 'content/en-us/reference/cloud/openapi.json';
 
 // Routes that navigation entries declare: an entry with `path:` and a `source:` file that exists
 // serves that file at the route; an entry of `type` cloudfeature/clouddomain generates, from its
 // `source` OpenAPI document, `<path>/<tag x-roblox-tag-info.path>` and `<path>/<first label of a
 // server host>`, plus the prefix itself.
 const routeOf = p => { const r = P.normalize(p); return 'route:' + (r.length > 1 && r.endsWith('/') ? r.slice(0, -1) : r); };
-function generatedRoutes(src, files) {
+function generatedRoutes(src, files, navDocs, specDocs) {
   const routes = new Set();
   const fileSet = new Set(files);
+  const readSpec = p => specDocs.get(p) ?? JSON.parse(fs.readFileSync(path.join(src, p), 'utf8'));
   for (const f of files.filter(f => f.startsWith(S.NAV + '/') && /\.ya?ml$/.test(f))) {
     const walk = v => {
       if (Array.isArray(v)) v.forEach(walk);
@@ -24,7 +24,7 @@ function generatedRoutes(src, files) {
         if (typeof v.path === 'string' && v.path.startsWith('/') && typeof v.source === 'string' &&
           fileSet.has(P.normalize(P.join(S.EN, v.source)))) routes.add(routeOf(v.path));
         if ((v.type === 'cloudfeature' || v.type === 'clouddomain') && typeof v.path === 'string' && typeof v.source === 'string') {
-          const spec = JSON.parse(fs.readFileSync(path.join(src, S.EN + v.source), 'utf8'));
+          const spec = readSpec(P.normalize(P.join(S.EN, v.source)));
           const prefix = P.normalize(v.path).replace(/\/$/, '');
           routes.add('route:' + prefix);
           if (v.type === 'cloudfeature') {
@@ -41,7 +41,8 @@ function generatedRoutes(src, files) {
         Object.values(v).forEach(walk);
       }
     };
-    walk(yaml.load(fs.readFileSync(path.join(src, f), 'utf8')));
+    const cached = navDocs.get(f);
+    walk(cached ? cached.doc : yaml.load(fs.readFileSync(path.join(src, f), 'utf8')));
   }
   return routes;
 }
@@ -55,12 +56,15 @@ function scopeNames(spec) {
   return [...out];
 }
 
-// -> { routes: Set, recs: [...], navs: [...] } with names (strings). `cloud`: buildCloud().
+// -> { routes: Set, recs: [...], navs: [...], fmKeys: [...] } with names (strings). `cloud`: buildCloud().
 function buildSite(src, files, types, spec, cloud) {
   const fileSet = new Set(files);
-  const routes = generatedRoutes(src, files);
+  const navDocs = cloud.navDocs || new Map();
+  const specDocs = cloud.specDocs || new Map();
+  const routes = generatedRoutes(src, files, navDocs, specDocs);
   const exists = c => fileSet.has(c) || routes.has(c);
   const read = f => fs.readFileSync(path.join(src, f), 'utf8');
+  const readSpec = f => specDocs.get(f) ?? JSON.parse(read(f));
   const fmKeys = new Set(spec.frontMatter.map(k => k.key));
 
   // Directories a relative URL is resolved against: the file's directory; for a URL written in
@@ -121,7 +125,7 @@ function buildSite(src, files, types, spec, cloud) {
     const extra = [];
     for (const l of prose) for (const m of l.matchAll(/<ScopeTable\s+spec=\{(\w+)\}/g)) {
       const im = lines.js.find(x => x !== null && new RegExp(`^import\\s+${m[1]}\\s+from\\s`).test(x.code));
-      if (im) extra.push(...scopeNames(JSON.parse(read(P.normalize(P.join(P.dirname(f), im.strings[im.strings.length - 1]))))));
+      if (im) extra.push(...scopeNames(readSpec(P.normalize(P.join(P.dirname(f), im.strings[im.strings.length - 1])))));
     }
     recs.push({
       file: f, kind: f.startsWith(S.EN + '/includes/') ? 1 : 0, own: [...S.anchorsOf(lines, false), ...extra],
@@ -130,7 +134,6 @@ function buildSite(src, files, types, spec, cloud) {
   }
   for (const f of eng) {
     const lines = S.proseLines(read(f), false);
-    const prose = lines.prose;
     const refs = S.references(lines);
     const t = typeOfPath.get(f);
     if (!t) throw new Error(`site: no engine type for ${f}`);
@@ -263,7 +266,8 @@ function buildSite(src, files, types, spec, cloud) {
   // Navigation files.
   const navs = [];
   for (const f of files.filter(f => f.startsWith(S.NAV + '/') && /\.ya?ml$/.test(f))) {
-    const nav = S.navigation(read(f));
+    const cached = navDocs.get(f);
+    const nav = cached ? S.navigation(cached.text, cached.doc) : S.navigation(read(f));
     const out = { file: f, paths: [], sources: [], refs: [], sections: nav.sections };
     for (const e of nav.entries) {
       if (e.key === 'path') {

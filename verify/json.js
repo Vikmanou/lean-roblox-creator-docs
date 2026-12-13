@@ -1,5 +1,10 @@
-// Own JSON tokenizer/parser that records the 1-based line of every value (verify, cloud family).
+// Independent verifier: line-tracking JSON parser shared by verify/site.js and verify/cloud.js.
+// Records the 1-based line of every value and object key, validates \uXXXX escapes, preserves
+// exact decimal values (BigInt mantissa + exponent), and uses last-key-wins semantics matching JSON.parse.
 'use strict';
+
+const NUM_RE = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
+
 function parse(text) {
   let i = 0, line = 1;
   const n = text.length;
@@ -36,7 +41,7 @@ function parse(text) {
           case 't': out += '\t'; break;
           case 'u': {
             const h = text.slice(i, i + 4);
-            if (!/^[0-9a-fA-F]{4}$/.test(h)) err('bad '+'u escape');
+            if (!/^[0-9a-fA-F]{4}$/.test(h)) err('bad \\u escape');
             out += String.fromCharCode(parseInt(h, 16)); i += 4; break;
           }
           default: err('bad escape');
@@ -76,7 +81,8 @@ function parse(text) {
     if (text.startsWith('true', i)) { i += 4; return { t: 'bool', line: l, v: true }; }
     if (text.startsWith('false', i)) { i += 5; return { t: 'bool', line: l, v: false }; }
     if (text.startsWith('null', i)) { i += 4; return { t: 'null', line: l, v: null }; }
-    const m = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/.exec(text.slice(i, i + 64));
+    NUM_RE.lastIndex = i;
+    const m = NUM_RE.exec(text);
     if (!m) err('unexpected token');
     i += m[0].length;
     return { t: 'number', line: l, raw: m[0], num: decimal(m[0]) };
@@ -85,21 +91,27 @@ function parse(text) {
   if (i !== n) err('trailing content');
   return v;
 }
+
 // exact decimal m * 10^e (BigInt mantissa), normalised so m has no trailing zeros (m=0 -> e=0)
 function decimal(raw) {
   const m = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(raw);
-  let digits = m[2] + (m[3] || '');
+  if (!m) throw new Error(`JSON invalid decimal "${raw}"`);
+  const digits = m[2] + (m[3] || '');
   let e = (m[4] ? parseInt(m[4], 10) : 0) - (m[3] ? m[3].length : 0);
   let mant = BigInt(digits);
   if (mant === 0n) return { m: 0n, e: 0 };
   while (mant % 10n === 0n) { mant /= 10n; e++; }
   return { m: m[1] ? -mant : mant, e };
 }
+
+// Last-key-wins lookup, matching JSON.parse.
 function get(node, key) {
   if (!node || node.t !== 'object') return undefined;
-  for (const en of node.entries) if (en.key === key) return en.value;
-  return undefined;
+  let out;
+  for (const en of node.entries) if (en.key === key) out = en.value;
+  return out;
 }
+
 function plain(node) {
   switch (node.t) {
     case 'object': { const o = {}; for (const e of node.entries) o[e.key] = plain(e.value); return o; }
@@ -108,4 +120,5 @@ function plain(node) {
     default: return node.v;
   }
 }
+
 module.exports = { parse, decimal, get, plain };

@@ -30,6 +30,8 @@ function deref(schema, node, ptr) {
   return [node, ptr];
 }
 
+const esc = k => k.replace(/~/g, '~0').replace(/\//g, '~1');
+
 function enumNodes(file, schema) {
   const out = new Map();
   (function visit(node, ptr) {
@@ -39,7 +41,7 @@ function enumNodes(file, schema) {
       if (!node.enum.every(v => typeof v === 'string')) throw new Error(`${file}${ptr}: non-string enum`);
       out.set(`${file}${ptr}`, node.enum);
     }
-    for (const [k, v] of Object.entries(node)) if (k !== 'enum') visit(v, `${ptr}/${k.replace(/~/g, '~0').replace(/\//g, '~1')}`);
+    for (const [k, v] of Object.entries(node)) if (k !== 'enum') visit(v, `${ptr}/${esc(k)}`);
   })(schema, '#');
   return out;
 }
@@ -63,7 +65,7 @@ function hits(file, schema, doc) {
       value.forEach((v, i) => walk(node.items, `${ptr}/items`, v, [...path, i]));
     } else if (value && typeof value === 'object' && !Array.isArray(value) && node.properties) {
       for (const [k, v] of Object.entries(value)) {
-        if (Object.prototype.hasOwnProperty.call(node.properties, k)) walk(node.properties[k], `${ptr}/properties/${k}`, v, [...path, k]);
+        if (Object.prototype.hasOwnProperty.call(node.properties, k)) walk(node.properties[k], `${ptr}/properties/${esc(k)}`, v, [...path, k]);
       }
     }
   }

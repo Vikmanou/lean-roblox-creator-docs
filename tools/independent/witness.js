@@ -12,7 +12,7 @@ const YAML = require('yaml');
 
 const root = path.resolve(process.argv[2] || '.');
 const src = path.join(root, 'vendor', 'creator-docs');
-const rows = fs.readFileSync(path.join(root, 'report', 'faults.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+const rows = fs.readFileSync(path.join(root, 'report', 'faults.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
 
 const fileCache = new Map();
 function lines(p) {
@@ -90,7 +90,11 @@ const W = {
   emptySummary: r => entities(r.subject).some(e => blank(e.summary)),
   duplicateMember: r => entities(r.subject).length >= 2,
   memberOverride: r => entities(r.subject).length > 0 && entities(r.target).length > 0,
-  fileNameMismatch: r => typeDoc('global', r.target)?.name === r.subject,
+  fileNameMismatch: r => {
+    const sm = /^Api\/Types\/([^/]+)/.exec(r.shard || '');
+    const kind = (sm && sm[1].toLowerCase()) || 'global';
+    return typeDoc(kind, r.target)?.name === r.subject;
+  },
   deprecationRefDeprecated: r => entities(r.subject).some(e => has(e.deprecation_message, tail(r.target))) && entities(r.target).some(deprecated),
   refUnresolved: r => entities(r.subject).some(e => has(JSON.stringify(e), tail(r.target))),
   serviceCreatable: r => { const d = typeDoc('class', r.subject); return !!d && (d.tags || []).includes('Service') && !(d.tags || []).includes('NotCreatable'); },
@@ -125,7 +129,7 @@ const W = {
   successResponseMissing: onLine(r => '"' + r.target.split(' ')[0].toLowerCase() + '"'),
   exampleInvalid: onLine(r => '"' + r.target.split('/').pop() + '"'),
   // F, R (pages)
-  accessExample: onLine(() => '$'),
+  accessExample: r => /\$[\d,.]+/.test(loc(r.subject)?.text ?? ''),
 };
 // Rows about the Lean models themselves (R4, R6, R7): the subject is a model constructor; the
 // witness is the model source, which names it.
@@ -150,8 +154,8 @@ function scopeListed(r) {
 function frontMatterLacks(file, key) {
   const ls = lines(file);
   if (!ls) return false;
-  if (ls[0] !== '---') return true;
-  const end = ls.indexOf('---', 1);
+  if (ls[0].trim() !== '---') return true;
+  const end = ls.findIndex((l, i) => i > 0 && l.trim() === '---');
   const fm = ls.slice(1, end < 0 ? ls.length : end);
   const line = fm.find(l => l.startsWith(key + ':'));
   return line === undefined || line.slice(key.length + 1).trim().replace(/^['"]|['"]$/g, '') === '';

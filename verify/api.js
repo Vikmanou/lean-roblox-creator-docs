@@ -3,13 +3,13 @@
 // Reads vendor/creator-docs/content/en-us/reference/engine/** and tools/schemas/engine/*.json,
 // spec/engine.json; writes verify/out/api.json.
 //
-// Usage (from the repo root): node verify/api.js
+// Usage: node verify/api.js [repoRoot=.] [--per-occurrence] [--stats]
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const YAML = require('yaml');
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || '.');
 const VENDOR = path.join(ROOT, 'vendor', 'creator-docs');
 const ENGINE = path.join(VENDOR, 'content', 'en-us', 'reference', 'engine');
 const SCHEMAS = path.join(VENDOR, 'tools', 'schemas', 'engine');
@@ -247,7 +247,7 @@ for (const t of types) {
 }
 
 // ---------- A11 schema enums ----------
-function schemaCheck(schemaFile, doc, subjOf) {
+function schemaCheck(schemaFile, doc) {
   const S = JSON.parse(fs.readFileSync(path.join(SCHEMAS, schemaFile), 'utf8'));
   const deref = ref => { const parts = ref.replace(/^#\//, '').split('/'); let n = S; for (const p of parts) n = n[p]; return n; };
   const typeOk = (sch, v) => {
@@ -272,7 +272,6 @@ function schemaCheck(schemaFile, doc, subjOf) {
     return errs;
   }
   // walk per entity: top-level fields belong to the type, member-section entries to the member
-  const topErrs = [];
   for (const k of Object.keys(S.properties)) if (k in doc.raw) {
     const sec = SECTIONS[doc.dir].find(s => s[0] === k);
     if (sec) {
@@ -301,8 +300,8 @@ if (process.argv.includes('--stats')) {
 
 // ---------- output ----------
 const CHECKED = ['inheritsMissing', 'multiParent', 'rankViolation', 'extraRoot', 'descendantNotChild', 'childNotListed', 'typeUnresolved', 'deprecatedNoMessage', 'messageNotDeprecated', 'memberPrefix', 'duplicateMember', 'memberOverride', 'duplicateItemName', 'duplicateItemValue', 'emptySummary', 'fileNameMismatch', 'schemaValueInvalid', 'deprecationRefUnresolved', 'deprecationRefDeprecated', 'refUnresolved', 'serviceCreatable', 'serviceSubclassed', 'deprecatedTypeLiveMember'];
-fs.mkdirSync(path.join(__dirname, 'out'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'out', 'api.json'), JSON.stringify({ checked: CHECKED, faults }, null, 1) + '\n');
+fs.mkdirSync(path.join(ROOT, 'verify', 'out'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, 'verify', 'out', 'api.json'), JSON.stringify({ checked: CHECKED, faults }, null, 1) + '\n');
 const cnt = {}; for (const f of faults) cnt[f.kind] = (cnt[f.kind] || 0) + 1;
 console.log(`api: ${types.length} types, ${types.reduce((a, t) => a + t.members.length, 0)} members, ${faults.length} faults`);
 for (const k of CHECKED) console.log(`  ${k.padEnd(26)} ${cnt[k] || 0}`);

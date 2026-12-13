@@ -1,13 +1,13 @@
-// Independent verifier, family `cloud` (O0–O7). Written from MILESTONE.md (D32, D33, D36, §5 M7),
-// report/SCHEMA.md and spec/cloud.json only. Own JSON parser with lines: verify/cloud-json.js.
-// Usage (repo root): node verify/cloud.js   -> writes verify/out/cloud.json
+// Independent verifier, family `cloud` (O0–O7). Own JSON parser with lines: verify/json.js.
+// Usage: node verify/cloud.js [repoRoot=.]   -> writes verify/out/cloud.json
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
-const J = require('./cloud-json.js');
+const YAML = require('yaml');
+const J = require('./json.js');
 
-const ROOT = path.resolve(__dirname, '..');
+const ROOT = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || '.');
 const VENDOR = path.join(ROOT, 'vendor', 'creator-docs');
 const SPEC = JSON.parse(fs.readFileSync(path.join(ROOT, 'spec', 'cloud.json'), 'utf8'));
 const VERSIONS = new Set(SPEC.versions.values);
@@ -49,7 +49,6 @@ for (const d of docs) {
 
   // collected facts
   d.refs = []; d.ops = []; d.examples = []; d.secReqs = []; d.texts = []; d.tags = [];
-  d.schemaRefSeen = new Set();
 
   const resolveRef = (ref) => {
     const m = /^#\/components\/([^/]+)\/([^/]+)$/.exec(ref);
@@ -266,7 +265,7 @@ for (const d of docs) {
       if (bad) fault('O2', 'operationIdConflict', op.doc.loc(op.line), id);
     }
   }
-  process.stderr.write(`shared operation ids: ${shared}\n`);
+  console.log(`shared operation ids: ${shared}`);
 }
 
 // ---------------------------------------------------------------- O3 path parameters
@@ -380,13 +379,12 @@ for (const d of docs) for (const ex of d.examples) {
   exampleCount++;
   if (!conforms(d, ex.value, ex.schema)) fault('O6', 'exampleInvalid', d.loc(ex.line), d.file + ptr(ex.segs));
 }
-process.stderr.write(`examples+defaults: ${exampleCount}; $refs: ${docs.reduce((a, d) => a + d.refs.length, 0)}; ops: ${allOps.length}; ref-sibling examples: ${docs.reduce((a, d) => a + (d.refSiblingExamples || []).length, 0)}\n`);
-if (unknownKw.size) process.stderr.write(`schema keywords outside the subset: ${JSON.stringify([...unknownKw])}\n`);
+console.log(`examples+defaults: ${exampleCount}; $refs: ${docs.reduce((a, d) => a + d.refs.length, 0)}; ops: ${allOps.length}`);
+if (unknownKw.size) console.log(`schema keywords outside the subset: ${JSON.stringify([...unknownKw])}`);
 
 // ---------------------------------------------------------------- O7 operation anchors
 // routes: navigation entries with type cloudfeature / clouddomain generate per-tag / per-host routes from their source
 const navFiles = files.filter(f => f.startsWith('content/common/navigation/') && /\.ya?ml$/.test(f));
-const YAML = require('yaml');
 const anchorsOf = new Map(); // target -> Set(anchor)
 const addAnchor = (t, a) => { if (!anchorsOf.has(t)) anchorsOf.set(t, new Set()); if (a !== undefined) anchorsOf.get(t).add(a); };
 const docByFile = new Map(docs.map(d => [d.file, d]));
@@ -505,13 +503,13 @@ for (const d of docs) {
     for (const l of proseLinks(t.s, t.line)) checkLink(l.url, d.file, t.line, ctxTarget(t.ctx));
   }
 }
-process.stderr.write(`site files scanned for O7: ${siteFiles}; open cloud targets: ${anchorsOf.size}\n`);
+console.log(`site files scanned for O7: ${siteFiles}; open cloud targets: ${anchorsOf.size}`);
 
 // ---------------------------------------------------------------- output
 const KINDS = ['specVersionUnsupported', 'specRefUnresolved', 'specRefKindMismatch', 'operationIdDuplicate', 'operationIdConflict', 'tagOrderingMismatch',
   'pathParamUndeclared', 'pathParamUnused', 'securitySchemeUndefined', 'securityScopeInvalid', 'securityScopeUndeclared', 'responseCodeInvalid',
   'successResponseMissing', 'exampleInvalid', 'opAnchorUnresolved'];
-fs.mkdirSync(path.join(__dirname, 'out'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'out', 'cloud.json'), JSON.stringify({ checked: KINDS, faults }, null, 1) + '\n');
+fs.mkdirSync(path.join(ROOT, 'verify', 'out'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, 'verify', 'out', 'cloud.json'), JSON.stringify({ checked: KINDS, faults }, null, 1) + '\n');
 const counts = {}; for (const f of faults) counts[f.kind] = (counts[f.kind] || 0) + 1;
-process.stderr.write(`documents: ${docs.length}; faults: ${faults.length} ${JSON.stringify(counts)}\n`);
+console.log(`documents: ${docs.length}; faults: ${faults.length} ${JSON.stringify(counts)}`);

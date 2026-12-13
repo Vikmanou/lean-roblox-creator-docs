@@ -16,10 +16,15 @@ const { parseEngine, classTables, KINDS } = require('./lib/engine');
 const { pageRefs, fences, isLua } = require('./lib/pages');
 const { usesIn } = require('./lib/lua');
 const { buildSite } = require('./lib/sitebuild');
-const { buildCloud, SCHEMA_TYPES } = require('./lib/cloud');
+const { buildCloud } = require('./lib/cloud');
 const { buildFacts, UNIT_IDS } = require('./lib/facts');
-const { TYPES: FM_TYPES, NAV: SITE_NAV } = require('./lib/site');
+const { NAV: SITE_NAV } = require('./lib/site');
 const L = require('./lib/lean');
+const { emitBase } = require('./lib/emit/common');
+const { emitApi } = require('./lib/emit/api');
+const { emitSite } = require('./lib/emit/site');
+const { emitCloud } = require('./lib/emit/cloud');
+const { emitFacts } = require('./lib/emit/facts');
 
 const root = path.resolve(process.argv[2] || '.');
 const src = path.join(root, 'vendor', 'creator-docs');
@@ -38,16 +43,21 @@ if (!fs.existsSync(path.join(src, 'content'))) {
 // ---------------------------------------------------------------- stage 1: parse
 const commit = execFileSync('git', ['-C', src, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 
-// Identity of this extractor: hash of its own sources and the spec (a commit sha would be circular).
+// Identity of this extractor: hash of its own sources and spec/*.json (a commit sha would be circular).
 function extractorId() {
   const dir = __dirname;
-  const files = ['index.js', 'categories.js', ...fs.readdirSync(path.join(dir, 'lib')).sort().map(f => 'lib/' + f)];
+  const libFiles = walk(path.join(dir, 'lib')).map(f => path.relative(dir, f).split(path.sep).join('/')).sort();
+  const srcFiles = ['index.js', 'categories.js', ...libFiles];
   const h = crypto.createHash('sha256');
-  for (const f of files) h.update(f + '\0' + fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n') + '\0');
-  h.update('spec/engine.json\0' + fs.readFileSync(specFile, 'utf8').replace(/\r\n/g, '\n'));
-  h.update('spec/site.json\0' + fs.readFileSync(siteSpecFile, 'utf8').replace(/\r\n/g, '\n'));
-  h.update('spec/cloud.json\0' + fs.readFileSync(cloudSpecFile, 'utf8').replace(/\r\n/g, '\n'));
-  h.update('spec/facts.json\0' + fs.readFileSync(factsSpecFile, 'utf8').replace(/\r\n/g, '\n'));
+  for (const f of srcFiles) h.update(f + '\0' + fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n') + '\0');
+  for (const [label, file] of [
+    ['spec/engine.json', specFile],
+    ['spec/site.json', siteSpecFile],
+    ['spec/cloud.json', cloudSpecFile],
+    ['spec/facts.json', factsSpecFile],
+  ]) {
+    h.update(label + '\0' + fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') + '\0');
+  }
   return h.digest('hex').slice(0, 12);
 }
 
@@ -130,14 +140,13 @@ for (const t of types) {
   });
 }
 
-// Site structure (M6, D32): links, assets, imports, anchors, front matter, prev/next of every
+// Site structure (S1–S9): links, assets, imports, anchors, front matter, prev/next of every
 // page and engine reference file, and the navigation files.
 const siteSpec = JSON.parse(fs.readFileSync(siteSpecFile, 'utf8'));
-if (JSON.stringify(siteSpec.types) !== JSON.stringify(FM_TYPES)) throw new Error('spec/site.json types differ from lib/site.js');
-// Open Cloud (M7, D33): the OpenAPI documents; their rendered text joins the site records.
+const FM_TYPES = siteSpec.types;
+// Open Cloud (O0–O7): the OpenAPI documents; their rendered text joins the site records.
 const cloudSpec = JSON.parse(fs.readFileSync(cloudSpecFile, 'utf8'));
-if (JSON.stringify(cloudSpec.schemaTypes.values) !== JSON.stringify(SCHEMA_TYPES)) throw new Error('spec/cloud.json schemaTypes differ from lib/cloud.js');
-const cloud = buildCloud(src, files);
+const cloud = buildCloud(src, files, cloudSpec);
 const site = buildSite(src, files, types, siteSpec, cloud);
 // Facts and rule models (M8, D35): numeric mentions of the pages, relations (worked examples and
 // table rows), the quotes the models transcribe, and the API members a rule requires.
@@ -246,7 +255,7 @@ const typeRec = t => ({
 const weight = t => 1 + t.members.length + t.refs.length + t.members.reduce((a, m) => a + m.refs.length, 0);
 const typeShards = KINDS.flatMap(kind => {
   const groups = new Map();
-  for (const t of types.filter(x => x.kind === kind.code).sort((a, b) => T(a.name) - T(b.name) || (a.file < b.file ? -1 : 1))) {
+  for (const t of types.filter(x => x.kind === kind.code).sort((a, b) => T(a.name) - T(b.name) || cmpStr(a.file, b.file))) {
     const k = initialKey(t.name);
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(t);
@@ -281,12 +290,12 @@ for (const r of [...site.recs].sort((a, b) => target.id(a.file) - target.id(b.fi
 }
 const siteWeight = r => 1 + r.anchors.length + siteLinks(r).reduce((a, l) => a + 1 + l.cands.length + l.anchors.length, 0) + r.fm.length;
 const siteShards = shards(siteGroups, siteWeight).map(sh => ({ name: sh.name, records: sh.records.map(siteRec) }));
-const navName = f => f.slice(SITE_NAV.length + 1).replace(/.ya?ml$/, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
+const navName = f => f.slice(SITE_NAV.length + 1).replace(/\.ya?ml$/, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join('');
 const navRec = n => ({
   file: target.id(n.file), paths: n.paths.map(linkRec), sources: n.sources.map(linkRec), refs: n.refs.map(linkRec),
   sections: n.sections.map(s => s.filter(e => e.title !== '').map(e => [e.line, navTitle.id(e.title)])).filter(s => s.length > 0),
 });
-const navShards = site.navs.map(n => ({ name: navName(n.file), records: [navRec(n)] })).sort((a, b) => (a.name < b.name ? -1 : 1));
+const navShards = site.navs.map(n => ({ name: navName(n.file), records: [navRec(n)] })).sort((a, b) => cmpStr(a.name, b.name));
 // Open Cloud records. Field order follows CreatorDocs.Cloud.SpecRec / OpRec / Schema / Example.
 const CN = x => cloudName.id(x), CK = x => cloudKey.id(x);
 const jvalFact = v => v[0] === 'arr' ? ['arr', v[1].map(jvalFact)] : v[0] === 'obj' ? ['obj', v[1].map(([k, x]) => [CN(k), jvalFact(x)])] : v[0] === 'str' ? ['str', CN(v[1])] : v;
@@ -312,7 +321,7 @@ function cloudFacts() {
       addl: n.addl, items: n.items, minimum: n.minimum, maximum: n.maximum, allOf: n.allOf, anyOf: n.anyOf, oneOf: n.oneOf,
     })),
   });
-  const shards = cloud.specs.map(sp => ({ name: specName(sp.file), records: [specRec(sp)] })).sort((a, b) => (a.name < b.name ? -1 : 1));
+  const shards = cloud.specs.map(sp => ({ name: specName(sp.file), records: [specRec(sp)] })).sort((a, b) => cmpStr(a.name, b.name));
   const sortU = xs => [...new Set(xs)].sort((a, b) => a - b);
   return {
     supportedVersion: sortU(cloudSpec.versions.values.map(CN)),
@@ -368,7 +377,7 @@ const facts = {
   site: {
     // Every file under content/ and every generated route: the targets that exist.
     targets: [...files, ...site.routes].map(f => target.id(f)).sort((a, b) => a - b),
-    consts: { titleKey: fmKey.id('title'), descriptionKey: fmKey.id('description'), typeString: FM_TYPES.indexOf('string') },
+    consts: { titleKey: fmKey.id(siteSpec.required[0]), descriptionKey: fmKey.id(siteSpec.required[1]), typeString: FM_TYPES.indexOf('string') },
     // Front-matter schema: the keys of spec/site.json and, per fmKey id, the allowed type codes
     // (null is allowed for every key).
     fmKnown: siteSpec.frontMatter.map(k => fmKey.id(k.key)).sort((a, b) => a - b),
@@ -395,431 +404,11 @@ if (process.env.CREATOR_DOCS_MUTANT) {
 // Reads only `facts`, so Gen is a pure function of build/facts/facts.json.
 const emitted = new Map(); // relative path -> content
 const hdr = L.header(facts.meta);
-const N = L.nat, NL = L.natList;
-const bitmap = xs => '0x' + xs.reduce((acc, i) => acc | (1n << BigInt(i)), 0n).toString(16);
-
-emitted.set('Gen/Manifest.lean', [
-  hdr + 'namespace Gen.Manifest', '',
-  '/-- Commit of the checkout this data was extracted from. -/',
-  `def commit : String := ${L.lstr(facts.meta.commit)}`, '',
-  '/-- Hash of the extractor sources (and spec/engine.json) that produced this data. -/',
-  `def extractor : String := ${L.lstr(facts.meta.extractor)}`, '',
-  '/-- Number of source files per category (see tools/extract/categories.js). -/',
-  'def counts : List (String × Nat) := [',
-  facts.manifest.counts.map(([k, n]) => `  (${L.lstr(k)}, ${n})`).join(',\n'),
-  ']', '', 'end Gen.Manifest', '',
-].join('\n'));
-
-// id -> name tables, chunked (≤ 5000 entries per file).
-const tableDocs = {
-  apiType: 'engine type-level names (types, files, type references, `inherits` targets)',
-  apiMember: 'member names without their owner prefix',
-  apiKey: 'API entity keys `<kind>:<File>` and `<kind>:<File>.<member>`',
-  schemaNode: 'schema nodes with a closed `enum` (`<schema file>#<JSON pointer>`)',
-  schemaValue: 'enum and tag values',
-  page: 'source files of pages and code blocks (paths in vendor/creator-docs)',
-  target: 'link targets: files under content/ (paths in vendor/creator-docs), generated routes `route:<path>`, candidate paths of links',
-  anchor: 'anchors `<target>#<fragment>`: those defined by sources and those links point to',
-  fmKey: 'front-matter keys',
-  navTitle: 'navigation entry titles',
-  cloudName: 'Open Cloud names: operation ids, parameter, scheme, scope and tag names, response codes, versions, path segments, strings and keys of example values',
-  fact: 'fact names: `unit:<unit>`, `subject:<id>`, `relation:<id>`, `quote:<id>` of spec/facts.json, `field:<name>` of API dictionaries',
-  cloudKey: 'Open Cloud keys: `$ref` targets and components `<file>#<pointer>`, operations `<METHOD> <path>`, example locations `<file>#<pointer>`',
-};
-for (const [tbl, doc] of Object.entries(tableDocs)) {
-  const names = facts.names[tbl];
-  const cap = Tbl => Tbl[0].toUpperCase() + Tbl.slice(1);
-  const chunks = [];
-  for (let i = 0; i === 0 || i < names.length; i += 5000) chunks.push(names.slice(i, i + 5000));
-  const parts = chunks.map((c, i) => {
-    const mod = `Gen.Names.${cap(tbl)}.P${i}`;
-    emitted.set(`Gen/Names/${cap(tbl)}/P${i}.lean`, [
-      hdr + `set_option maxRecDepth ${L.recDepth(c.length)}`, '',
-      `namespace ${mod}`, '',
-      `/-- \`${tbl}\` names ${i * 5000}–${i * 5000 + c.length - 1}. -/`,
-      'def names : List String := [', c.map(n => '  ' + L.lstr(n)).join(',\n'), ']', '', `end ${mod}`, '',
-    ].join('\n'));
-    return mod;
-  });
-  emitted.set(`Gen/Names/${cap(tbl)}.lean`, [
-    hdr + parts.map(m => `import ${m}`).join('\n'), '', 'namespace Gen.Names', '',
-    `/-- ${doc}; the index is the id. -/`,
-    `def ${tbl} : List String :=`, '  ' + parts.map(m => `${m}.names`).join(' ++\n  '), '', 'end Gen.Names', '',
-  ].join('\n'));
-}
-emitted.set('Gen/Names.lean', hdr + Object.keys(tableDocs).map(t => `import Gen.Names.${t[0].toUpperCase() + t.slice(1)}`).join('\n') +
-  '\n\n/-! id → name tables. Read only by `roundtrip` and `report`; never by a check. -/\n');
-
-const c = facts.api.consts;
-emitted.set('Gen/Api/Consts.lean', [
-  hdr + 'namespace Gen.Api.Consts', '',
-  '/-- `apiType` id of the root class named in spec/engine.json (A2). -/',
-  `noncomputable def rootClass : Nat := ${N(c.rootClass)}`,
-  '/-- `schemaValue` ids of the tags named in spec/engine.json (A5, A14). -/',
-  `noncomputable def tagDeprecated : Nat := ${N(c.tagDeprecated)}`,
-  `noncomputable def tagService : Nat := ${N(c.tagService)}`,
-  `noncomputable def tagNotCreatable : Nat := ${N(c.tagNotCreatable)}`, '',
-  'end Gen.Api.Consts', '',
-].join('\n'));
-
-const d = facts.api.defined;
-emitted.set('Gen/Api/Bitmaps.lean', [
-  hdr + 'namespace Gen.Api.Bitmaps', '',
-  '/-! Id sets as bitmaps. Each one that is derived from the type records is tied to them by a',
-  'theorem in `Results.Api.Bitmaps`; `primitiveType` comes from spec/engine.json. -/', '',
-  '/-- `apiType` ids of the defined classes. -/',
-  `noncomputable def definedClass : Nat := nat_lit ${bitmap(d.class)}`,
-  '/-- `apiType` ids of the defined datatypes. -/',
-  `noncomputable def definedDatatype : Nat := nat_lit ${bitmap(d.datatype)}`,
-  '/-- `apiType` ids of the defined enums. -/',
-  `noncomputable def definedEnum : Nat := nat_lit ${bitmap(d.enum)}`,
-  '/-- `apiType` ids of the primitive type names of spec/engine.json. -/',
-  `noncomputable def primitiveType : Nat := nat_lit ${bitmap(d.primitive)}`,
-  '/-- `apiKey` ids of every defined type and member. -/',
-  `noncomputable def definedKey : Nat := nat_lit ${bitmap(d.key)}`,
-  '/-- `apiKey` ids of the types and members tagged `Deprecated`. -/',
-  `noncomputable def deprecatedKey : Nat := nat_lit ${bitmap(d.deprecatedKey)}`,
-  '/-- `apiKey` ids of the classes tagged `Service` (P3). -/',
-  `noncomputable def serviceKey : Nat := nat_lit ${bitmap(d.serviceKey)}`,
-  '/-- `apiKey` ids of the classes tagged `NotCreatable` (P4). -/',
-  `noncomputable def notCreatableKey : Nat := nat_lit ${bitmap(d.notCreatableKey)}`, '',
-  'end Gen.Api.Bitmaps', '',
-].join('\n'));
-
-emitted.set('Gen/Api/Schema.lean', [
-  hdr + 'namespace Gen.Api.Schema', '',
-  '/-- Per `schemaNode` id, the bitmap of its allowed `schemaValue` ids (the closed `enum`s of',
-  'tools/schemas/engine/*.json). -/',
-  'noncomputable def allowed : List Nat := [',
-  facts.api.allowed.map(a => `  nat_lit ${bitmap(a)}`).join(',\n'),
-  ']', '', 'end Gen.Api.Schema', '',
-].join('\n'));
-
-// Records. Field order follows CreatorDocs.Api.TypeRec / MemberRec.
-const optNat = v => (v === null ? 'none' : `some (${N(v)})`);
-const valuesLit = vs => '[' + vs.map(([n, v]) => `⟨${N(n)}, ${N(v)}⟩`).join(', ') + ']';
-const refsLit = rs => '[' + rs.map(([f, cs]) => `⟨${N(f)}, ${NL(cs)}⟩`).join(', ') + ']';
-const memberLit = m => `⟨${N(m.mkind)}, ${N(m.key)}, ${optNat(m.qual)}, ${N(m.sep)}, ${N(m.short)}, ${NL(m.tags)}, ` +
-  `${N(m.depLen)}, ${N(m.summaryLen)}, [${m.types.map(([q, n]) => `⟨${q}, ${N(n)}⟩`).join(', ')}], ` +
-  `${valuesLit(m.values)}, ${refsLit(m.refs)}, ${NL(m.overrides)}, ${optNat(m.value)}⟩`;
-const typeLit = t => [
-  `  ⟨${N(t.kind)}, ${N(t.id)}, ${N(t.key)}, ${N(t.file)}, ${NL(t.inherits)}, ${NL(t.descendants)}, ${N(t.rank)},`,
-  `   ${NL(t.tags)}, ${N(t.depLen)}, ${N(t.summaryLen)}, ${valuesLit(t.values)}, ${refsLit(t.refs)}, [`,
-  t.members.map(m => '    ' + memberLit(m)).join(',\n'),
-  '   ]⟩',
-].join('\n');
-const shardMod = s => `Gen.Api.Types.${s.kind}.${s.name}`;
-for (const s of facts.api.shards) {
-  const n = s.records.reduce((a, t) => a + 1 + t.members.length, 0);
-  emitted.set(`Gen/Api/Types/${s.kind}/${s.name}.lean`, [
-    hdr + 'import CreatorDocs.Api.Records', '',
-    `set_option maxRecDepth ${L.recDepth(n)}`, '',
-    `namespace ${shardMod(s)}`, 'open CreatorDocs.Api', '',
-    `/-- The ${s.kind.toLowerCase()} types with initial \`${s.name}\`, ordered by \`apiType\` id. -/`,
-    'noncomputable def records : List TypeRec := [',
-    s.records.map(typeLit).join(',\n'),
-    ']', '', `end ${shardMod(s)}`, '',
-  ].join('\n'));
-}
-const classShards = facts.api.shards.filter(s => s.kind === 'Class');
-emitted.set('Gen/Api/Types.lean', [
-  hdr + facts.api.shards.map(s => `import ${shardMod(s)}`).join('\n'), '',
-  'namespace Gen.Api.Types', 'open CreatorDocs.Api', '',
-  '/-- Every class record, in shard order. -/',
-  'noncomputable def classes : List TypeRec :=',
-  '  ' + classShards.map(s => `${s.kind}.${s.name}.records`).join(' ++\n  '), '',
-  '/-- The class list that checks use to look up other classes (A2, A3, A14). A separate constant',
-  'from `classes`, so that a corpus theorem can unfold its data argument and leave this one alone. -/',
-  'noncomputable def classEnv : List TypeRec := classes', '',
-  '/-- Every type record (classes, datatypes, enums, globals, libraries), in shard order. -/',
-  'noncomputable def all : List TypeRec :=',
-  '  ' + facts.api.shards.map(s => `${s.kind}.${s.name}.records`).join(' ++\n  '), '',
-  'end Gen.Api.Types', '',
-].join('\n'));
-
-// Pages. Field order follows CreatorDocs.Pages.PageRec / PageRef / CodeBlock / CodeUse.
-const pageLit = p => [
-  `  ⟨${N(p.page)}, [${p.refs.map(([l, c, ks]) => `⟨${N(l)}, ${c}, ${NL(ks)}⟩`).join(', ')}],`,
-  `   [${p.blocks.map(b => `⟨${NL(b.owner)}, [${b.uses.map(([l, k, ks]) => `⟨${N(l)}, ${N(k)}, ${NL(ks)}⟩`).join(', ')}]⟩`).join(',\n    ')}]⟩`,
-].join('\n');
-const pageElems = p => 1 + p.refs.length + p.blocks.reduce((b, k) => b + 1 + k.uses.length, 0);
-for (const s of facts.pages.shards) {
-  emitted.set(`Gen/Pages/${s.name}.lean`, [
-    hdr + 'import CreatorDocs.Pages.Records', '',
-    `set_option maxRecDepth ${L.recDepth(s.records.reduce((a, p) => a + pageElems(p), 0))}`, '',
-    `namespace Gen.Pages.${s.name}`, 'open CreatorDocs.Pages', '',
-    `/-- The sources of group \`${s.name}\`, ordered by \`page\` id. -/`,
-    'noncomputable def records : List PageRec := [',
-    s.records.map(pageLit).join(',\n'),
-    ']', '', `end Gen.Pages.${s.name}`, '',
-  ].join('\n'));
-}
-emitted.set('Gen/Pages.lean', [
-  hdr + facts.pages.shards.map(s => `import Gen.Pages.${s.name}`).join('\n'), '',
-  'namespace Gen.Pages', 'open CreatorDocs.Pages', '',
-  '/-- Every source (pages and engine files with code blocks), in shard order. -/',
-  'noncomputable def all : List PageRec :=',
-  '  ' + facts.pages.shards.map(s => `${s.name}.records`).join(' ++\n  '), '',
-  'end Gen.Pages', '',
-].join('\n'));
-
-// Site structure (M6). Field order follows CreatorDocs.Site.SiteRec / Link / FmEntry / NavRec.
-const st = facts.site;
-const chunked = (dir, name, doc, xs) => {
-  const parts = [];
-  for (let i = 0; i === 0 || i < xs.length; i += 5000) parts.push(xs.slice(i, i + 5000));
-  const mods = parts.map((c, i) => {
-    const mod = `Gen.${dir.replace(/\//g, '.')}.P${i}`;
-    emitted.set(`Gen/${dir}/P${i}.lean`, [
-      hdr + `set_option maxRecDepth ${L.recDepth(c.length)}`, '', `namespace ${mod}`, '',
-      `noncomputable def part : List Nat := [`, c.map(n => '  ' + N(n)).join(',\n'), ']', '', `end ${mod}`, '',
-    ].join('\n'));
-    return mod;
-  });
-  return { mods, def: [`/-- ${doc} -/`, `noncomputable def ${name} : List Nat :=`, '  ' + mods.map(m => `${m}.part`).join(' ++\n  ')].join('\n') };
-};
-const tg = chunked('Site/Targets', 'targets', '`target` ids of every file under content/ and every generated route: the targets that exist.', st.targets);
-emitted.set('Gen/Site/Targets.lean', [
-  hdr + tg.mods.map(m => `import ${m}`).join('\n'), '', 'namespace Gen.Site.Targets', '', tg.def, '', 'end Gen.Site.Targets', '',
-].join('\n'));
-emitted.set('Gen/Site/Consts.lean', [
-  hdr + 'namespace Gen.Site.Consts', '',
-  '/-- `fmKey` ids of the keys every page must have (spec/site.json `required`). -/',
-  `noncomputable def titleKey : Nat := ${N(st.consts.titleKey)}`,
-  `noncomputable def descriptionKey : Nat := ${N(st.consts.descriptionKey)}`,
-  '/-- The type code of strings (spec/site.json `types`). -/',
-  `noncomputable def typeString : Nat := ${N(st.consts.typeString)}`, '',
-  'end Gen.Site.Consts', '',
-].join('\n'));
-emitted.set('Gen/Site/Schema.lean', [
-  hdr + 'namespace Gen.Site.Schema', '',
-  '/-- `fmKey` ids of the front-matter keys of spec/site.json. -/',
-  `noncomputable def known : List Nat := ${NL(st.fmKnown)}`, '',
-  '/-- Per `fmKey` id, the bitmap of the type codes spec/site.json allows for it (null always). -/',
-  'noncomputable def allowed : List Nat := [',
-  st.fmAllowed.map(a => `  nat_lit ${bitmap(a)}`).join(',\n'), ']', '', 'end Gen.Site.Schema', '',
-].join('\n'));
-const siteRecsAll = st.shards.flatMap(s => s.records);
-const resolveIn = (def, l) => l[1].find(c => def.has(c));
-const definedT = new Set(st.targets);
-emitted.set('Gen/Site/Bitmaps.lean', [
-  hdr + 'namespace Gen.Site.Bitmaps', '',
-  '/-! Id sets as bitmaps, each tied to the records by a theorem in `Results.Site.Bitmaps`. -/', '',
-  '/-- `target` ids that exist: the files under content/ and the generated routes. -/',
-  `noncomputable def definedTarget : Nat := nat_lit ${bitmap(st.targets)}`,
-  '/-- `target` ids of the pages, includes and engine reference pages: their anchors are known (S2). -/',
-  `noncomputable def sourceFile : Nat := nat_lit ${bitmap(siteRecsAll.filter(r => r.kind !== 3).map(r => r.file))}`,
-  '/-- `anchor` ids that the source files define. -/',
-  `noncomputable def definedAnchor : Nat := nat_lit ${bitmap(siteRecsAll.flatMap(r => r.anchors))}`,
-  '/-- `target` ids that navigation entries resolve to (`path:` and `source:`). -/',
-  `noncomputable def navTarget : Nat := nat_lit ${bitmap(facts.nav.shards.flatMap(s => s.records).flatMap(n => [...n.paths, ...n.sources]).map(l => resolveIn(definedT, l)).filter(x => x !== undefined))}`,
-  '/-- `fmKey` ids of the front-matter schema (spec/site.json). -/',
-  `noncomputable def fmKnown : Nat := nat_lit ${bitmap(st.fmKnown)}`, '',
-  'end Gen.Site.Bitmaps', '',
-].join('\n'));
-const linkLit = ([l, cs, as]) => `⟨${N(l)}, ${NL(cs)}, ${NL(as)}⟩`;
-const linksLit = ls => '[' + ls.map(linkLit).join(', ') + ']';
-const siteLit = r => [
-  `  ⟨${N(r.file)}, ${N(r.kind)}, ${NL(r.anchors)},`,
-  `   ${linksLit(r.links)},`,
-  `   ${linksLit(r.assets)}, ${linksLit(r.imports)}, ${N(r.rank)},`,
-  `   [${r.fm.map(([l, k, t, n]) => `⟨${N(l)}, ${N(k)}, ${N(t)}, ${N(n)}⟩`).join(', ')}], ${linksLit(r.prev)}, ${linksLit(r.next)}, ${N(r.seqRank)}⟩`,
-].join('\n');
-const linkElems = ls => ls.reduce((a, [, cs, as]) => a + 1 + cs.length + as.length, 0);
-const siteElems = r => 1 + r.anchors.length + linkElems(r.links) + linkElems(r.assets) + linkElems(r.imports) + r.fm.length + linkElems(r.prev) + linkElems(r.next);
-for (const s of st.shards) {
-  emitted.set(`Gen/Site/Files/${s.name}.lean`, [
-    hdr + 'import CreatorDocs.Site.Records', '',
-    `set_option maxRecDepth ${L.recDepth(s.records.reduce((a, r) => a + siteElems(r), 0))}`, '',
-    `namespace Gen.Site.Files.${s.name}`, 'open CreatorDocs.Site', '',
-    `/-- The source files of group \`${s.name}\`, ordered by \`target\` id. -/`,
-    'noncomputable def records : List SiteRec := [',
-    s.records.map(siteLit).join(',\n'),
-    ']', '', `end Gen.Site.Files.${s.name}`, '',
-  ].join('\n'));
-}
-emitted.set('Gen/Site.lean', [
-  hdr + st.shards.map(s => `import Gen.Site.Files.${s.name}`).join('\n'), '',
-  'namespace Gen.Site', 'open CreatorDocs.Site', '',
-  '/-- Every source file (pages, includes, engine reference pages), in shard order. -/',
-  'noncomputable def all : List SiteRec :=',
-  '  ' + st.shards.map(s => `Files.${s.name}.records`).join(' ++\n  '), '',
-  'end Gen.Site', '',
-].join('\n'));
-// The lookup environment of S4/S7: one SeqRec per site file (tied by Results.Site.env_eq).
-const envRecs = st.shards.flatMap(s => s.records);
-emitted.set('Gen/Site/Env.lean', [
-  hdr + 'import CreatorDocs.Site.Records', '',
-  `set_option maxRecDepth ${L.recDepth(envRecs.reduce((a, r) => a + 1 + linkElems(r.imports) + linkElems(r.prev) + linkElems(r.next), 0))}`, '',
-  'namespace Gen.Site.Env', 'open CreatorDocs.Site', '',
-  '/-- What S4 and S7 look up about every site file, in the order of `Gen.Site.all`. -/',
-  'noncomputable def env : List SeqRec := [',
-  envRecs.map(r => `  ⟨${N(r.file)}, ${linksLit(r.imports)}, ${N(r.rank)}, ${linksLit(r.prev)}, ${linksLit(r.next)}, ${N(r.seqRank)}⟩`).join(',\n'),
-  ']', '', 'end Gen.Site.Env', '',
-].join('\n'));
-const navLit = n => [
-  `  ⟨${N(n.file)},`,
-  `   ${linksLit(n.paths)},`,
-  `   ${linksLit(n.sources)},`,
-  `   ${linksLit(n.refs)},`,
-  `   [${n.sections.map(sec => '[' + sec.map(([l, t]) => `⟨${N(l)}, ${N(t)}⟩`).join(', ') + ']').join(',\n    ')}]⟩`,
-].join('\n');
-for (const s of facts.nav.shards) {
-  const n = s.records.reduce((a, r) => a + 1 + linkElems(r.paths) + linkElems(r.sources) + linkElems(r.refs) + r.sections.reduce((b, x) => b + 1 + x.length, 0), 0);
-  emitted.set(`Gen/Nav/${s.name}.lean`, [
-    hdr + 'import CreatorDocs.Site.Records', '',
-    `set_option maxRecDepth ${L.recDepth(n)}`, '',
-    `namespace Gen.Nav.${s.name}`, 'open CreatorDocs.Site', '',
-    `/-- The navigation file \`${facts.names.target[s.records[0].file]}\`. -/`,
-    'noncomputable def records : List NavRec := [',
-    s.records.map(navLit).join(',\n'),
-    ']', '', `end Gen.Nav.${s.name}`, '',
-  ].join('\n'));
-}
-emitted.set('Gen/Nav.lean', [
-  hdr + facts.nav.shards.map(s => `import Gen.Nav.${s.name}`).join('\n'), '',
-  'namespace Gen.Nav', 'open CreatorDocs.Site', '',
-  '/-- Every navigation file, in shard order. -/',
-  'noncomputable def all : List NavRec :=',
-  '  ' + facts.nav.shards.map(s => `${s.name}.records`).join(' ++\n  '), '',
-  'end Gen.Nav', '',
-].join('\n'));
-
-// Open Cloud (M7). Field order follows CreatorDocs.Cloud.SpecRec / OpRec / Schema / Example.
-const cf = facts.cloud;
-const intLit = x => { const b = BigInt(x); return b >= 0n ? `Int.ofNat (nat_lit ${b})` : `Int.negSucc (nat_lit ${-b - 1n})`; };
-const decLit = d => `⟨${intLit(d[0])}, ${intLit(d[1])}⟩`;
-const optLit = (v, f) => (v === null ? 'none' : `some (${f(v)})`);
-const scalarLit = v => v[0] === 'null' ? 'Scalar.null' : v[0] === 'bool' ? `Scalar.bool ${v[1]}` : v[0] === 'num' ? `Scalar.num ${decLit([v[1], v[2]])}` : `Scalar.str (${N(v[1])})`;
-const jvalLit = v => v[0] === 'arr' ? `JVal.arr [${v[1].map(jvalLit).join(', ')}]` :
-  v[0] === 'obj' ? `JVal.obj [${v[1].map(([k, x]) => `(${N(k)}, ${jvalLit(x)})`).join(', ')}]` : `JVal.scalar (${scalarLit(v)})`;
-const jvalSize = v => 1 + (v[0] === 'arr' ? v[1].reduce((a, x) => a + jvalSize(x), 0) : v[0] === 'obj' ? v[1].reduce((a, [, x]) => a + 1 + jvalSize(x), 0) : 0);
-const schemaLit = n => `⟨${NL(n.types)}, ${n.nullable}, ${n.hasEnum}, [${n.enum.map(scalarLit).join(', ')}], ` +
-  `[${n.props.map(([k, i]) => `(${N(k)}, ${N(i)})`).join(', ')}], ${NL(n.required)}, ${n.closed}, ${optLit(n.addl, N)}, ${optLit(n.items, N)}, ` +
-  `${optLit(n.minimum, decLit)}, ${optLit(n.maximum, decLit)}, ${NL(n.allOf)}, ${NL(n.anyOf)}, ${NL(n.oneOf)}⟩`;
-const namedLit = ([l, n]) => `⟨${N(l)}, ${N(n)}⟩`;
-const opLit = o => `⟨${N(o.line)}, ${N(o.key)}, ${optLit(o.opId, N)}, ${N(o.method)}, ${NL(o.segs)}, ${NL(o.tmpl)}, ` +
-  `[${o.decl.map(namedLit).join(', ')}], [${o.security.map(([l, sc, xs]) => `⟨${N(l)}, ${N(sc)}, ${NL(xs)}⟩`).join(', ')}], ` +
-  `[${o.responses.map(namedLit).join(', ')}], ${NL(o.tags)}, ${optLit(o.name, N)}, ${NL(o.anchors)}⟩`;
-// A document's fields are separate definitions (lists chunked), so that no single term is too
-// big to elaborate; `records` assembles them.
-const CHUNK = { refs: 1000, components: 2000, ops: 60, schemes: 100, tags: 20, examples: 40, nodes: 80 };
-const TYPE = { refs: 'SpecRef', components: 'Nat', ops: 'OpRec', schemes: 'SchemeRec', tags: 'TagRec', examples: 'Example', nodes: 'Schema' };
-const fieldLit = {
-  refs: ([l, k, w, g]) => `⟨${N(l)}, ${N(k)}, ${N(w)}, ${N(g)}⟩`, components: N, ops: opLit,
-  schemes: ([n, b, xs]) => `⟨${N(n)}, ${b}, ${NL(xs)}⟩`, tags: ([l, n, xs]) => `⟨${N(l)}, ${N(n)}, ${NL(xs)}⟩`,
-  examples: ([l, k, i, v]) => `⟨${N(l)}, ${N(k)}, ${N(i)}, ${jvalLit(v)}⟩`, nodes: schemaLit,
-};
-const fieldSize = {
-  refs: () => 1, components: () => 1, schemes: x => 1 + x[2].length, tags: t => 1 + t[2].length,
-  ops: o => 8 + o.segs.length + o.tmpl.length + o.decl.length + o.security.reduce((b, r) => b + 1 + r[2].length, 0) + o.responses.length + o.tags.length + o.anchors.length,
-  examples: x => 1 + jvalSize(x[3]), nodes: n => 4 + n.enum.length + n.props.length + n.required.length,
-};
-const specDefs = sp => {
-  const out = [], parts = {};
-  let depth = 0;
-  for (const f of Object.keys(CHUNK)) {
-    const xs = sp[f];
-    parts[f] = [];
-    for (let i = 0; i === 0 || i < xs.length; i += CHUNK[f]) {
-      const c = xs.slice(i, i + CHUNK[f]);
-      const name = `${f}${i / CHUNK[f]}`;
-      parts[f].push(name);
-      depth = Math.max(depth, c.reduce((a, x) => a + fieldSize[f](x), 0));
-      out.push(`noncomputable def ${name} : List ${TYPE[f]} := [`, c.map(x => '  ' + fieldLit[f](x)).join(',\n'), ']', '');
-    }
-  }
-  out.push('/-- The document. -/', 'noncomputable def records : List SpecRec := [',
-    `  ⟨${N(sp.file)}, ${NL(sp.pages)}, ${namedLit(sp.version)}, ${Object.keys(CHUNK).map(f => parts[f].join(' ++ ')).join(',\n   ')}⟩`, ']');
-  return { text: out.join('\n'), depth };
-};
-for (const s of cf.shards) {
-  const d = specDefs(s.records[0]);
-  emitted.set(`Gen/Cloud/Specs/${s.name}.lean`, [
-    hdr + 'import CreatorDocs.Cloud.Records', '',
-    `set_option maxRecDepth ${L.recDepth(d.depth)}`, '',
-    `namespace Gen.Cloud.Specs.${s.name}`, 'open CreatorDocs.Cloud', '',
-    `/-! The OpenAPI document \`${facts.names.target[s.records[0].file]}\`. -/`, '',
-    d.text, '', `end Gen.Cloud.Specs.${s.name}`, '',
-  ].join('\n'));
-}
-emitted.set('Gen/Cloud.lean', [
-  hdr + cf.shards.map(s => `import Gen.Cloud.Specs.${s.name}`).join('\n'), '',
-  'namespace Gen.Cloud', 'open CreatorDocs.Cloud', '',
-  '/-- Every OpenAPI document, in shard order. -/',
-  'noncomputable def all : List SpecRec :=',
-  '  ' + cf.shards.map(s => `Specs.${s.name}.records`).join(' ++\n  '), '',
-  'end Gen.Cloud', '',
-].join('\n'));
-const opKeys = cf.shards.flatMap(s => s.records).flatMap(sp => sp.ops.filter(o => o.opId !== null).map(o => [sp.file, o.opId, o.key, o.method, o.segs]));
-emitted.set('Gen/Cloud/Env.lean', [
-  hdr + 'import CreatorDocs.Cloud.Records', '',
-  `set_option maxRecDepth ${L.recDepth(opKeys.reduce((a, k) => a + 2 + k[4].length, 0))}`, '',
-  'namespace Gen.Cloud.Env', 'open CreatorDocs.Cloud', '',
-  '/-- What O2 compares across documents: every operation with an `operationId`, in the order of',
-  '`Gen.Cloud.all` (tied by `Results.Cloud.ops_eq`). -/',
-  'noncomputable def ops : List OpKey := [',
-  opKeys.map(([f, i, k, m, sg]) => `  ⟨${N(f)}, ${N(i)}, ${N(k)}, ${N(m)}, ${NL(sg)}⟩`).join(',\n'),
-  ']', '', 'end Gen.Cloud.Env', '',
-].join('\n'));
-const allSpecs = cf.shards.flatMap(s => s.records);
-emitted.set('Gen/Cloud/Bitmaps.lean', [
-  hdr + 'namespace Gen.Cloud.Bitmaps', '',
-  '/-! Id sets as bitmaps. `supportedVersion`, `validCode` and `successCode` come from',
-  'spec/cloud.json; the others are tied to the records by theorems in `Results.Cloud.Bitmaps`. -/', '',
-  '/-- `cloudName` ids of the OpenAPI versions spec/cloud.json supports (O0). -/',
-  `noncomputable def supportedVersion : Nat := nat_lit ${bitmap(cf.supportedVersion)}`,
-  '/-- `cloudName` ids of the valid response codes of spec/cloud.json (O5). -/',
-  `noncomputable def validCode : Nat := nat_lit ${bitmap(cf.validCode)}`,
-  '/-- `cloudName` ids of the success response codes of spec/cloud.json (O5). -/',
-  `noncomputable def successCode : Nat := nat_lit ${bitmap(cf.successCode)}`,
-  '/-- `cloudKey` ids of the components the documents define (O1). -/',
-  `noncomputable def definedComponent : Nat := nat_lit ${bitmap(allSpecs.flatMap(sp => sp.components))}`,
-  '/-- `target` ids of the OpenAPI documents and the reference pages rendered from them (O7). -/',
-  `noncomputable def opTarget : Nat := nat_lit ${bitmap(cf.opTarget)}`,
-  '/-- `anchor` ids of the operations on those pages (O7). -/',
-  `noncomputable def opAnchor : Nat := nat_lit ${bitmap(allSpecs.flatMap(sp => sp.ops.flatMap(o => o.anchors)))}`, '',
-  'end Gen.Cloud.Bitmaps', '',
-].join('\n'));
-// Facts and rule models (M8). Field order follows CreatorDocs.Facts.Mention / Relation / Quote / ApiReq.
-const ff = facts.facts;
-const optDecLit = v => (v === null ? 'none' : `some ${decLit(v)}`);
-const factChunks = (name, type, xs, lit, size) => {
-  const out = [], parts = [];
-  for (let i = 0; i === 0 || i < xs.length; i += size) {
-    const p = `${name}${i / size}`; parts.push(p);
-    out.push(`noncomputable def ${p} : List ${type} := [`, xs.slice(i, i + size).map(x => '  ' + lit(x)).join(',\n'), ']', '');
-  }
-  out.push(`noncomputable def records : List ${type} := ${parts.join(' ++ ')}`);
-  out.push('', '/-- The whole corpus (one shard). -/', `noncomputable def all : List ${type} := records`);
-  return out.join('\n');
-};
-const factModule = (mod, doc, body, depth, imports = ['CreatorDocs.Facts.Records']) => emitted.set(`Gen/Facts/${mod}.lean`, [
-  hdr + imports.map(i => `import ${i}`).join('\n'), '', `set_option maxRecDepth ${L.recDepth(depth)}`, '',
-  `namespace Gen.Facts.${mod}`, 'open CreatorDocs.Facts', '', `/-! ${doc} -/`, '', body, '', `end Gen.Facts.${mod}`, '',
-].join('\n'));
-factModule('Mentions', 'Every numeric mention of the pages (F1), in page and line order.',
-  factChunks('m', 'Mention', ff.mentions, ([f, l, u, v, sb]) => `⟨${N(f)}, ${N(l)}, ${N(u)}, ${decLit(v)}, ${sb === null ? 'none' : `some (${N(sb)})`}⟩`, 500), 600);
-factModule('Relations', 'Every instance of a relation of spec/facts.json (worked examples and table rows).',
-  factChunks('r', 'Relation', ff.relations, ([r, f, l, as]) => `⟨${N(r)}, ${N(f)}, ${N(l)}, [${as.map(optDecLit).join(', ')}]⟩`, 500),
-  ff.relations.reduce((a, x) => a + 1 + x[3].length, 0));
-factModule('Quotes', 'The quotes of spec/facts.json and the line each occurs on (0: absent).',
-  factChunks('q', 'Quote', ff.quotes, ([q, f, l]) => `⟨${N(q)}, ${N(f)}, ${N(l)}⟩`, 500), ff.quotes.length);
-factModule('Apis', 'The API members a rule requires (R3), the fields it names and the fields their reference documents.',
-  factChunks('a', 'ApiReq', ff.apis, ([k, fs, ds]) => `⟨${N(k)}, ${NL(fs)}, ${NL(ds)}⟩`, 500), ff.apis.reduce((a, x) => a + 1 + x[1].length + x[2].length, 0));
-factModule('Subjects', 'The subjects without a model and their source pages (F2).',
-  `noncomputable def sources : List (Nat × Nat) := [${ff.sources.map(([sb, f]) => `(${N(sb)}, ${N(f)})`).join(', ')}]`, ff.sources.length);
-factModule('Env', 'F2 reference values: the first mention of each subject in its source page (`Results.Facts.references_eq`).',
-  `noncomputable def references : List (Nat × CreatorDocs.Cloud.Dec) := [${ff.references.map(([sb, v]) => `(${N(sb)}, ${decLit(v)})`).join(', ')}]`, ff.references.length);
-const modelModules = [...new Set([...ff.bindings, ...ff.predicates].map(b => b[2].split('.').slice(0, -1).join('.')))].sort();
-factModule('Bindings', 'The model constant of each subject and the model predicate of each relation (spec/facts.json `model`).', [
-  '-- Computable: `lake exe compute` runs the model predicates compiled.',
-  'open CreatorDocs.Models in',
-  'def bindings : List Binding := [',
-  ff.bindings.map(([sb, r, c]) => `  ⟨${N(sb)}, ${N(r)}, ToDec.toDec ${c}⟩`).join(',\n'), ']', '',
-  'def predicates : List Predicate := [',
-  ff.predicates.map(([rl, r, c]) => `  ⟨${N(rl)}, ${N(r)}, ${c}⟩`).join(',\n'), ']',
-].join('\n'), ff.bindings.length + ff.predicates.length, ['CreatorDocs.Facts.Records', ...modelModules]);
+emitBase(facts, emitted, hdr);
+emitApi(facts, emitted, hdr);
+emitSite(facts, emitted, hdr);
+emitCloud(facts, emitted, hdr);
+emitFacts(facts, emitted, hdr);
 const modules = [...emitted.keys()].filter(p => p.startsWith('Gen/')).map(p => p.slice(0, -5).replace(/\//g, '.')).sort();
 emitted.set('Gen.lean', hdr + modules.map(m => `import ${m}`).join('\n') + '\n');
 
@@ -849,4 +438,6 @@ console.log(`extract: creator-docs@${commit.slice(0, 12)} extractor@${facts.meta
   `${facts.pages.shards.length} shards; ${site.recs.length} site files, ${site.recs.reduce((a, r) => a + r.links.length, 0)} links, ` +
   `${site.recs.reduce((a, r) => a + r.assets.length, 0)} assets, ${site.navs.length} navigation files, ${facts.site.shards.length} shards; ` +
   `${cloud.specs.length} OpenAPI documents, ${cloud.specs.reduce((a, sp) => a + sp.ops.length, 0)} operations, ${cloud.specs.reduce((a, sp) => a + sp.refs.length, 0)} $refs, ` +
-  `${cloud.specs.reduce((a, sp) => a + sp.examples.length, 0)} examples; ${emitted.size} files`);
+  `${cloud.specs.reduce((a, sp) => a + sp.examples.length, 0)} examples; ` +
+  `${facts.facts.mentions.length} mentions, ${facts.facts.relations.length} relations, ${facts.facts.quotes.length} quotes, ${facts.facts.apis.length} apis; ` +
+  `${emitted.size} files`);
